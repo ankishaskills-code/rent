@@ -107,6 +107,16 @@ class Property extends Model
         return $this->media()->where('type', 'image');
     }
 
+    public function pgRooms(): HasMany
+    {
+        return $this->hasMany(PgRoom::class)->orderBy('rent_per_bed');
+    }
+
+    public function hasRooms(): bool
+    {
+        return (bool) ($this->category->field_schema['has_rooms'] ?? false);
+    }
+
     public function thumbnail(): HasOne
     {
         return $this->hasOne(PropertyMedia::class)->where('type', 'image')->where('status', 'ready')

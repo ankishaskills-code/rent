@@ -31,6 +31,8 @@ class OwnerPropertyResource extends JsonResource
                 'sort' => $m->sort, 'urls' => $m->urls(),
             ])->values(),
             'limits' => ['max_photos' => $ent->maxPhotos($this->resource), 'allow_video' => $ent->allowsVideo($this->resource)],
+            'beds_total' => $this->beds_total,
+            'beds_available' => $this->beds_available,
             'is_premium' => $this->is_premium,
             'is_featured' => $this->isFeaturedNow(),
             'flags' => ['possible_duplicate' => $this->duplicate_of_id !== null],

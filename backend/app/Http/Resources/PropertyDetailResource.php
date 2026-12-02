@@ -21,6 +21,10 @@ class PropertyDetailResource extends PropertyCardResource
             'power_backup' => $this->power_backup,
             'electricity_included' => $this->electricity_included,
             'contact_pref' => $this->contact_pref,
+            'rooms' => $this->relationLoaded('pgRooms') && $this->pgRooms->isNotEmpty()
+                ? $this->pgRooms->where('is_active', true)->map(fn ($r) => $r->only(['id', 'label', 'sharing', 'rent_per_bed', 'food_charges', 'ac', 'attached_bathroom'])
+                    + ['available_beds' => $r->availableBeds(), 'status' => $r->availableBeds() > 0 ? 'available' : 'full'])->values()
+                : null,
             'amenities' => $this->amenities->map->only(['name', 'name_hi', 'slug', 'icon', 'group'])->values(),
             'media' => $this->media->where('status', 'ready')->map(fn ($m) => [
                 'id' => $m->id, 'type' => $m->type, 'urls' => $m->urls(), 'width' => $m->width, 'height' => $m->height,

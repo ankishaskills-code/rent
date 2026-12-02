@@ -7,7 +7,7 @@ Website (Next.js) + Android app (Flutter) + Admin dashboard, on one Laravel API 
 
 - [Environment report](docs/00-environment-report.md)
 - [Architecture, DB schema & phases](docs/01-architecture.md)
-- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4](docs/03-phase-4-report.md) · [Phase 5](docs/04-phase-5-report.md) · [API reference](docs/api/README.md)
+- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4](docs/03-phase-4-report.md) · [Phase 5](docs/04-phase-5-report.md) · [Phase 6](docs/05-phase-6-report.md) · [API reference](docs/api/README.md)
 
 ## Run the backend locally
 ```bash

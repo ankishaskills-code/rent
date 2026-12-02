@@ -198,6 +198,9 @@ class ListingService
         if (! $property->images()->where('status', 'ready')->exists()) {
             $missing['photos'] = 'Add at least one photo before submitting.';
         }
+        if ($property->hasRooms() && ! $property->pgRooms()->where('is_active', true)->exists()) {
+            $missing['rooms'] = 'Add at least one room type with beds and rent before submitting.';
+        }
         if ($missing) {
             throw ValidationException::withMessages($missing);
         }

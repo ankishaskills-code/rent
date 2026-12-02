@@ -42,6 +42,7 @@ class PropertySearchController extends Controller
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'tenant' => ['nullable', Rule::in(['family', 'bachelor'])],
             'food' => ['nullable', 'boolean'],
+            'beds_available' => ['nullable', 'boolean'],
             'available_by' => ['nullable', 'date'],
             'amenities' => ['nullable', 'array', 'max:15'], 'amenities.*' => ['string', 'max:60'],
             'verified' => ['nullable', 'boolean'],
@@ -85,7 +86,7 @@ class PropertySearchController extends Controller
     public function show(Request $request, string $id): PropertyDetailResource
     {
         $property = Property::where('public_id', strtolower($id))
-            ->with([...self::CARD_WITH, 'amenities', 'media'])->withCount(['images' => fn ($q) => $q->where('status', 'ready')])
+            ->with([...self::CARD_WITH, 'amenities', 'media', 'pgRooms'])->withCount(['images' => fn ($q) => $q->where('status', 'ready')])
             ->firstOrFail();
 
         $viewer = $request->user('sanctum');
@@ -158,6 +159,9 @@ class PropertySearchController extends Controller
         }
         if (! empty($f['tenant'])) {
             $q->whereIn('tenant_pref', [$f['tenant'], 'any']);
+        }
+        if (! empty($f['beds_available'])) {
+            $q->where('beds_available', '>', 0);
         }
         if (isset($f['food'])) {
             $q->where('food_available', (bool) $f['food']);

@@ -31,6 +31,8 @@ class PropertyCardResource extends JsonResource
             'tenant_pref' => $this->tenant_pref,
             'food_available' => $this->food_available,
             'available_from' => $this->available_from?->toDateString(),
+            'beds' => $this->beds_total !== null ? ['total' => $this->beds_total, 'available' => $this->beds_available,
+                'status' => $this->beds_available > 0 ? 'available' : 'full'] : null,
             'thumbnail' => $this->thumbnail?->urls(),
             'photos_count' => $this->images_count ?? null,
             // ~110 m precision: enough for a map pin, not enough to find the door.

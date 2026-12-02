@@ -9,11 +9,15 @@ use App\Http\Controllers\Api\V1\Engagement\DashboardController;
 use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use App\Http\Controllers\Api\V1\Engagement\FavouriteController;
 use App\Http\Controllers\Api\V1\Engagement\NotificationController;
+use App\Http\Controllers\Api\V1\Engagement\ReportController;
 use App\Http\Controllers\Api\V1\Engagement\VisitController;
 use App\Http\Controllers\Api\V1\LocalityController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\Owner\PropertyController as OwnerPropertyController;
+use App\Http\Controllers\Api\V1\Owner\PgRoomController;
 use App\Http\Controllers\Api\V1\Owner\PropertyMediaController;
+use App\Http\Controllers\Api\V1\Roommates\RoommateConnectionController;
+use App\Http\Controllers\Api\V1\Roommates\RoommateProfileController;
 use App\Http\Controllers\Api\V1\PropertySearchController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -76,6 +80,21 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::get('blocks', [BlockController::class, 'index']);
         Route::post('blocks', [BlockController::class, 'store']);
         Route::delete('blocks/{userId}', [BlockController::class, 'destroy'])->whereNumber('userId');
+        Route::post('reports', [ReportController::class, 'store'])->middleware('throttle:engage');
+
+        // Roommates
+        Route::prefix('roommate')->group(function () {
+            Route::get('profile', [RoommateProfileController::class, 'mine']);
+            Route::put('profile', [RoommateProfileController::class, 'upsert']);
+            Route::post('profile/photo', [RoommateProfileController::class, 'photo'])->middleware('throttle:uploads');
+            Route::delete('profile', [RoommateProfileController::class, 'destroy']);
+            Route::get('matches', [RoommateProfileController::class, 'matches']);
+            Route::get('profiles/{id}', [RoommateProfileController::class, 'show'])->whereNumber('id');
+            Route::get('connections', [RoommateConnectionController::class, 'index']);
+            Route::post('connections', [RoommateConnectionController::class, 'store'])->middleware('throttle:engage');
+            Route::patch('connections/{connection}', [RoommateConnectionController::class, 'update']);
+        });
+
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);
 
@@ -86,6 +105,11 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('dashboard', [DashboardController::class, 'owner']);
             Route::apiResource('properties', OwnerPropertyController::class);
             Route::get('properties/{property}/analytics', [DashboardController::class, 'listing']);
+            Route::get('properties/{property}/rooms', [PgRoomController::class, 'index']);
+            Route::post('properties/{property}/rooms', [PgRoomController::class, 'store']);
+            Route::patch('properties/{property}/rooms/{room}', [PgRoomController::class, 'update']);
+            Route::delete('properties/{property}/rooms/{room}', [PgRoomController::class, 'destroy']);
+            Route::post('properties/{property}/rooms/{room}/occupancy', [PgRoomController::class, 'occupancy']);
             Route::get('enquiries', [EnquiryController::class, 'received']);
             Route::patch('enquiries/{enquiry}', [EnquiryController::class, 'update']);
             Route::get('visits', [VisitController::class, 'received']);

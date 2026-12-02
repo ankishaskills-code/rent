@@ -60,6 +60,11 @@ class User extends Authenticatable
         return $this->hasMany(Subscription::class);
     }
 
+    public function roommateProfile(): HasOne
+    {
+        return $this->hasOne(RoommateProfile::class);
+    }
+
     public function favourites(): HasMany
     {
         return $this->hasMany(Favourite::class);

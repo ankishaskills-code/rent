@@ -141,3 +141,33 @@ Errors specific to listings: `402` plan limit (listings/photos/video) · `409` w
 | GET | `/owner/properties/{id}/analytics` | lifetime + last 7 days for all plans; 30-day daily series on Premium / Featured / Business |
 | GET | `/owner/enquiries?status=&property=` · PATCH `/owner/enquiries/{id}` | `responded` / `closed` / `spam` (replying in chat auto-marks `responded`) |
 | GET | `/owner/visits?upcoming=1` · PATCH `/visits/{id}` | `confirmed` / `rescheduled` (+`confirmed_at`) / `cancelled` / `completed` (only after the visit time) |
+
+## Roommates 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| GET / PUT / DELETE | `/roommate/profile` | my profile. PUT body: `display_name, age (18–80), gender, looking_for_gender, occupation?, occupation_type, city_id, budget_min/max (paise), move_in_date, sharing_pref (private/shared/any), has_room?, property_id? (own listing), intro?, is_visible?, locality_ids[] (≤5, same city), lifestyle{food, smoking, drinking, sleep_schedule, cleanliness 1–5, guests, pets_ok, languages[]}` |
+| POST | `/roommate/profile/photo` | optional; re-encoded, EXIF stripped |
+| GET | `/roommate/matches?min_score=&page=` | ranked profiles in my city with `match{score, breakdown, reasons, cautions}` and my `connection` status. Hard filters: same city, mutual gender preference, budget/date window, visible & active, not blocked. |
+| GET | `/roommate/profiles/{id}` | another profile + my score |
+| GET | `/roommate/connections?type=received\|sent\|accepted` | |
+| POST | `/roommate/connections` | `{ profile_id, message? }` — 10/day. If they already requested me, it auto-accepts. Rejected → 30-day cooldown. |
+| PATCH | `/roommate/connections/{id}` | `{ action: accept\|reject\|cancel }` — **chat opens only on accept** (`conversation_id`) |
+
+Score (0–100) = budget 30 + locality 20 + move-in 15 + sharing 10 + lifestyle 25. Others see an **age band** and **move-in month**, never exact age, date or phone. Every response carries a disclaimer that scores don't guarantee compatibility or safety.
+
+## PG / hostel rooms 🔒 (listing owner; PG, hostel, co-living only)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET / POST | `/owner/properties/{id}/rooms` | `{ label, sharing (beds/room), total_rooms, rent_per_bed, food_charges?, occupied_beds?, ac?, attached_bathroom?, is_active? }` — `total_beds = sharing × total_rooms` |
+| PATCH / DELETE | `/owner/properties/{id}/rooms/{roomId}` | |
+| POST | `/owner/properties/{id}/rooms/{roomId}/occupancy` | `{ change: +1 \| -1 … }` quick check-in/out, can't exceed capacity |
+
+The listing's `rent` becomes the lowest per-bed rent ("starting from"); `beds_total` / `beds_available` stay in sync. Search: `beds_available=1`. Cards show `beds{total, available, status: available|full}`; detail shows room-wise availability. When a full, live PG frees a bed, users who saved it get an `availability_update` notification. Submitting a PG/hostel listing requires at least one room.
+
+## Reports 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/reports` | `{ type: property\|user\|roommate_profile\|message, id, reason: fake\|duplicate\|wrong_info\|already_rented\|spam\|abuse\|fraud\|inappropriate\|other, details? (required for other) }` — once per item while open; 10/day; messages only by a participant who didn't send it |
