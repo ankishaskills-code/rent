@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\Engagement\VerificationSubmitController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\Billing\BillingController;
+use App\Http\Controllers\Api\V1\Billing\RazorpayWebhookController;
 use App\Http\Controllers\Api\V1\Engagement\BlockController;
 use App\Http\Controllers\Api\V1\Engagement\ContactController;
 use App\Http\Controllers\Api\V1\Engagement\ConversationController;
@@ -23,6 +25,9 @@ use App\Http\Controllers\Api\V1\Roommates\RoommateProfileController;
 use App\Http\Controllers\Api\V1\PropertySearchController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
+
+// Payment gateway webhooks: no user auth; authenticity is proven by the HMAC signature.
+Route::post('v1/webhooks/razorpay', RazorpayWebhookController::class)->middleware('throttle:webhooks');
 
 Route::prefix('v1')->middleware('throttle:api')->group(function () {
     // Public reference data
@@ -88,6 +93,17 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::post('blocks', [BlockController::class, 'store']);
         Route::delete('blocks/{userId}', [BlockController::class, 'destroy'])->whereNumber('userId');
         Route::post('reports', [ReportController::class, 'store'])->middleware('throttle:engage');
+
+        // Billing
+        Route::prefix('billing')->group(function () {
+            Route::post('quote', [BillingController::class, 'quote']);
+            Route::post('checkout', [BillingController::class, 'checkout'])->middleware('throttle:payments');
+            Route::post('verify', [BillingController::class, 'verify'])->middleware('throttle:payments');
+            Route::get('payments', [BillingController::class, 'payments']);
+            Route::get('payments/{payment}', [BillingController::class, 'payment']);
+            Route::get('subscriptions', [BillingController::class, 'subscriptions']);
+            Route::get('invoices/{invoice}/pdf', [BillingController::class, 'invoicePdf']);
+        });
 
         // Roommates
         Route::prefix('roommate')->group(function () {
@@ -189,6 +205,14 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('roommates/{profile}/status', [Admin\RoommateModerationController::class, 'status'])->middleware('permission:roommates.moderate')->whereNumber('profile');
             Route::get('enquiries', [Admin\EnquiryAdminController::class, 'index'])->middleware('permission:enquiries.view');
 
+            Route::get('payments', [Admin\BillingAdminController::class, 'payments'])->middleware('permission:payments.view');
+            Route::post('payments/{payment}/refund', [Admin\BillingAdminController::class, 'refund'])->middleware('permission:payments.refund');
+            Route::get('subscriptions', [Admin\BillingAdminController::class, 'subscriptions'])->middleware('permission:payments.view');
+            Route::middleware('permission:coupons.manage')->group(function () {
+                Route::get('coupons', [Admin\BillingAdminController::class, 'coupons']);
+                Route::post('coupons', [Admin\BillingAdminController::class, 'saveCoupon']);
+                Route::patch('coupons/{coupon}', [Admin\BillingAdminController::class, 'saveCoupon']);
+            });
             Route::get('plans', [Admin\PlanController::class, 'index'])->middleware('permission:plans.manage');
             Route::patch('plans/{plan}', [Admin\PlanController::class, 'update'])->middleware('permission:plans.manage');
 

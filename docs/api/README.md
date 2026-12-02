@@ -216,3 +216,17 @@ The listing's `rent` becomes the lowest per-bed rent ("starting from"); `beds_to
 | Announcements | `POST /admin/broadcasts {title, body, audience: all\|tenants\|owners, city_id?, link?}` (queued) | notifications.send |
 
 Default roles: **admin** has everything except roles, settings and refunds; **super_admin** has everything. Custom staff roles (e.g. "moderator") can be created with any subset.
+
+## Billing 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/billing/quote` | `{ plan_code, coupon? }` → `subtotal, discount, gst_percent, tax, total` (paise). GST is added only once a seller GSTIN is configured. |
+| POST | `/billing/checkout` | `{ plan_code, property_id? (premium/featured), coupon? }` owners/PG owners/agents only → `checkout` object for Razorpay Checkout (`key`, `order_id`, `amount`, `prefill`…). 100 % coupons activate immediately (`status: captured`, `checkout: null`). 10/min. |
+| POST | `/billing/verify` | Checkout handler result `{ razorpay_order_id, razorpay_payment_id, razorpay_signature }` → `captured` / `processing` / `failed`. Activates only if the signature is valid **and** Razorpay reports the payment captured for this order. |
+| GET | `/billing/payments` · `/billing/payments/{id}` | history / poll status |
+| GET | `/billing/subscriptions` | current & past plans |
+| GET | `/billing/invoices/{id}/pdf` | GST invoice (or receipt when not GST-registered) |
+| POST | `/webhooks/razorpay` | **Razorpay only.** HMAC-verified (`X-Razorpay-Signature`), idempotent on `X-Razorpay-Event-Id`. Handles `payment.captured`, `order.paid`, `payment.failed`. |
+
+Admin: `GET /admin/payments?status=&user=&from=&to=` (+ revenue & GST totals) and `GET /admin/subscriptions` (payments.view) · `POST /admin/payments/{id}/refund {reason}` (payments.refund — super admin by default) · `GET/POST /admin/coupons`, `PATCH /admin/coupons/{id}` (coupons.manage).

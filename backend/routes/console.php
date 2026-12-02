@@ -27,3 +27,10 @@ Illuminate\Support\Facades\Artisan::command('verifications:expire', function (Ap
 
 Illuminate\Support\Facades\Schedule::command('users:purge-deleted')->dailyAt('03:10');
 Illuminate\Support\Facades\Schedule::command('verifications:expire')->dailyAt('03:20');
+
+Illuminate\Support\Facades\Artisan::command('billing:housekeeping', function (App\Services\Billing\BillingService $billing) {
+    $r = $billing->runHousekeeping();
+    $this->info("Expired {$r['expired']}, reminded {$r['reminded']}, abandoned {$r['abandoned']}.");
+})->purpose('Expire subscriptions, refresh listing badges, send renewal reminders, close abandoned orders');
+
+Illuminate\Support\Facades\Schedule::command('billing:housekeeping')->everyFifteenMinutes()->withoutOverlapping();

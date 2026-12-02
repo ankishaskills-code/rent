@@ -18,6 +18,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(\App\Services\Billing\PaymentGateway::class, fn () => new \App\Services\Billing\RazorpayGateway(
+            config('rentmatch.razorpay.key_id'), config('rentmatch.razorpay.key_secret'), config('rentmatch.razorpay.webhook_secret'),
+        ));
+
         $this->app->bind(SmsGateway::class, function () {
             $cfg = config('rentmatch.sms');
 
@@ -51,6 +55,9 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('engage', fn (Request $r) => Limit::perMinute(10)->by('engage:'.($r->user()?->id ?: $r->ip())));
         RateLimiter::for('messages', fn (Request $r) => Limit::perMinute(20)->by('msg:'.($r->user()?->id ?: $r->ip())));
+
+        RateLimiter::for('payments', fn (Request $r) => Limit::perMinute(10)->by('pay:'.($r->user()?->id ?: $r->ip())));
+        RateLimiter::for('webhooks', fn (Request $r) => Limit::perMinute(600)->by('wh:'.$r->ip()));
 
         RateLimiter::for('uploads', fn (Request $r) => Limit::perMinute(30)->by('up:'.($r->user()?->id ?: $r->ip())));
 
