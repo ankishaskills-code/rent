@@ -49,3 +49,60 @@ Tokens expire after 60 days (`SANCTUM_TOKEN_EXPIRATION_MINUTES`).
 | POST | `/me/roles` | add `owner` / `pg_owner` / `agent` / `tenant` (admin roles never self‑assignable) |
 | PUT | `/me/password` | `current_password` (if one exists), `password`, `password_confirmation`; signs out other devices |
 | DELETE | `/me` | deletion request; 30‑day grace; logging in again cancels it |
+
+## Public listings & search
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/properties` | search (see filters below), paginated (`per_page` ≤ 50) |
+| GET | `/properties/{id}` | detail + `meta.similar`; counts a view (once per viewer / 6 h). Owner and moderators can preview non-public listings (`meta.is_public: false`). |
+| GET | `/search/suggest?q=&city=` | localities + categories for the search box (English or Hindi) |
+
+**Search filters** — rent/deposit filters are in **rupees** (responses are in paise):
+
+| Param | Example | Meaning |
+|---|---|---|
+| `city` | `lakhimpur-kheri` | defaults to the `default_city` setting |
+| `locality[]` | `kashi-nagar` | up to 10 |
+| `category` | `pg` or `boys-pg` | a group (all sub-categories) or one sub-category |
+| `min_rent`, `max_rent`, `max_deposit` | `3000` | rupees |
+| `furnishing[]` | `unfurnished` \| `semi` \| `full` | |
+| `bhk[]` | `1`–`4` | `4` means 4+ |
+| `gender` | `male` \| `female` | includes "any" listings |
+| `tenant` | `family` \| `bachelor` | includes "any" listings |
+| `food` | `1` | |
+| `available_by` | `2027-01-15` | |
+| `amenities[]` | `wi-fi`, `cctv` | all must match |
+| `verified` | `1` | verified owners only |
+| `q` | `railway` | keyword (title/description full-text, locality name) |
+| `bounds` | `south,west,north,east` | map area |
+| `sort` | `relevance` (default: featured → premium → newest), `latest`, `rent_asc`, `rent_desc`, `updated`, `featured` | |
+| `view` | `map` | compact markers (max 300) instead of cards |
+
+Public payloads never include the street address, exact coordinates (rounded to ~110 m) or owner phone.
+
+## Owner listings 🔒 (owner / pg_owner / agent)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/owner/properties?status=` | own listings + `meta` plan usage |
+| POST | `/owner/properties` | create **draft** (only `category_id`, `locality_id`, `title` required) |
+| GET / PATCH / DELETE | `/owner/properties/{id}` | edit is blocked while `pending`; editing rent/title/description/address/rules of a live listing sends it back to review; delete is soft |
+| POST | `/owner/properties/{id}/submit` | checks category-required fields, ≥ 1 processed photo, duplicates, plan quota → `pending` |
+| POST | `/owner/properties/{id}/pause` · `resume` · `rented` · `renew` | lifecycle; `renew` re-lists expired/rented (re-review) or extends a live one in its last 7 days |
+| POST | `/owner/properties/{id}/media` | multipart `file`, `type=image\|video`. Images: jpg/png/webp ≤ 8 MB, ≥ 400×300 → WebP `thumb`/`medium`/`large` (processed in the queue, `status: processing → ready`). Video: mp4/mov/webm ≤ 50 MB, Premium/Featured only, one per listing. 30 uploads/min. |
+| PATCH | `/owner/properties/{id}/media/{mediaId}` | `{ "is_thumbnail": true }` |
+| PUT | `/owner/properties/{id}/media-order` | `{ "ids": [..] }` |
+| DELETE | `/owner/properties/{id}/media/{mediaId}` | |
+
+Errors specific to listings: `402` plan limit (listings/photos/video) · `409` wrong state for the action, or duplicate of your own live listing.
+
+**Plan limits:** Free = 1 live listing (pending + active), 5 photos. Premium/Featured (per listing) = 15 photos + video. Business = 25 live listings, 15 photos, video.
+
+## Admin moderation 🔒 (`listings.approve`)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/admin/listings?status=pending` | oldest first; includes `flags.possible_duplicate` |
+| POST | `/admin/listings/{id}/approve` | → `active`, sets expiry (`listing_validity_days`, default 60) |
+| POST | `/admin/listings/{id}/reject` | `{ "reason": "…" }` |

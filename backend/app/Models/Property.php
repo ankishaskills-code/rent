@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+class Property extends Model
+{
+    use HasFactory, HasUlids, SoftDeletes;
+
+    public const DRAFT = 'draft';
+    public const PENDING = 'pending';
+    public const ACTIVE = 'active';
+    public const PAUSED = 'paused';
+    public const RENTED = 'rented';
+    public const REJECTED = 'rejected';
+    public const EXPIRED = 'expired';
+    public const SUSPENDED = 'suspended';
+
+    /** Statuses that count against the plan's active-listing quota. */
+    public const QUOTA_STATUSES = [self::PENDING, self::ACTIVE];
+
+    /** Fields an owner may set. Everything else (status, flags, counters) is system-controlled. */
+    public const OWNER_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'lat', 'lng',
+        'rent', 'deposit', 'maintenance', 'available_from', 'furnishing', 'bedrooms', 'bathrooms', 'floor',
+        'total_floors', 'area_sqft', 'parking', 'water_supply', 'power_backup', 'electricity_included',
+        'gender_pref', 'tenant_pref', 'food_available', 'rules', 'contact_pref'];
+
+    /** Changing these on a live listing sends it back for review. */
+    public const REVIEW_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'rent', 'deposit', 'rules'];
+
+    protected $fillable = self::OWNER_FIELDS;
+
+    public function uniqueIds(): array
+    {
+        return ['public_id'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'lat' => 'float', 'lng' => 'float',
+            'rent' => 'integer', 'deposit' => 'integer', 'maintenance' => 'integer',
+            'available_from' => 'date',
+            'power_backup' => 'boolean', 'electricity_included' => 'boolean', 'food_available' => 'boolean',
+            'is_premium' => 'boolean', 'is_featured' => 'boolean',
+            'featured_until' => 'datetime', 'published_at' => 'datetime', 'expires_at' => 'datetime',
+            'approved_at' => 'datetime', 'submitted_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Property $p) {
+            if ($p->isDirty('title') || ! $p->slug) {
+                $p->slug = Str::limit(Str::slug($p->title ?: 'property'), 170, '');
+            }
+        });
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(PropertyCategory::class, 'category_id');
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
+    public function locality(): BelongsTo
+    {
+        return $this->belongsTo(Locality::class);
+    }
+
+    public function amenities(): BelongsToMany
+    {
+        return $this->belongsToMany(Amenity::class, 'property_amenity');
+    }
+
+    public function media(): HasMany
+    {
+        return $this->hasMany(PropertyMedia::class)->orderBy('sort')->orderBy('id');
+    }
+
+    public function images(): HasMany
+    {
+        return $this->media()->where('type', 'image');
+    }
+
+    public function thumbnail(): HasOne
+    {
+        return $this->hasOne(PropertyMedia::class)->where('type', 'image')->where('status', 'ready')
+            ->orderByDesc('is_thumbnail')->orderBy('sort')->orderBy('id');
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'duplicate_of_id');
+    }
+
+    public function scopePublished(Builder $q): Builder
+    {
+        return $q->where('status', self::ACTIVE)
+            ->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    public function isFeaturedNow(): bool
+    {
+        return $this->is_featured && $this->featured_until?->isFuture();
+    }
+
+    /** SEO-friendly public path, e.g. /lakhimpur-kheri/property/2-bhk-in-kashi-nagar-01jf...  */
+    public function publicPath(): string
+    {
+        return '/'.$this->city->slug.'/property/'.$this->slug.'-'.strtolower($this->public_id);
+    }
+}

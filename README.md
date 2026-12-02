@@ -7,7 +7,7 @@ Website (Next.js) + Android app (Flutter) + Admin dashboard, on one Laravel API 
 
 - [Environment report](docs/00-environment-report.md)
 - [Architecture, DB schema & phases](docs/01-architecture.md)
-- [Phase 3 report](docs/02-phase-3-report.md) · [API reference](docs/api/README.md)
+- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4 report](docs/03-phase-4-report.md) · [API reference](docs/api/README.md)
 
 ## Run the backend locally
 ```bash
@@ -15,7 +15,9 @@ cd backend
 composer install
 cp .env.example .env && php artisan key:generate   # then set DB_* in .env
 php artisan migrate --seed
+php artisan storage:link
 php artisan serve
+php artisan queue:work                              # processes uploaded photos
 php artisan test                                    # needs a MySQL database named rentmatch_test
 ```
 With `SMS_DRIVER=log` (development only), OTPs are written to `storage/logs/laravel.log`.

@@ -49,6 +49,8 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('uploads', fn (Request $r) => Limit::perMinute(30)->by('up:'.($r->user()?->id ?: $r->ip())));
+
         RateLimiter::for('auth', fn (Request $r) => [
             Limit::perMinute(10)->by('auth-ip:'.$r->ip()),
             Limit::perMinute(5)->by('auth-phone:'.preg_replace('/\D/', '', (string) $r->input('phone'))),
