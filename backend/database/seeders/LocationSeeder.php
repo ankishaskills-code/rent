@@ -12,8 +12,8 @@ use Illuminate\Support\Str;
  * Launch city: Lakhimpur Kheri (Uttar Pradesh). More cities can be added from the admin panel later.
  *
  * Localities below are the district's tehsil / town names, which are well established.
- * Neighbourhood (mohalla / colony) names inside Lakhimpur city should be added with verified data
- * (from the owner or admin panel) — we do not invent locality names.
+ * Further mohallas are added dynamically: owners can suggest one while listing (pending admin approval),
+ * and admins can add them directly. We do not invent locality names.
  * Coordinates are approximate city-centre values; refine per locality later.
  */
 class LocationSeeder extends Seeder
@@ -24,6 +24,11 @@ class LocationSeeder extends Seeder
 
     private const LOCALITIES = [
         // name => [name_hi, popular]
+        // Mohallas / colonies in Lakhimpur city (provided by the founder)
+        'Kashi Nagar' => ['काशी नगर', true],
+        'Bahadur Nagar' => ['बहादुर नगर', true],
+        'Bajpai Colony' => ['बाजपेई कॉलोनी', true],
+        // District towns / tehsils
         'Lakhimpur City' => ['लखीमपुर शहर', true],
         'Kheri' => ['खीरी', true],
         'Oel' => ['ओयल', false],
@@ -46,7 +51,7 @@ class LocationSeeder extends Seeder
         foreach (self::LOCALITIES as $name => [$nameHi, $popular]) {
             Locality::updateOrCreate(
                 ['city_id' => $city->id, 'slug' => Str::slug($name)],
-                ['name' => $name, 'name_hi' => $nameHi, 'is_popular' => $popular, 'is_active' => true],
+                ['name' => $name, 'name_hi' => $nameHi, 'is_popular' => $popular, 'is_active' => true, 'source' => 'seed', 'approved_at' => now()],
             );
         }
     }

@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Locality extends Model
 {
-    protected $fillable = ['city_id', 'name', 'name_hi', 'slug', 'pincode', 'lat', 'lng', 'is_active', 'is_popular'];
+    protected $fillable = ['city_id', 'name', 'name_hi', 'slug', 'pincode', 'lat', 'lng', 'is_active', 'is_popular', 'source', 'created_by', 'approved_at'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'is_popular' => 'boolean', 'lat' => 'float', 'lng' => 'float'];
+        return ['is_active' => 'boolean', 'is_popular' => 'boolean', 'lat' => 'float', 'lng' => 'float', 'approved_at' => 'datetime'];
     }
 
     public function city(): BelongsTo

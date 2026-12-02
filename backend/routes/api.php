@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\LocalityController;
 use App\Http\Controllers\Api\V1\MetaController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
@@ -9,7 +10,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     // Public reference data
     Route::get('config', [MetaController::class, 'config']);
     Route::get('cities', [MetaController::class, 'cities']);
-    Route::get('cities/{citySlug}/localities', [MetaController::class, 'localities']);
+    Route::get('cities/{citySlug}/localities', [LocalityController::class, 'index']);
     Route::get('categories', [MetaController::class, 'categories']);
     Route::get('amenities', [MetaController::class, 'amenities']);
     Route::get('plans', [MetaController::class, 'plans']);
@@ -36,5 +37,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::post('me/roles', [ProfileController::class, 'addRole']);
         Route::put('me/password', [ProfileController::class, 'password']);
         Route::delete('me', [ProfileController::class, 'requestDeletion']);
+
+        Route::post('cities/{citySlug}/localities', [LocalityController::class, 'store'])->middleware('role:owner|pg_owner|agent');
     });
 });

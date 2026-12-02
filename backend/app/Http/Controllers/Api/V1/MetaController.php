@@ -35,15 +35,6 @@ class MetaController extends Controller
             ->get(['id', 'state_id', 'name', 'name_hi', 'slug', 'lat', 'lng', 'is_launched']))]);
     }
 
-    public function localities(string $citySlug): JsonResponse
-    {
-        $city = City::active()->where('slug', $citySlug)->firstOrFail();
-
-        return response()->json(['data' => Cache::remember("meta.localities.{$city->id}", 600, fn () => $city->localities()
-            ->active()->orderByDesc('is_popular')->orderBy('name')
-            ->get(['id', 'city_id', 'name', 'name_hi', 'slug', 'pincode', 'lat', 'lng', 'is_popular']))]);
-    }
-
     public function categories(): JsonResponse
     {
         return response()->json(['data' => Cache::remember('meta.categories', 600, fn () => PropertyCategory::where('is_active', true)

@@ -13,7 +13,8 @@ Errors: `422` validation (`errors` object) · `401` unauthenticated · `403` for
 |---|---|---|
 | GET | `/config` | brand, currency, OTP length, **public** settings only |
 | GET | `/cities` | active cities |
-| GET | `/cities/{citySlug}/localities` | popular first |
+| GET | `/cities/{citySlug}/localities?q=` | approved localities, popular first; `q` = autocomplete (English or Hindi) |
+| POST | `/cities/{citySlug}/localities` 🔒 | owner/pg_owner/agent suggests a missing mohalla: `name`, `name_hi?`. Returns existing (`200`, `created:false`) or creates **pending approval** (`201`). Max 5/day. |
 | GET | `/categories` | 7 groups with sub‑categories and `field_schema` |
 | GET | `/amenities` | grouped |
 | GET | `/plans` | active subscription plans |
