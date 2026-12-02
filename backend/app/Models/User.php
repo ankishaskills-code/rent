@@ -60,6 +60,22 @@ class User extends Authenticatable
         return $this->hasMany(Subscription::class);
     }
 
+    public function favourites(): HasMany
+    {
+        return $this->hasMany(Favourite::class);
+    }
+
+    /** "Ramesh K." — the only form of a user's name shown to other users. */
+    public function displayName(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        if (! $parts || $parts[0] === '') {
+            return 'User';
+        }
+
+        return $parts[0].(isset($parts[1]) ? ' '.mb_substr($parts[1], 0, 1).'.' : '');
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;

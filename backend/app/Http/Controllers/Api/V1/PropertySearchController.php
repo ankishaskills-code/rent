@@ -101,6 +101,8 @@ class PropertySearchController extends Controller
         return (new PropertyDetailResource($property))->additional(['meta' => [
             'similar' => PropertyCardResource::collection($this->similar($property)),
             'is_public' => $isPublic,
+            'is_saved' => $viewer ? \App\Models\Favourite::where('user_id', $viewer->id)->where('property_id', $property->id)->exists() : false,
+            'is_own' => $viewer?->id === $property->user_id,
         ]]);
     }
 
@@ -217,7 +219,7 @@ class PropertySearchController extends Controller
     {
         $key = 'pv:'.$property->id.':'.($userId ?: sha1($request->ip().'|'.$request->userAgent()));
         if (Cache::add($key, 1, now()->addHours(6))) {
-            Property::whereKey($property->id)->increment('views_count');
+            \App\Services\Engagement\PropertyStats::bump($property, 'views');
         }
         if ($userId) {
             DB::table('recently_viewed')->upsert(

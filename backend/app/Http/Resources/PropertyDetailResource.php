@@ -27,7 +27,7 @@ class PropertyDetailResource extends PropertyCardResource
             ])->values(),
             'owner' => [
                 // First name + initial only; contact goes through enquiry/chat (Phase 5).
-                'display_name' => $this->displayName($owner->name),
+                'display_name' => $owner->displayName(),
                 'type' => $owner->ownerProfile?->type,
                 'business_name' => $owner->ownerProfile?->business_name,
                 'verified' => $owner->ownerProfile?->verification_status === 'verified',
@@ -36,15 +36,5 @@ class PropertyDetailResource extends PropertyCardResource
             'verification_note' => 'A verified badge means the owner\'s identity was checked. It does not guarantee every listing detail — visit before paying.',
             'expires_at' => $this->expires_at,
         ];
-    }
-
-    private function displayName(?string $name): string
-    {
-        $parts = preg_split('/\s+/', trim((string) $name)) ?: [];
-        if (! $parts || $parts[0] === '') {
-            return 'Owner';
-        }
-
-        return $parts[0].(isset($parts[1]) ? ' '.mb_substr($parts[1], 0, 1).'.' : '');
     }
 }

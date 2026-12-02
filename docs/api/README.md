@@ -106,3 +106,38 @@ Errors specific to listings: `402` plan limit (listings/photos/video) · `409` w
 | GET | `/admin/listings?status=pending` | oldest first; includes `flags.possible_duplicate` |
 | POST | `/admin/listings/{id}/approve` | → `active`, sets expiry (`listing_validity_days`, default 60) |
 | POST | `/admin/listings/{id}/reject` | `{ "reason": "…" }` |
+
+## Tenant actions 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/dashboard` | saved, recently viewed, open enquiries, upcoming visits, unread messages/notifications, pending roommate requests |
+| GET | `/favourites` | saved listings; listings no longer live stay listed with `available: false` |
+| PUT / DELETE | `/favourites/{id}` | save (idempotent) / unsave |
+| GET | `/recently-viewed` | last 30 live listings viewed |
+| POST | `/properties/{id}/enquiries` | `{ message }` → private chat with the owner. A second enquiry on the same listing continues the same thread. 15 new enquiries/day. |
+| GET | `/enquiries` | enquiries I sent |
+| POST | `/properties/{id}/visits` | `{ preferred_at, note? }` — 1 h to 60 days ahead, 7 AM–9 PM IST |
+| GET | `/visits` · PATCH `/visits/{id}` | tenant may `cancelled`; the exact address appears only after the owner confirms |
+| POST | `/properties/{id}/contact` | returns `phone` and/or `whatsapp_url` per owner's `contact_pref`; `chat` → 403. 20 listings/day, each reveal logged |
+
+## Messaging, safety, notifications 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/conversations` | with `unread` per chat and `meta.unread_total`. Other users are shown as "First L." — no phone numbers. |
+| GET | `/conversations/{id}/messages?before=` | 50 per page, oldest→newest; marks as read; `seen` on my messages |
+| POST | `/conversations/{id}/messages` | `{ body }` ≤ 2000 chars; 20/min; identical message within 2 min rejected; blocked users can't message; closed/spam enquiries are read-only |
+| GET / POST | `/blocks` | `{ user_id }` — blocks chat, enquiries, visits and contact both ways |
+| DELETE | `/blocks/{userId}` | unblock |
+| GET | `/notifications?unread=1` | in-app notifications (push/email/SMS come later) |
+| POST | `/notifications/read` | `{ ids?: [...] }` — omit to mark all |
+
+## Owner dashboard 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/owner/dashboard` | listings by status, available properties, views, saves, contact reveals, enquiries (total/new), upcoming visits, unread messages, plan usage |
+| GET | `/owner/properties/{id}/analytics` | lifetime + last 7 days for all plans; 30-day daily series on Premium / Featured / Business |
+| GET | `/owner/enquiries?status=&property=` · PATCH `/owner/enquiries/{id}` | `responded` / `closed` / `spam` (replying in chat auto-marks `responded`) |
+| GET | `/owner/visits?upcoming=1` · PATCH `/visits/{id}` | `confirmed` / `rescheduled` (+`confirmed_at`) / `cancelled` / `completed` (only after the visit time) |
