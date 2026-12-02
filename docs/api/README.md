@@ -171,3 +171,48 @@ The listing's `rent` becomes the lowest per-bed rent ("starting from"); `beds_to
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/reports` | `{ type: property\|user\|roommate_profile\|message, id, reason: fake\|duplicate\|wrong_info\|already_rented\|spam\|abuse\|fraud\|inappropriate\|other, details? (required for other) }` — once per item while open; 10/day; messages only by a participant who didn't send it |
+
+## Owner verification 🔒
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/owner/verifications` | my submissions and their status |
+| POST | `/owner/verifications` | multipart: `type` identity\|ownership\|authorisation, `document_type`, `document_last4?`, `property_id` (for ownership/authorisation), `file` pdf/jpg/png ≤ 5 MB. Encrypted at rest on private storage. |
+
+## Public content
+
+| GET | `/pages/{slug}` · `/banners?placement=home&city=` · `/seo?path=` |
+|---|---|
+
+## Admin 🔒 (`dashboard.view` + the permission shown)
+
+| Area | Endpoints | Permission |
+|---|---|---|
+| Stats | `GET /admin/stats` | dashboard.view |
+| Users | `GET /admin/users?q=&role=&status=` · `GET /admin/users/{id}` | users.view |
+| | `POST /admin/users/{id}/suspend {reason}` · `/unsuspend` (revokes sessions, hides listings) | users.suspend |
+| | `PUT /admin/users/{id}/roles {roles[]}` (super_admin only for staff/super; last super admin protected) | roles.manage |
+| | `DELETE /admin/users/{id}` anonymise now (super admin) | users.manage |
+| Listings | `GET /admin/listings?status=&city=&category=&q=&flag=duplicate\|reported` · `GET /admin/listings/{id}` | listings.view / listings.approve |
+| | `POST …/approve` · `POST …/reject {reason}` | listings.approve |
+| | `POST …/suspend {reason}` · `POST …/unsuspend` (→ review) · `DELETE … {reason}` | listings.manage |
+| | `POST …/feature {days}` (0 = unfeature) | listings.feature |
+| Categories / amenities | `GET/POST /admin/categories`, `PATCH /admin/categories/{id}` · `GET/POST /admin/amenities`, `PATCH …/{id}` | categories.manage / amenities.manage |
+| Cities & localities | `GET/POST /admin/cities`, `PATCH …/{id}` · `GET /admin/localities?status=pending` · `POST/PATCH /admin/localities` · `POST …/{id}/approve` · `POST …/{id}/merge {into_id}` | locations.manage |
+| Verification | `GET /admin/verifications?status=&type=` | verifications.view |
+| | `GET /admin/verifications/{id}/document` (decrypted stream, `no-store`, every view logged) | verifications.view_documents |
+| | `POST /admin/verifications/{id}/decide {decision, reason?, notes?}` (1-year validity) | verifications.decide |
+| Reports | `GET /admin/reports?status=&type=` · `GET /admin/reports/{id}` | reports.view |
+| | `POST /admin/reports/{id}/resolve {status, resolution, action: none\|suspend_listing\|suspend_user\|hide_roommate_profile\|delete_message}` — closes all open reports on the same target | reports.resolve |
+| Roommates | `GET /admin/roommates` · `POST /admin/roommates/{id}/status {status, reason, remove_photo?}` | roommates.view / roommates.moderate |
+| Enquiries | `GET /admin/enquiries?status=&user=` (metadata only — chat text is never exposed here) | enquiries.view |
+| Plans | `GET /admin/plans` · `PATCH /admin/plans/{id}` (price, limits; free plan stays free) | plans.manage |
+| CMS | `GET/POST /admin/pages`, `PATCH …/{id}` (HTML sanitised) | pages.manage |
+| Banners | `GET/POST /admin/banners`, `POST …/{id}` (multipart update), `DELETE …/{id}` | banners.manage |
+| SEO | `GET /admin/seo` · `PUT /admin/seo {path, title, …}` | seo.manage |
+| Settings | `GET /admin/settings` · `PATCH /admin/settings {settings:{key:value}}` (existing keys, type-checked) | settings.manage |
+| Roles | `GET /admin/roles` · `POST /admin/roles {name, permissions[]}` · `PUT /admin/roles/{id}` | roles.manage |
+| Audit | `GET /admin/audit-logs?action=&actor=&subject_type=&subject_id=&from=&to=` | audit.view |
+| Announcements | `POST /admin/broadcasts {title, body, audience: all\|tenants\|owners, city_id?, link?}` (queued) | notifications.send |
+
+Default roles: **admin** has everything except roles, settings and refunds; **super_admin** has everything. Custom staff roles (e.g. "moderator") can be created with any subset.

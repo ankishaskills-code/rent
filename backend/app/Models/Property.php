@@ -135,8 +135,10 @@ class Property extends Model
 
     public function scopePublished(Builder $q): Builder
     {
-        return $q->where('status', self::ACTIVE)
-            ->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+        return $q->where('properties.status', self::ACTIVE)
+            ->where(fn ($w) => $w->whereNull('properties.expires_at')->orWhere('properties.expires_at', '>', now()))
+            // Listings of suspended accounts or accounts pending deletion are hidden.
+            ->whereHas('owner', fn ($o) => $o->where('status', User::STATUS_ACTIVE));
     }
 
     public function isFeaturedNow(): bool
