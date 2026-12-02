@@ -9,8 +9,8 @@ class MetaAndRbacTest extends TestCase
 {
     public function test_reference_endpoints_return_seeded_data(): void
     {
-        $this->getJson('/api/v1/cities')->assertOk()->assertJsonPath('data.0.slug', 'lucknow');
-        $this->getJson('/api/v1/cities/lucknow/localities')->assertOk()->assertJsonCount(22, 'data');
+        $this->getJson('/api/v1/cities')->assertOk()->assertJsonPath('data.0.slug', 'lakhimpur-kheri')->assertJsonPath('data.0.is_launched', true);
+        $this->getJson('/api/v1/cities/lakhimpur-kheri/localities')->assertOk()->assertJsonCount(9, 'data')->assertJsonPath('data.0.is_popular', true);
         $this->getJson('/api/v1/cities/nowhere/localities')->assertNotFound();
         $cats = $this->getJson('/api/v1/categories')->assertOk()->json('data');
         $this->assertSame(['home', 'flat', 'room', 'pg', 'hostel', 'coliving', 'roommate'], array_column($cats, 'slug'));

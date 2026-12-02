@@ -217,7 +217,7 @@ return new class extends Migration
 
         Schema::create('seo_meta', function (Blueprint $table) {
             $table->id();
-            $table->string('path')->unique(); // e.g. /lucknow/pg-for-boys
+            $table->string('path')->unique(); // e.g. /lakhimpur-kheri/pg-for-boys
             $table->string('title');
             $table->string('description', 300)->nullable();
             $table->string('canonical')->nullable();

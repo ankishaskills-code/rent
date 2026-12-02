@@ -9,22 +9,30 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 /**
- * Launch city. Change LAUNCH_* below (or add cities from the admin panel) to launch elsewhere.
- * Localities are names only; coordinates/pincodes should be filled in by admins with verified data.
+ * Launch city: Lakhimpur Kheri (Uttar Pradesh). More cities can be added from the admin panel later.
+ *
+ * Localities below are the district's tehsil / town names, which are well established.
+ * Neighbourhood (mohalla / colony) names inside Lakhimpur city should be added with verified data
+ * (from the owner or admin panel) — we do not invent locality names.
+ * Coordinates are approximate city-centre values; refine per locality later.
  */
 class LocationSeeder extends Seeder
 {
     private const STATE = ['name' => 'Uttar Pradesh', 'code' => 'UP'];
 
-    private const CITY = ['name' => 'Lucknow', 'name_hi' => 'लखनऊ', 'lat' => 26.8467, 'lng' => 80.9462];
+    private const CITY = ['name' => 'Lakhimpur Kheri', 'name_hi' => 'लखीमपुर खीरी', 'lat' => 27.9479, 'lng' => 80.7820];
 
     private const LOCALITIES = [
-        // name => popular
-        'Gomti Nagar' => true, 'Gomti Nagar Extension' => true, 'Indira Nagar' => true, 'Hazratganj' => true,
-        'Aliganj' => true, 'Alambagh' => true, 'Mahanagar' => true, 'Jankipuram' => true, 'Vikas Nagar' => false,
-        'Chinhat' => false, 'Ashiyana' => false, 'Rajajipuram' => false, 'Kapoorthala' => false, 'Charbagh' => false,
-        'Vibhuti Khand' => true, 'Sushant Golf City' => false, 'Telibagh' => false, 'Nishatganj' => false,
-        'Aminabad' => false, 'Chowk' => false, 'Faizabad Road' => false, 'Sitapur Road' => false,
+        // name => [name_hi, popular]
+        'Lakhimpur City' => ['लखीमपुर शहर', true],
+        'Kheri' => ['खीरी', true],
+        'Oel' => ['ओयल', false],
+        'Gola Gokarannath' => ['गोला गोकर्णनाथ', true],
+        'Mohammadi' => ['मोहम्मदी', false],
+        'Mitauli' => ['मितौली', false],
+        'Palia Kalan' => ['पलिया कलां', false],
+        'Nighasan' => ['निघासन', false],
+        'Dhaurahra' => ['धौरहरा', false],
     ];
 
     public function run(): void
@@ -35,10 +43,10 @@ class LocationSeeder extends Seeder
             'state_id' => $state->id, 'is_active' => true, 'is_launched' => true,
         ]);
 
-        foreach (self::LOCALITIES as $name => $popular) {
+        foreach (self::LOCALITIES as $name => [$nameHi, $popular]) {
             Locality::updateOrCreate(
                 ['city_id' => $city->id, 'slug' => Str::slug($name)],
-                ['name' => $name, 'is_popular' => $popular, 'is_active' => true],
+                ['name' => $name, 'name_hi' => $nameHi, 'is_popular' => $popular, 'is_active' => true],
             );
         }
     }

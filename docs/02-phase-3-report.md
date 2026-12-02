@@ -5,7 +5,7 @@ Status: **complete** (40 automated tests passing on MySQL 8)
 ## Completed
 - Laravel 13 API in `backend/` (PHP 8.3), MySQL 8, Redis cache/queue, Asia/Kolkata timezone.
 - **Full database schema** — 56 tables via migrations (all domains from the architecture doc, incl. listings, roommates, PG rooms, messaging, verification, billing, notifications, CMS, audit logs) with foreign keys, indexes, unique constraints, FULLTEXT on listings and soft deletes.
-- **Seeders (reference data only, re-runnable):** 6 roles + 30 admin permissions, Uttar Pradesh → Lucknow + 22 localities, 7 category groups / 23 sub‑categories with per‑category field rules, 34 amenities, 4 plans (Free, ₹199 Premium, ₹399 Featured, ₹799 Business — editable), 16 settings, super admin from env.
+- **Seeders (reference data only, re-runnable):** 6 roles + 30 admin permissions, Uttar Pradesh → **Lakhimpur Kheri** (launch city) + 9 areas with Hindi names, 7 category groups / 23 sub‑categories with per‑category field rules, 34 amenities, 4 plans (Free, ₹199 Premium, ₹399 Featured, ₹799 Business — editable), 16 settings, super admin from env.
 - **Authentication:** mobile OTP register/login, password login, forgot password via OTP, logout / logout‑all, device sessions list & revoke, account deletion request with grace period, suspended‑account blocking.
 - **OTP security:** HMAC‑hashed codes, 5‑min expiry, single use, 5 attempts, 60 s resend cooldown, per‑phone/hour and per‑IP limits, previous codes invalidated. Pluggable SMS driver (MSG91 / Twilio / log). The `log` driver throws in production — no fixed OTPs.
 - **RBAC:** spatie/laravel-permission; admin cannot manage roles/settings/refunds; super admin passes all checks; admin roles can't be self‑assigned.
@@ -26,7 +26,7 @@ Status: **complete** (40 automated tests passing on MySQL 8)
 OTP register/login, single‑use, wrong‑attempt lockout, expiry, resend cooldown, hourly cap, route throttling, invalid phone, production refusal of log driver, password login + lockout, hashed passwords, forgot‑password (no number enumeration, revokes tokens, purpose separation), change password, sessions (incl. can't revoke another user's), suspension, deletion + cancel, profile validation (email unique, GSTIN, mass‑assignment protection), avatar file validation, RBAC, reference endpoints. Manual smoke test on a running server: send → verify → /me → logout → 401.
 
 ## Issues remaining / decisions pending
-- **Launch city** seeded as **Lucknow** (placeholder from the brief) — confirm or tell me the city; localities have no coordinates/pincodes yet (fill with verified data).
+- **Launch city: Lakhimpur Kheri** (confirmed). Seeded areas are the district's towns/tehsils (Lakhimpur City, Kheri, Oel, Gola Gokarannath, Mohammadi, Mitauli, Palia Kalan, Nighasan, Dhaurahra). Mohalla/colony names inside Lakhimpur city still need to be added from verified local data — none were invented. Per-locality coordinates/pincodes pending.
 - Brand name still "RentMatch" placeholder.
 - Real SMS needs provider keys + DLT template (not reachable from this environment).
 - Account‑deletion purge job (after 30 days) is scheduled for Phase 7 with admin tools.
