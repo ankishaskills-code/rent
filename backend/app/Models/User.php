@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
+
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_SUSPENDED = 'suspended';
+    public const STATUS_DELETION_REQUESTED = 'deletion_requested';
+
+    protected string $guard_name = 'web';
+
+    protected $attributes = ['status' => self::STATUS_ACTIVE, 'locale' => 'en'];
+
+    protected $fillable = ['name', 'phone', 'email', 'password', 'locale', 'avatar_path'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'phone_verified_at' => 'datetime',
+            'email_verified_at' => 'datetime',
+            'deletion_requested_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function ownerProfile(): HasOne
+    {
+        return $this->hasOne(OwnerProfile::class);
+    }
+
+    public function tenantProfile(): HasOne
+    {
+        return $this->hasOne(TenantProfile::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->hasAnyRole(['admin', 'super_admin']);
+    }
+
+    /** Phone masked for any display where the full number is not authorised. */
+    public function maskedPhone(): string
+    {
+        return substr($this->phone, 0, 2).str_repeat('*', max(strlen($this->phone) - 4, 0)).substr($this->phone, -2);
+    }
+}
