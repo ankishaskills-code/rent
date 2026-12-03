@@ -1,0 +1,454 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../core/api.dart';
+import '../core/config.dart';
+import '../core/format.dart';
+import '../core/models.dart';
+import '../core/theme.dart';
+import '../state/app_state.dart';
+import '../widgets/common.dart';
+import 'listing_screen.dart';
+
+class OwnerListingsScreen extends StatefulWidget {
+  const OwnerListingsScreen({super.key, this.embedded = false});
+  final bool embedded;
+  @override
+  State<OwnerListingsScreen> createState() => _OwnerListingsScreenState();
+}
+
+class _OwnerListingsScreenState extends State<OwnerListingsScreen> {
+  List<Map<String, dynamic>>? rows;
+  Map<String, dynamic> meta = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => load());
+  }
+
+  Future<void> load() async {
+    try {
+      final r = await AppScope.read(context).api.get('owner/properties');
+      setState(() { rows = (r['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList(); meta = Map<String, dynamic>.from(r['meta']); });
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> act(String id, String action) async {
+    final api = AppScope.read(context).api;
+    try {
+      action == 'delete' ? await api.delete('owner/properties/$id') : await api.post('owner/properties/$id/$action');
+      if (mounted) toast(context, action == 'submit' ? 'Submitted for review' : 'Done');
+      load();
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.status == 402 ? '${e.message} Upgrade on the website: Owner → Premium plans.' : e.message, error: true);
+    }
+  }
+
+  Future<void> openEditor([String? id]) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PostPropertyScreen(id: id)));
+    load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('My listings'), automaticallyImplyLeading: !widget.embedded),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => openEditor(), icon: const Icon(Icons.add), label: const Text('Add listing'), backgroundColor: Brand.amber, foregroundColor: Brand.ink),
+      body: RefreshIndicator(
+        onRefresh: load,
+        child: rows == null
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
+                Text('${meta['active_listings_used']} of ${meta['active_listings_limit'] ?? '∞'} live listings used (${meta['plan']} plan)', style: const TextStyle(color: Brand.muted)),
+                const SizedBox(height: 8),
+                if (rows!.isEmpty) const EmptyState(icon: Icons.apartment, title: 'No listings yet', text: 'Tap “Add listing” to post your first property.'),
+                for (final p in rows!) _tile(p),
+              ]),
+      ),
+    );
+  }
+
+  Widget _tile(Map<String, dynamic> p) {
+    final status = p['status'] as String;
+    final media = (p['media'] as List).cast<Map>();
+    final thumb = media.where((m) => m['urls'] != null).map((m) => (m['urls'] as Map)['thumb'] as String?).firstOrNull;
+    final isPg = const ['pg', 'hostel', 'coliving'].contains((p['category'] as Map)['group']);
+    final actions = <(String, String)>[
+      if (status != 'pending' && status != 'suspended') ('edit', 'Edit'),
+      if (isPg) ('rooms', 'Rooms & beds'),
+      if (status == 'draft' || status == 'rejected') ('submit', 'Submit for review'),
+      if (status == 'active') ('pause', 'Pause'),
+      if (status == 'paused') ('resume', 'Resume'),
+      if (status == 'active' || status == 'paused') ('rented', 'Mark as rented'),
+      if (status == 'expired' || status == 'rented') ('renew', 'Renew'),
+      if (status == 'active') ('view', 'View listing'),
+      ('delete', 'Delete'),
+    ];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: SizedBox(width: 84, height: 64, child: NetImage(thumb))),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              StatusChip(status),
+              Text('${p['title']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text('${(p['locality'] as Map)['name']} · ${inr(p['rent'] as int?)}${isPg && p['beds_total'] != null ? ' · ${p['beds_available']}/${p['beds_total']} beds free' : ''}', style: const TextStyle(color: Brand.muted, fontSize: 12)),
+              Text('${(p['stats'] as Map)['views']} views · ${(p['stats'] as Map)['enquiries']} enquiries', style: const TextStyle(color: Brand.muted, fontSize: 12)),
+            ])),
+            PopupMenuButton<String>(
+              onSelected: (a) async {
+                if (a == 'edit') return openEditor(p['id'] as String);
+                if (a == 'view') { Navigator.push(context, MaterialPageRoute(builder: (_) => ListingScreen(id: p['id'] as String))); return; }
+                if (a == 'rooms') { await Navigator.push(context, MaterialPageRoute(builder: (_) => RoomsScreen(id: p['id'] as String, title: p['title'] as String))); load(); return; }
+                if (a == 'delete' && await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: const Text('Delete listing?'), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('No')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete'))])) != true) return;
+                act(p['id'] as String, a);
+              },
+              itemBuilder: (_) => [for (final a in actions) PopupMenuItem(value: a.$1, child: Text(a.$2, style: a.$1 == 'delete' ? const TextStyle(color: Colors.red) : null))],
+            ),
+          ]),
+          if (status == 'rejected' && p['rejection_reason'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Rejected: ${p['rejection_reason']}', style: TextStyle(color: Colors.red.shade700))),
+          if (status == 'pending') const Padding(padding: EdgeInsets.only(top: 8), child: Text('Under review — usually within a few hours.', style: TextStyle(color: Brand.muted, fontSize: 12))),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 4-step post/edit flow: basics → details & rent → description & amenities → photos & submit.
+class PostPropertyScreen extends StatefulWidget {
+  const PostPropertyScreen({super.key, this.id});
+  final String? id;
+  @override
+  State<PostPropertyScreen> createState() => _PostPropertyScreenState();
+}
+
+class _PostPropertyScreenState extends State<PostPropertyScreen> {
+  int step = 0;
+  String? id;
+  Map<String, dynamic>? prop;
+  List<Category> groups = [];
+  List<Locality> localities = [];
+  List<Amenity> amenities = [];
+  bool busy = false;
+  Map<String, List<String>> errors = {};
+
+  // form
+  String group = '';
+  int categoryId = 0, localityId = 0;
+  final title = TextEditingController(), rent = TextEditingController(), deposit = TextEditingController(), maintenance = TextEditingController(),
+      bedrooms = TextEditingController(), bathrooms = TextEditingController(), floor = TextEditingController(), totalFloors = TextEditingController(),
+      description = TextEditingController(), rules = TextEditingController(), address = TextEditingController();
+  String furnishing = '', gender = 'any', tenant = 'any', contact = 'chat';
+  bool food = false, power = false;
+  DateTime available = DateTime.now();
+  final amenityIds = <int>{};
+
+  Category? get grp => groups.where((g) => g.slug == group).firstOrNull;
+  Category? get sub => grp?.children.where((c) => c.id == categoryId).firstOrNull;
+  bool hidden(String f) => (sub ?? grp)?.hidden.contains(f) ?? false;
+  bool req(String f) => (sub ?? grp)?.required.contains(f) ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    id = widget.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) => init());
+  }
+
+  Future<void> init() async {
+    final api = AppScope.read(context).api;
+    final r = await Future.wait([api.get('categories'), api.get('cities/${AppConfig.defaultCity}/localities'), api.get('amenities'), if (id != null) api.get('owner/properties/$id')]);
+    setState(() {
+      groups = (r[0]['data'] as List).map((e) => Category.from(Map<String, dynamic>.from(e))).toList();
+      localities = (r[1]['data'] as List).map((e) => Locality.from(Map<String, dynamic>.from(e))).toList();
+      amenities = (r[2]['data'] as List).map((e) => Amenity.from(Map<String, dynamic>.from(e))).toList();
+      if (id != null) _fill(Map<String, dynamic>.from(r[3]['data']));
+    });
+  }
+
+  void _fill(Map<String, dynamic> p) {
+    prop = p;
+    String rs(dynamic paise) => paise == null || paise == 0 ? '' : '${(paise as int) ~/ 100}';
+    group = (p['category'] as Map)['group'] as String;
+    categoryId = p['category_id'] as int;
+    localityId = p['locality_id'] as int;
+    if (!localities.any((l) => l.id == localityId)) localities.add(Locality.from({'id': localityId, 'name': (p['locality'] as Map)['name'], 'slug': (p['locality'] as Map)['slug']}));
+    title.text = p['title'] ?? '';
+    rent.text = rs(p['rent']); deposit.text = rs(p['deposit']); maintenance.text = rs(p['maintenance']);
+    bedrooms.text = '${p['bedrooms'] ?? ''}'; bathrooms.text = '${p['bathrooms'] ?? ''}'; floor.text = '${p['floor'] ?? ''}'; totalFloors.text = '${p['total_floors'] ?? ''}';
+    description.text = p['description'] ?? ''; rules.text = p['rules'] ?? ''; address.text = p['address'] ?? '';
+    furnishing = p['furnishing'] ?? ''; gender = p['gender_pref'] ?? 'any'; tenant = p['tenant_pref'] ?? 'any'; contact = p['contact_pref'] ?? 'chat';
+    food = p['food_available'] == true; power = p['power_backup'] == true;
+    available = DateTime.tryParse('${p['available_from']}') ?? DateTime.now();
+    amenityIds..clear()..addAll((p['amenity_ids'] as List).cast<int>());
+  }
+
+  int? _n(TextEditingController c) => c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
+  int? _paise(TextEditingController c) => _n(c) == null ? null : _n(c)! * 100;
+
+  Map<String, dynamic> _payload() => switch (step) {
+        0 => {'category_id': categoryId, 'locality_id': localityId, 'title': title.text.trim()},
+        1 => {
+            'rent': _paise(rent), 'deposit': _paise(deposit) ?? 0, 'maintenance': _paise(maintenance) ?? 0,
+            'available_from': available.toIso8601String().substring(0, 10),
+            if (!hidden('bedrooms')) 'bedrooms': _n(bedrooms), 'bathrooms': _n(bathrooms), 'furnishing': furnishing.isEmpty ? null : furnishing,
+            'floor': _n(floor), 'total_floors': _n(totalFloors), 'gender_pref': gender, if (!hidden('tenant_pref')) 'tenant_pref': tenant,
+            'food_available': food, 'power_backup': power,
+          },
+        2 => {'description': description.text.trim(), 'rules': rules.text.trim().isEmpty ? null : rules.text.trim(), 'address': address.text.trim().isEmpty ? null : address.text.trim(), 'contact_pref': contact, 'amenity_ids': amenityIds.toList()},
+        _ => {},
+      };
+
+  Future<void> next() async {
+    setState(() { busy = true; errors = {}; });
+    final api = AppScope.read(context).api;
+    try {
+      if (step <= 2) {
+        final r = id == null ? await api.post('owner/properties', _payload()) : await api.patch('owner/properties/$id', _payload());
+        prop = Map<String, dynamic>.from(r['data']);
+        id = prop!['id'] as String;
+      }
+      setState(() => step++);
+    } on ApiException catch (e) {
+      setState(() => errors = e.errors);
+      if (mounted) toast(context, e.message, error: true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> addPhotos() async {
+    final files = await ImagePicker().pickMultiImage(imageQuality: 90, maxWidth: 2400);
+    if (files.isEmpty || !mounted) return;
+    final api = AppScope.read(context).api;
+    setState(() => busy = true);
+    for (final f in files) {
+      try {
+        await api.upload('owner/properties/$id/media', field: 'file', bytes: await f.readAsBytes(), filename: f.name, fields: {'type': 'image'});
+      } catch (e) {
+        if (mounted) toast(context, '${f.name}: ${errText(e)}', error: true);
+      }
+    }
+    await reload();
+    setState(() => busy = false);
+    // Photos are processed in the background; refresh shortly to show them.
+    Future.delayed(const Duration(seconds: 3), reload);
+  }
+
+  Future<void> reload() async {
+    final r = await AppScope.read(context).api.get('owner/properties/$id');
+    if (mounted) setState(() => prop = Map<String, dynamic>.from(r['data']));
+  }
+
+  Future<void> submit() async {
+    setState(() => busy = true);
+    try {
+      await AppScope.read(context).api.post('owner/properties/$id/submit');
+      if (!mounted) return;
+      toast(context, 'Submitted! Review usually takes a few hours.');
+      Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (mounted) toast(context, e.errors.isEmpty ? e.message : e.errors.values.expand((x) => x).join('\n'), error: true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  String? err(String k) => errors[k]?.first;
+  Widget num(String label, TextEditingController c, {String? k, String prefix = ''}) => TextField(controller: c, keyboardType: TextInputType.number,
+      decoration: InputDecoration(labelText: '$label${k != null && req(k) ? ' *' : ''}', prefixText: prefix.isEmpty ? null : prefix, errorText: k == null ? null : err(k)));
+  Widget choice(String label, String value, List<(String, String)> opts, void Function(String) on) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(padding: const EdgeInsets.only(top: 12, bottom: 6), child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final o in opts) ChoiceChip(label: Text(o.$2), selected: value == o.$1, onSelected: (_) => setState(() => on(o.$1)))]),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = ['Basics', 'Details', 'Description', 'Photos'];
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.id == null ? 'Add listing' : 'Edit listing'), bottom: PreferredSize(preferredSize: const Size.fromHeight(4), child: LinearProgressIndicator(value: (step + 1) / 4))),
+      body: groups.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(padding: const EdgeInsets.all(16), children: [
+              Text('Step ${step + 1} of 4 · ${steps[step]}', style: const TextStyle(color: Brand.muted)),
+              if (prop?['status'] == 'pending') const Padding(padding: EdgeInsets.only(top: 8), child: Text('This listing is under review and can\'t be edited right now.', style: TextStyle(color: Colors.orange))),
+              const SizedBox(height: 12),
+              ...switch (step) { 0 => _basics(), 1 => _details(), 2 => _description(), _ => _photos() },
+            ]),
+      bottomNavigationBar: SafeArea(child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          if (step > 0) Expanded(child: OutlinedButton(onPressed: busy ? null : () => setState(() => step--), child: const Text('Back'))),
+          if (step > 0) const SizedBox(width: 8),
+          Expanded(flex: 2, child: step < 3
+              ? FilledButton(onPressed: busy || prop?['status'] == 'pending' || (step == 0 && (categoryId == 0 || localityId == 0 || title.text.trim().length < 10)) ? null : next, child: Text(busy ? 'Saving…' : 'Save & continue'))
+              : FilledButton(onPressed: busy || !const ['draft', 'rejected'].contains(prop?['status']) ? null : submit, child: Text(const ['draft', 'rejected'].contains(prop?['status']) ? 'Submit for review' : 'Saved'))),
+        ]),
+      )),
+    );
+  }
+
+  List<Widget> _basics() => [
+        const Text('What are you listing?', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final g in groups) ChoiceChip(label: Text(g.name), selected: group == g.slug, onSelected: (_) => setState(() { group = g.slug; categoryId = g.children.length == 1 ? g.children.first.id : 0; }))]),
+        if ((grp?.children.length ?? 0) > 1) ...[
+          const SizedBox(height: 12),
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final c in grp!.children) ChoiceChip(label: Text(c.name), selected: categoryId == c.id, onSelected: (_) => setState(() => categoryId = c.id))]),
+        ],
+        const SizedBox(height: 16),
+        TextField(controller: title, maxLength: 150, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: 'Listing title', hintText: 'e.g. 2 BHK family flat in Kashi Nagar', errorText: err('title'))),
+        DropdownButtonFormField<int>(
+          initialValue: localityId == 0 ? null : localityId,
+          decoration: InputDecoration(labelText: 'Locality / mohalla', errorText: err('locality_id')),
+          items: [for (final l in localities) DropdownMenuItem(value: l.id, child: Text(l.name))],
+          onChanged: (v) => setState(() => localityId = v ?? 0),
+        ),
+        TextButton.icon(onPressed: _addLocality, icon: const Icon(Icons.add_location_alt_outlined), label: const Text('My mohalla isn\'t listed')),
+      ];
+
+  Future<void> _addLocality() async {
+    final c = TextEditingController();
+    final name = await showDialog<String>(context: context, builder: (d) => AlertDialog(title: const Text('Add mohalla'), content: TextField(controller: c, decoration: const InputDecoration(hintText: 'e.g. Shiv Colony')),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Add'))]));
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      final r = await AppScope.read(context).api.post('cities/${AppConfig.defaultCity}/localities', {'name': name});
+      final l = Locality.from({...Map<String, dynamic>.from(r['data']), 'is_popular': false});
+      setState(() { if (!localities.any((x) => x.id == l.id)) localities.add(l); localityId = l.id; });
+      if (mounted) toast(context, r['data']['status'] == 'approved' ? 'Already listed — selected.' : 'Added. It shows publicly after a quick review.');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  List<Widget> _details() => [
+        if (sub?.hasRooms ?? grp?.hasRooms ?? false) const Text('For PGs/hostels, add room types after saving (My listings → Rooms & beds). Enter an indicative bed rent here.', style: TextStyle(color: Brand.muted)),
+        num('Monthly rent', rent, k: 'rent', prefix: '₹ '),
+        num('Security deposit', deposit, k: 'deposit', prefix: '₹ '),
+        num('Maintenance / month', maintenance, prefix: '₹ '),
+        ListTile(contentPadding: EdgeInsets.zero, title: const Text('Available from'), subtitle: Text(dateIN(available.toIso8601String())), trailing: const Icon(Icons.calendar_today),
+            onTap: () async { final d = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 364)), initialDate: available.isBefore(DateTime.now()) ? DateTime.now() : available); if (d != null) setState(() => available = d); }),
+        if (!hidden('bedrooms')) num('Bedrooms', bedrooms, k: 'bedrooms'),
+        num('Bathrooms', bathrooms, k: 'bathrooms'),
+        Row(children: [Expanded(child: num('Floor (0 = ground)', floor, k: 'floor')), const SizedBox(width: 12), Expanded(child: num('Total floors', totalFloors, k: 'total_floors'))]),
+        choice('Furnishing${req('furnishing') ? ' *' : ''}', furnishing, const [('unfurnished', 'Unfurnished'), ('semi', 'Semi'), ('full', 'Full')], (v) => furnishing = v),
+        choice('Available for', gender, const [('any', 'Anyone'), ('male', 'Boys / men'), ('female', 'Girls / women')], (v) => gender = v),
+        if (!hidden('tenant_pref')) choice('Preferred tenants', tenant, const [('any', 'Any'), ('family', 'Family'), ('bachelor', 'Bachelors')], (v) => tenant = v),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Food available'), value: food, onChanged: (v) => setState(() => food = v)),
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Power backup'), value: power, onChanged: (v) => setState(() => power = v)),
+      ];
+
+  List<Widget> _description() => [
+        TextField(controller: description, maxLines: 5, maxLength: 5000, decoration: InputDecoration(labelText: 'Description *', hintText: 'What\'s nearby, who it suits… (30+ characters)', errorText: err('description'))),
+        const Text('Amenities', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final a in amenities) FilterChip(label: Text(a.name), selected: amenityIds.contains(a.id), onSelected: (v) => setState(() => v ? amenityIds.add(a.id) : amenityIds.remove(a.id)))]),
+        const SizedBox(height: 12),
+        TextField(controller: rules, maxLines: 3, decoration: const InputDecoration(labelText: 'House rules (optional)')),
+        const SizedBox(height: 12),
+        TextField(controller: address, decoration: const InputDecoration(labelText: 'Full address (private)', helperText: 'Shared only with tenants whose visit you confirm.')),
+        choice('How should tenants contact you?', contact, const [('chat', 'Chat only'), ('whatsapp', '+ WhatsApp'), ('call', '+ Call'), ('all', 'All')], (v) => contact = v),
+      ];
+
+  List<Widget> _photos() {
+    final media = ((prop?['media'] as List?) ?? []).cast<Map>().where((m) => m['type'] == 'image').toList();
+    final limits = (prop?['limits'] as Map?) ?? {};
+    return [
+      Text('${media.length} of ${limits['max_photos'] ?? 5} photos · bright, horizontal photos of each room work best', style: const TextStyle(color: Brand.muted)),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(onPressed: busy || media.length >= (limits['max_photos'] ?? 5) ? null : addPhotos, icon: const Icon(Icons.add_a_photo_outlined), label: Text(busy ? 'Uploading…' : 'Add photos')),
+      const SizedBox(height: 12),
+      GridView.count(crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 6, crossAxisSpacing: 6, children: [
+        for (final m in media)
+          Stack(fit: StackFit.expand, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: m['status'] == 'ready' ? NetImage((m['urls'] as Map?)?['thumb'] as String?) : Container(color: const Color(0xFFF3F4F6), child: Center(child: Text(m['status'] == 'failed' ? 'Failed' : 'Processing…', style: const TextStyle(fontSize: 11))))),
+            if (m['is_thumbnail'] == true) const Positioned(left: 4, top: 4, child: Pill('Cover', color: Brand.teal, textColor: Colors.white)),
+            Positioned(right: 0, top: 0, child: IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18), style: IconButton.styleFrom(backgroundColor: Colors.white70),
+                onPressed: () async { await AppScope.read(context).api.delete('owner/properties/$id/media/${m['id']}'); reload(); })),
+          ]),
+      ]),
+      const SizedBox(height: 16),
+      const Text('Before submitting: at least one photo, rent, and a description of 30+ characters. PGs/hostels also need at least one room type.', style: TextStyle(color: Brand.muted, fontSize: 12)),
+    ];
+  }
+}
+
+class RoomsScreen extends StatefulWidget {
+  const RoomsScreen({super.key, required this.id, required this.title});
+  final String id, title;
+  @override
+  State<RoomsScreen> createState() => _RoomsScreenState();
+}
+
+class _RoomsScreenState extends State<RoomsScreen> {
+  List<Room> rooms = [];
+  Map<String, dynamic> meta = {};
+  String get base => 'owner/properties/${widget.id}/rooms';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => load());
+  }
+
+  Future<void> load() async {
+    final r = await AppScope.read(context).api.get(base);
+    setState(() { rooms = (r['data'] as List).map((e) => Room.from(Map<String, dynamic>.from(e))).toList(); meta = Map<String, dynamic>.from(r['meta']); });
+  }
+
+  Future<void> change(Room r, int d) async {
+    try { await AppScope.read(context).api.post('$base/${r.id}/occupancy', {'change': d}); load(); } catch (e) { if (mounted) toast(context, errText(e), error: true); }
+  }
+
+  Future<void> add() async {
+    final label = TextEditingController(), count = TextEditingController(text: '1'), rentC = TextEditingController(), foodC = TextEditingController();
+    int sharing = 2;
+    final ok = await showDialog<bool>(context: context, builder: (c) => StatefulBuilder(builder: (c, set) => AlertDialog(
+      title: const Text('Add room type'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: label, decoration: const InputDecoration(labelText: 'Name, e.g. Double sharing AC')),
+        DropdownButtonFormField<int>(initialValue: sharing, decoration: const InputDecoration(labelText: 'Beds per room'), items: [for (final n in [1, 2, 3, 4, 5, 6]) DropdownMenuItem(value: n, child: Text(n == 1 ? 'Single' : '$n sharing'))], onChanged: (v) => set(() => sharing = v ?? 2)),
+        TextField(controller: count, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Number of such rooms')),
+        TextField(controller: rentC, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Rent per bed (₹/month)')),
+        TextField(controller: foodC, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Food charges (₹/month, optional)')),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Add'))],
+    )));
+    if (ok != true || !mounted) return;
+    try {
+      await AppScope.read(context).api.post(base, {'label': label.text.trim(), 'sharing': sharing, 'total_rooms': int.tryParse(count.text) ?? 1,
+        'rent_per_bed': (int.tryParse(rentC.text) ?? 0) * 100, 'food_charges': (int.tryParse(foodC.text) ?? 0) * 100});
+      load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Rooms & beds')),
+        floatingActionButton: FloatingActionButton.extended(onPressed: add, icon: const Icon(Icons.add), label: const Text('Room type')),
+        body: ListView(padding: const EdgeInsets.all(12), children: [
+          Text(widget.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text('${meta['beds_available'] ?? 0} of ${meta['beds_total'] ?? 0} beds free · from ${inr(meta['rent_from'] as int?)}', style: const TextStyle(color: Brand.muted)),
+          const SizedBox(height: 8),
+          for (final r in rooms)
+            Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(
+              title: Text(r.label),
+              subtitle: Text('${r.sharing == 1 ? 'Single' : '${r.sharing} sharing'} · ${r.totalRooms} room(s) · ${inr(r.rentPerBed)}/bed\n${r.occupiedBeds}/${r.totalBeds} occupied'),
+              isThreeLine: true,
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton.outlined(onPressed: (r.occupiedBeds ?? 0) == 0 ? null : () => change(r, -1), icon: const Icon(Icons.remove), tooltip: 'Bed vacated'),
+                IconButton.outlined(onPressed: r.availableBeds == 0 ? null : () => change(r, 1), icon: const Icon(Icons.add), tooltip: 'Bed filled'),
+              ]),
+            )),
+        ]),
+      );
+}

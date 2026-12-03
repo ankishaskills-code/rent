@@ -37,6 +37,12 @@ return [
         'password' => env('SUPER_ADMIN_PASSWORD'),
     ],
 
+    // Firebase Cloud Messaging (HTTP v1). Service-account JSON lives outside the repo.
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID'),
+        'credentials' => env('FCM_CREDENTIALS_PATH'),
+    ],
+
     'razorpay' => [
         'key_id' => env('RAZORPAY_KEY_ID'),
         'key_secret' => env('RAZORPAY_KEY_SECRET'),

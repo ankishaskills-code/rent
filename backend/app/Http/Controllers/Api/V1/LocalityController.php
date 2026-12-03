@@ -29,7 +29,7 @@ class LocalityController extends Controller
         }
 
         return response()->json(['data' => Cache::remember("meta.localities.{$city->id}", 600, fn () => $city->localities()
-            ->active()->orderByDesc('is_popular')->orderBy('name')->get($cols))]);
+            ->active()->orderByDesc('is_popular')->orderBy('name')->get($cols)->toArray())]);
     }
 
     /**

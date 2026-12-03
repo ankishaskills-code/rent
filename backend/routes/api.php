@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Engagement\BlockController;
 use App\Http\Controllers\Api\V1\Engagement\ContactController;
 use App\Http\Controllers\Api\V1\Engagement\ConversationController;
 use App\Http\Controllers\Api\V1\Engagement\DashboardController;
+use App\Http\Controllers\Api\V1\Engagement\DeviceController;
 use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use App\Http\Controllers\Api\V1\Engagement\FavouriteController;
 use App\Http\Controllers\Api\V1\Engagement\NotificationController;
@@ -117,6 +118,11 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::post('connections', [RoommateConnectionController::class, 'store'])->middleware('throttle:engage');
             Route::patch('connections/{connection}', [RoommateConnectionController::class, 'update']);
         });
+
+        Route::post('devices', [DeviceController::class, 'store']);
+        Route::delete('devices', [DeviceController::class, 'destroy']);
+        Route::get('me/notification-preferences', [DeviceController::class, 'preferences']);
+        Route::put('me/notification-preferences', [DeviceController::class, 'updatePreference']);
 
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::post('notifications/read', [NotificationController::class, 'markRead']);

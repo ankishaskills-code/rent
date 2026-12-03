@@ -11,12 +11,15 @@ use App\Models\SubscriptionPlan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
-/** Public reference data used by the website and app (cached). */
+/**
+ * Public reference data used by the website and app (cached).
+ * Cache only plain arrays: cache unserialization of objects is disabled (config/cache.php serializable_classes).
+ */
 class MetaController extends Controller
 {
     public function config(): JsonResponse
     {
-        $public = Cache::remember('meta.config', 600, fn () => Setting::where('is_public', true)->pluck('value', 'key'));
+        $public = Cache::remember('meta.config', 600, fn () => Setting::where('is_public', true)->pluck('value', 'key')->all());
 
         return response()->json(['data' => [
             'brand' => config('rentmatch.brand'),
@@ -32,7 +35,7 @@ class MetaController extends Controller
     {
         return response()->json(['data' => Cache::remember('meta.cities', 600, fn () => City::active()
             ->with('state:id,name,slug')->orderBy('sort')->orderBy('name')
-            ->get(['id', 'state_id', 'name', 'name_hi', 'slug', 'lat', 'lng', 'is_launched']))]);
+            ->get(['id', 'state_id', 'name', 'name_hi', 'slug', 'lat', 'lng', 'is_launched'])->toArray())]);
     }
 
     public function categories(): JsonResponse
@@ -40,13 +43,13 @@ class MetaController extends Controller
         return response()->json(['data' => Cache::remember('meta.categories', 600, fn () => PropertyCategory::where('is_active', true)
             ->whereNull('parent_id')->orderBy('sort')
             ->with(['children' => fn ($q) => $q->where('is_active', true)])
-            ->get())]);
+            ->get()->toArray())]);
     }
 
     public function amenities(): JsonResponse
     {
         return response()->json(['data' => Cache::remember('meta.amenities', 600, fn () => Amenity::where('is_active', true)
-            ->orderBy('group')->orderBy('sort')->get(['id', 'name', 'name_hi', 'slug', 'icon', 'group']))]);
+            ->orderBy('group')->orderBy('sort')->get(['id', 'name', 'name_hi', 'slug', 'icon', 'group'])->toArray())]);
     }
 
     public function plans(): JsonResponse

@@ -16,23 +16,30 @@ class ContentController extends Controller
 {
     public function page(string $slug): JsonResponse
     {
-        $page = Cache::remember("page.{$slug}", 600, fn () => Page::where('slug', $slug)->where('is_published', true)->first());
+        // Arrays only in the cache (object unserialization is disabled).
+        $page = Cache::remember("page.{$slug}", 600, fn () => Page::where('slug', $slug)->where('is_published', true)->first()
+            ?->only(['slug', 'title', 'body', 'meta_title', 'meta_description', 'updated_at']));
         abort_unless($page, 404);
 
-        return response()->json(['data' => $page->only(['slug', 'title', 'body', 'meta_title', 'meta_description', 'updated_at'])]);
+        return response()->json(['data' => $page]);
     }
 
     public function banners(Request $request): JsonResponse
     {
         $request->validate(['placement' => ['nullable', 'in:home,search,app_home'], 'city' => ['nullable', 'integer']]);
-        $all = Cache::remember('public.banners', 300, fn () => Banner::where('is_active', true)->orderBy('sort')->get());
-        $now = now();
+        $all = collect(Cache::remember('public.banners', 300, fn () => Banner::where('is_active', true)->orderBy('sort')
+            ->get(['id', 'title', 'image_path', 'link_url', 'placement', 'city_id', 'starts_at', 'ends_at'])
+            ->map(fn ($b) => $b->only(['id', 'title', 'image_path', 'link_url', 'placement', 'city_id']) + [
+                'starts_at' => $b->starts_at?->timestamp, 'ends_at' => $b->ends_at?->timestamp,
+            ])->all()));
+        $now = now()->timestamp;
+        $city = (int) $request->query('city');
 
         return response()->json(['data' => $all
             ->where('placement', $request->query('placement', 'home'))
-            ->filter(fn ($b) => (! $b->starts_at || $b->starts_at <= $now) && (! $b->ends_at || $b->ends_at > $now))
-            ->filter(fn ($b) => ! $b->city_id || ! $request->query('city') || $b->city_id === (int) $request->query('city'))
-            ->map(fn ($b) => ['id' => $b->id, 'title' => $b->title, 'image_url' => Storage::disk('public')->url($b->image_path), 'link_url' => $b->link_url])
+            ->filter(fn ($b) => (! $b['starts_at'] || $b['starts_at'] <= $now) && (! $b['ends_at'] || $b['ends_at'] > $now))
+            ->filter(fn ($b) => ! $b['city_id'] || ! $city || $b['city_id'] === $city)
+            ->map(fn ($b) => ['id' => $b['id'], 'title' => $b['title'], 'image_url' => Storage::disk('public')->url($b['image_path']), 'link_url' => $b['link_url']])
             ->values()]);
     }
 
@@ -40,8 +47,9 @@ class ContentController extends Controller
     public function seo(Request $request): JsonResponse
     {
         $path = $request->validate(['path' => ['required', 'string', 'max:200']])['path'];
-        $meta = Cache::remember('seo.'.md5($path), 600, fn () => SeoMeta::where('path', $path)->first());
+        $meta = Cache::remember('seo.'.md5($path), 600, fn () => SeoMeta::where('path', $path)->first()
+            ?->only(['path', 'title', 'description', 'canonical', 'og_image', 'intro_html', 'noindex']));
 
-        return response()->json(['data' => $meta?->only(['path', 'title', 'description', 'canonical', 'og_image', 'intro_html', 'noindex'])]);
+        return response()->json(['data' => $meta]);
     }
 }
