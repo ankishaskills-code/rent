@@ -4,12 +4,13 @@ import { clientIp, isSafeMutation } from "@/lib/proxy-guard";
 
 /**
  * Same-origin proxy for browser calls: /api/proxy/v1/... → Laravel /api/v1/...
- * Adds the bearer token from the HttpOnly cookie. Auth endpoints and webhooks are not reachable here.
+ * Adds the bearer token from the HttpOnly cookie. Token-issuing auth endpoints and webhooks are not reachable here
+ * (they go through /api/auth/*); session management (auth/sessions, auth/logout-all) is.
  */
 async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
   const joined = path.join("/");
-  if (!joined.startsWith("v1/") || /^v1\/(auth|webhooks)\//.test(joined) || joined.includes("..")) {
+  if (!joined.startsWith("v1/") || /^v1\/(auth\/(otp|login|password|logout$)|webhooks)/.test(joined) || joined.includes("..")) {
     return NextResponse.json({ message: "Not found" }, { status: 404 });
   }
   if (req.method !== "GET" && !isSafeMutation(req)) {

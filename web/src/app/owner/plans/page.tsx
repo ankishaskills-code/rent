@@ -1,0 +1,16 @@
+import { apiGet } from "@/lib/api";
+import type { OwnerProperty } from "@/lib/owner-types";
+import type { Plan } from "@/lib/types";
+import { PageHeader } from "@/components/dash/Shell";
+import { Checkout } from "@/components/owner/Checkout";
+
+export default async function PlansPage({ searchParams }: { searchParams: Promise<{ listing?: string }> }) {
+  const { listing } = await searchParams;
+  const [plans, props] = await Promise.all([
+    apiGet<{ data: Plan[] }>("plans", { revalidate: 300 }),
+    apiGet<{ data: OwnerProperty[] }>("owner/properties", { auth: true }),
+  ]);
+  const eligible = props.data.filter((p) => ["active", "pending", "paused"].includes(p.status))
+    .map((p) => ({ id: p.id, title: p.title, status: p.status, is_premium: p.is_premium, is_featured: p.is_featured }));
+  return (<><PageHeader title="Premium plans" sub="Get more photos, video, priority placement and analytics." /><Checkout plans={plans.data} listings={eligible} preselect={listing} /></>);
+}

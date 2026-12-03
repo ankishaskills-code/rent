@@ -101,6 +101,18 @@ class ListingLifecycleTest extends TestCase
         $this->assertSame(1, Property::first()->views_count);
     }
 
+    public function test_minimal_draft_without_rent_then_submit_requires_rent(): void
+    {
+        $id = $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', [
+            'category_id' => PropertyCategory::where('slug', 'single-flat')->value('id'),
+            'locality_id' => Locality::where('slug', 'kashi-nagar')->value('id'),
+            'title' => 'Flat near the main market road',
+        ])->assertCreated()->assertJsonPath('data.status', 'draft')->assertJsonPath('data.rent', null)->json('data.id');
+
+        $this->addPhoto($id);
+        $this->actingAs($this->owner)->postJson("/api/v1/owner/properties/{$id}/submit")->assertJsonValidationErrors('rent');
+    }
+
     public function test_reject_then_edit_and_resubmit(): void
     {
         $id = $this->createDraft();
