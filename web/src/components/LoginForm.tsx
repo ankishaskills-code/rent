@@ -1,0 +1,111 @@
+"use client";
+import { useEffect, useState } from "react";
+
+type Step = "phone" | "otp";
+const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats, PGs or roommates"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"], ["agent", "I'm an agent", "List on behalf of owners"]];
+
+async function post(action: string, body: unknown) {
+  const res = await fetch(`/api/auth/${action}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-RM-CSRF": "1" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const first = data?.errors ? (Object.values(data.errors)[0] as string[])[0] : undefined;
+    throw Object.assign(new Error(first ?? data.message ?? "Something went wrong."), { retryAfter: data.retry_after as number | undefined });
+  }
+  return data;
+}
+
+/** Only allow same-site relative redirects after login. */
+function safeNext(raw: string | null): string {
+  return raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/dashboard";
+}
+
+export function LoginForm({ next }: { next: string | null }) {
+  const [step, setStep] = useState<Step>("phone");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState(next?.startsWith("/owner") ? "owner" : "tenant");
+  const [isNew, setIsNew] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  async function send(e?: React.FormEvent) {
+    e?.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const r = await post("otp-send", { phone });
+      setIsNew(r.is_registered === false);
+      setStep("otp");
+      setCooldown(r.resend_in ?? 60);
+    } catch (err) {
+      setError((err as Error).message);
+      const ra = (err as { retryAfter?: number }).retryAfter;
+      if (ra) setCooldown(ra);
+    } finally { setBusy(false); }
+  }
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try {
+      await post("otp-verify", { phone, code, ...(isNew ? { name, role } : {}), device_name: "Web browser" });
+      window.location.href = safeNext(next);
+    } catch (err) { setError((err as Error).message); setBusy(false); }
+  }
+
+  return (
+    <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
+      <h1 className="text-2xl font-bold">{step === "phone" ? "Log in or sign up" : isNew ? "Create your account" : "Enter the code"}</h1>
+      {step === "phone" ? (
+        <form onSubmit={send} className="mt-6 space-y-4">
+          <div>
+            <label className="label" htmlFor="phone">Mobile number</label>
+            <div className="flex">
+              <span className="inline-flex items-center rounded-l-lg border border-r-0 border-ink-300 bg-ink-100 px-3 text-sm text-ink-700">+91</span>
+              <input id="phone" className="input rounded-l-none" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[6-9][0-9]{9}" required
+                placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
+            </div>
+            <p className="mt-1 text-xs text-ink-500">We&apos;ll send a 6-digit code by SMS. Your number is never shown publicly.</p>
+          </div>
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0}>{busy ? "Sending…" : cooldown > 0 ? `Try again in ${cooldown}s` : "Send code"}</button>
+        </form>
+      ) : (
+        <form onSubmit={verify} className="mt-6 space-y-4">
+          <p className="text-sm text-ink-700">Code sent to +91 {phone}. <button type="button" className="font-semibold text-brand-700" onClick={() => { setStep("phone"); setCode(""); }}>Change</button></p>
+          <div>
+            <label className="label" htmlFor="code">6-digit code</label>
+            <input id="code" className="input text-center text-lg tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+          </div>
+          {isNew && (
+            <>
+              <div><label className="label" htmlFor="name">Your name</label><input id="name" className="input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
+              <fieldset><legend className="label">What brings you here?</legend>
+                <div className="grid gap-2">
+                  {ROLES.map(([v, t, d]) => (
+                    <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${role === v ? "border-brand-600 bg-brand-50" : "border-ink-300"}`}>
+                      <input type="radio" name="role" className="mt-1 accent-brand-600" checked={role === v} onChange={() => setRole(v)} />
+                      <span><span className="block text-sm font-semibold">{t}</span><span className="text-xs text-ink-500">{d}</span></span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </>
+          )}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          <button className="btn-primary w-full" disabled={busy || code.length !== 6}>{busy ? "Verifying…" : isNew ? "Create account" : "Log in"}</button>
+          <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy} onClick={() => send()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>
+          <p className="text-center text-xs text-ink-500">By continuing you agree to our <a href="/info/terms" className="underline">Terms</a> and <a href="/info/privacy" className="underline">Privacy policy</a>.</p>
+        </form>
+      )}
+    </div>
+  );
+}

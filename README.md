@@ -7,7 +7,7 @@ Website (Next.js) + Android app (Flutter) + Admin dashboard, on one Laravel API 
 
 - [Environment report](docs/00-environment-report.md)
 - [Architecture, DB schema & phases](docs/01-architecture.md)
-- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4](docs/03-phase-4-report.md) · [Phase 5](docs/04-phase-5-report.md) · [Phase 6](docs/05-phase-6-report.md) · [Phase 7](docs/06-phase-7-report.md) · [Phase 8](docs/07-phase-8-report.md) · [API reference](docs/api/README.md)
+- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4](docs/03-phase-4-report.md) · [Phase 5](docs/04-phase-5-report.md) · [Phase 6](docs/05-phase-6-report.md) · [Phase 7](docs/06-phase-7-report.md) · [Phase 8](docs/07-phase-8-report.md) · [Phase 9a](docs/08-phase-9a-report.md) · [API reference](docs/api/README.md)
 
 ## Run the backend locally
 ```bash
@@ -29,3 +29,12 @@ web/       Next.js website + dashboards + admin
 mobile/    Flutter Android app
 docs/      Documentation
 ```
+
+## Run the website locally
+```bash
+cd web
+cp .env.example .env.local      # API_BASE_URL=http://127.0.0.1:8000
+npm install
+npm run dev                     # http://localhost:3000
+```
+For sample listings in a local database: `cd backend && php artisan db:seed --class=DevDemoSeeder` (development only).

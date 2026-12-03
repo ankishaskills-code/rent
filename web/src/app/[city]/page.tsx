@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCity } from "@/lib/catalog";
+import { Breadcrumbs, inventoryCount, landingMetadata } from "@/lib/seo-page";
+import { SEGMENTS } from "@/lib/segments";
+import { SearchResults } from "@/components/SearchResults";
+
+type P = { params: Promise<{ city: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { city: slug } = await params;
+  const city = await getCity(slug);
+  if (!city) return {};
+  const n = await inventoryCount(slug, {});
+  return landingMetadata(`/${slug}`, `Rooms, PGs, flats & roommates in ${city.name}`, `${n} rentals in ${city.name}: rooms, flats, PGs, hostels and roommates from verified owners. No brokerage.`, n);
+}
+
+export default async function CityPage({ params, searchParams }: P) {
+  const { city: slug } = await params;
+  const city = await getCity(slug);
+  if (!city) notFound();
+  return (
+    <div className="container-page py-6">
+      <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: city.name, href: `/${slug}` }]} />
+      <h1 className="text-2xl font-bold sm:text-3xl">Rentals in {city.name}</h1>
+      <div className="mt-3 mb-6 flex flex-wrap gap-2">
+        {Object.entries(SEGMENTS).filter(([k]) => k !== "property-for-rent").map(([k, s]) => (
+          <Link key={k} href={`/${slug}/${k}`} className="chip px-3 py-1.5 hover:bg-brand-50 hover:text-brand-700">{s.title}</Link>
+        ))}
+      </div>
+      <SearchResults city={city} sp={await searchParams} preset={{}} basePath={`/${slug}`} />
+    </div>
+  );
+}

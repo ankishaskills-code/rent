@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* Design tokens — teal primary for trust, warm amber accent for actions. */
+@theme {
+  --color-brand-50: #effaf8;
+  --color-brand-100: #d5f2ee;
+  --color-brand-200: #aae4dc;
+  --color-brand-500: #14907f;
+  --color-brand-600: #0f766e;
+  --color-brand-700: #0d5f59;
+  --color-brand-900: #0a3b38;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-ink-900: #111827;
+  --color-ink-700: #374151;
+  --color-ink-500: #6b7280;
+  --color-ink-300: #d1d5db;
+  --color-ink-100: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-canvas: #f8faf9;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --radius-card: 14px;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-canvas); color: var(--color-ink-900); }
+
+/* Reusable component classes (Tailwind v4 @utility so they compose with variants). */
+@utility container-page {
+  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+}
+
+@utility card {
+  @apply rounded-[var(--radius-card)] border border-ink-100 bg-surface shadow-[0_1px_2px_rgba(16,24,40,.04)];
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600;
+}
+
+@utility btn-accent {
+  @apply btn bg-accent-500 text-ink-900 hover:bg-accent-600 focus-visible:outline-accent-600;
+}
+
+@utility btn-outline {
+  @apply btn border border-ink-300 bg-white text-ink-900 hover:bg-ink-100 focus-visible:outline-brand-600;
+}
+
+@utility btn-ghost {
+  @apply btn text-ink-700 hover:bg-ink-100;
+}
+
+@utility input {
+  @apply w-full rounded-lg border border-ink-300 bg-white px-3 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100;
+}
+
+@utility label {
+  @apply mb-1 block text-sm font-medium text-ink-700;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-700;
+}
