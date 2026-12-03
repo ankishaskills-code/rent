@@ -1,6 +1,6 @@
 # Phase 2 — Architecture, Database Schema & UI/UX Plan
 
-Working name: **RentMatch** (placeholder — replace with your brand).
+Working name: **RentMatch** (placeholder — replace with your brand). Launch city: **Lakhimpur Kheri, Uttar Pradesh**.
 
 ## 1. System overview
 

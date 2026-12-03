@@ -1,0 +1,188 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Conversation;
+use App\Models\Locality;
+use App\Models\RoommateProfile;
+use App\Models\User;
+use App\Services\Roommates\CompatibilityScorer;
+use Tests\TestCase;
+
+class RoommateTest extends TestCase
+{
+    private function loc(string $slug): int
+    {
+        return Locality::where('slug', $slug)->value('id');
+    }
+
+    private function profilePayload(array $over = []): array
+    {
+        $base = [
+            'display_name' => 'Aman', 'age' => 24, 'gender' => 'male', 'looking_for_gender' => 'male',
+            'occupation' => 'Bank clerk', 'occupation_type' => 'working', 'city_id' => 1,
+            'budget_min' => 300000, 'budget_max' => 500000, 'move_in_date' => now()->addDays(20)->toDateString(),
+            'sharing_pref' => 'shared', 'intro' => 'Quiet, tidy, work 9-6.',
+            'locality_ids' => [$this->loc('kashi-nagar'), $this->loc('bahadur-nagar')],
+            'lifestyle' => ['food' => 'veg', 'smoking' => 'no', 'drinking' => 'no', 'sleep_schedule' => 'early', 'cleanliness' => 4, 'guests' => 'rarely'],
+        ];
+        // Lists replace wholesale; only the lifestyle object is merged key-by-key.
+        $lifestyle = array_merge($base['lifestyle'], $over['lifestyle'] ?? []);
+
+        return array_merge($base, $over, ['lifestyle' => $lifestyle]);
+    }
+
+    private function userWithProfile(array $over = [], string $name = 'Aman Verma'): User
+    {
+        $u = User::factory()->withRole('tenant')->create(['name' => $name]);
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload($over))->assertSuccessful();
+
+        return $u;
+    }
+
+    public function test_create_and_update_profile(): void
+    {
+        $u = User::factory()->withRole('tenant')->create();
+        $this->actingAs($u)->getJson('/api/v1/roommate/profile')->assertJsonPath('data', null);
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload())->assertCreated()
+            ->assertJsonPath('data.age', 24)->assertJsonPath('data.age_band', '22–25')
+            ->assertJsonPath('data.lifestyle.food', 'veg')->assertJsonCount(2, 'data.localities');
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload(['budget_max' => 600000, 'locality_ids' => []]))
+            ->assertOk()->assertJsonPath('data.budget_max', 600000)->assertJsonCount(0, 'data.localities');
+        $this->assertSame(1, RoommateProfile::count());
+    }
+
+    public function test_profile_validation(): void
+    {
+        $u = User::factory()->create();
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload([
+            'age' => 16, 'budget_min' => 500000, 'budget_max' => 300000, 'move_in_date' => now()->subDay()->toDateString(),
+            'lifestyle' => ['cleanliness' => 9],
+        ]))->assertJsonValidationErrors(['age', 'budget_max', 'move_in_date', 'lifestyle.cleanliness']);
+
+        // Linking someone else's listing is refused
+        $p = \App\Models\Property::factory()->create();
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload(['property_id' => $p->public_id]))->assertUnprocessable();
+    }
+
+    public function test_scorer_rewards_overlap_and_explains(): void
+    {
+        $a = $this->userWithProfile()->roommateProfile()->with('preferences', 'localities')->first();
+        $twin = $this->userWithProfile([], 'Rohit Kumar')->roommateProfile()->with('preferences', 'localities')->first();
+        $opposite = $this->userWithProfile([
+            'budget_min' => 1200000, 'budget_max' => 1500000, 'move_in_date' => now()->addDays(85)->toDateString(),
+            'sharing_pref' => 'private', 'locality_ids' => [$this->loc('gola-gokarannath')],
+            'lifestyle' => ['food' => 'nonveg', 'smoking' => 'yes', 'sleep_schedule' => 'late', 'cleanliness' => 1, 'guests' => 'often'],
+        ], 'Vikas Yadav')->roommateProfile()->with('preferences', 'localities')->first();
+
+        $scorer = app(CompatibilityScorer::class);
+        $good = $scorer->score($a, $twin);
+        $bad = $scorer->score($a, $opposite);
+
+        $this->assertSame(100, $good['score']);
+        $this->assertContains('Both vegetarian', $good['reasons']);
+        $this->assertContains('Both non-smokers', $good['reasons']);
+        $this->assertSame(0, $bad['score']);
+        $this->assertContains('Budgets are far apart', $bad['cautions']);
+        $this->assertContains('Different sleep schedules', $bad['cautions']);
+        $this->assertSame(['budget', 'locality', 'move_in', 'sharing', 'lifestyle'], array_keys($good['breakdown']));
+    }
+
+    public function test_matches_are_ranked_filtered_and_private(): void
+    {
+        $me = $this->userWithProfile();
+        $best = $this->userWithProfile([], 'Rohit Kumar');
+        $ok = $this->userWithProfile(['lifestyle' => ['food' => 'nonveg', 'sleep_schedule' => 'late']], 'Sahil Khan');
+        $this->userWithProfile(['gender' => 'female', 'looking_for_gender' => 'female'], 'Neha Singh');          // gender mismatch
+        $this->userWithProfile(['looking_for_gender' => 'female'], 'Raj Mehta');                                  // he wants female only
+        $this->userWithProfile(['budget_min' => 2000000, 'budget_max' => 3000000], 'Rich Kid');                   // budget way off
+        $hidden = $this->userWithProfile(['is_visible' => false], 'Hidden Person');
+
+        $res = $this->actingAs($me)->getJson('/api/v1/roommate/matches')->assertOk();
+        $names = array_column($res->json('data'), 'display_name');
+        $this->assertSame(2, $res->json('meta.total'));
+        $this->assertSame([$best->roommateProfile->id, $ok->roommateProfile->id], array_column($res->json('data'), 'id'));
+        $this->assertGreaterThan($res->json('data.1.match.score'), $res->json('data.0.match.score'));
+        $this->assertNotNull($res->json('meta.disclaimer'));
+
+        // Privacy: no exact age/move-in date, no phones
+        $res->assertJsonPath('data.0.age', null)->assertJsonPath('data.0.move_in_date', null);
+        $this->assertStringNotContainsString($best->phone, $res->getContent());
+
+        // min_score filter
+        $this->assertSame(1, $this->actingAs($me)->getJson('/api/v1/roommate/matches?min_score=95')->json('meta.total'));
+
+        // Blocked users disappear
+        $this->actingAs($me)->postJson('/api/v1/blocks', ['user_id' => $best->id]);
+        $this->assertSame(1, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
+        $this->actingAs($me)->getJson('/api/v1/roommate/profiles/'.$best->roommateProfile->id)->assertNotFound();
+        $this->actingAs($me)->getJson('/api/v1/roommate/profiles/'.$hidden->roommateProfile->id)->assertNotFound();
+    }
+
+    public function test_matches_require_profile(): void
+    {
+        $this->actingAs(User::factory()->create())->getJson('/api/v1/roommate/matches')->assertStatus(409);
+    }
+
+    public function test_connection_request_accept_opens_chat(): void
+    {
+        $a = $this->userWithProfile();
+        $b = $this->userWithProfile([], 'Rohit Kumar');
+        $bProfile = $b->roommateProfile->id;
+
+        $connId = $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $bProfile, 'message' => 'Hi! Looking near Kashi Nagar too.'])
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.conversation_id', null)->json('data.id');
+        $this->assertSame('connection_request', $b->notifications()->first()->data['event']);
+
+        // No chat before consent
+        $this->assertSame(0, Conversation::count());
+        $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $bProfile])->assertStatus(409);
+        $this->actingAs($a)->getJson('/api/v1/roommate/profiles/'.$bProfile)->assertJsonPath('data.connection.status', 'pending_sent');
+
+        // Sender can't accept own request
+        $this->actingAs($a)->patchJson("/api/v1/roommate/connections/{$connId}", ['action' => 'accept'])->assertForbidden();
+
+        $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=received')->assertJsonCount(1, 'data');
+        $convId = $this->actingAs($b)->patchJson("/api/v1/roommate/connections/{$connId}", ['action' => 'accept'])
+            ->assertOk()->assertJsonPath('data.status', 'accepted')->json('data.conversation_id');
+        $this->assertNotNull($convId);
+        $this->assertSame('connection_accepted', $a->notifications()->latest()->first()->data['event']);
+
+        $this->actingAs($a)->postJson("/api/v1/conversations/{$convId}/messages", ['body' => 'Great, shall we meet Sunday?'])->assertCreated();
+        $this->actingAs($b)->getJson('/api/v1/dashboard')->assertJsonPath('data.unread_messages', 1);
+    }
+
+    public function test_reverse_request_auto_accepts_and_reject_cooldown(): void
+    {
+        $a = $this->userWithProfile();
+        $b = $this->userWithProfile([], 'Rohit Kumar');
+        $c = $this->userWithProfile([], 'Sahil Khan');
+
+        $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $b->roommateProfile->id]);
+        $this->actingAs($b)->postJson('/api/v1/roommate/connections', ['profile_id' => $a->roommateProfile->id])
+            ->assertOk()->assertJsonPath('data.status', 'accepted');
+
+        $id = $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $c->roommateProfile->id])->json('data.id');
+        $this->actingAs($c)->patchJson("/api/v1/roommate/connections/{$id}", ['action' => 'reject'])->assertJsonPath('data.status', 'rejected');
+        $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $c->roommateProfile->id])->assertStatus(409);
+        $this->travel(31)->days();
+        $this->actingAs($a)->putJson('/api/v1/roommate/profile', $this->profilePayload(['move_in_date' => now()->addDays(5)->toDateString()]));
+        $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $c->roommateProfile->id])->assertCreated();
+    }
+
+    public function test_cannot_respond_to_others_connections(): void
+    {
+        $a = $this->userWithProfile();
+        $b = $this->userWithProfile([], 'Rohit Kumar');
+        $id = $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $b->roommateProfile->id])->json('data.id');
+        $this->actingAs(User::factory()->create())->patchJson("/api/v1/roommate/connections/{$id}", ['action' => 'accept'])->assertNotFound();
+    }
+
+    public function test_delete_profile_hides_from_matches(): void
+    {
+        $me = $this->userWithProfile();
+        $other = $this->userWithProfile([], 'Rohit Kumar');
+        $this->actingAs($other)->deleteJson('/api/v1/roommate/profile')->assertOk();
+        $this->assertSame(0, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
+    }
+}
