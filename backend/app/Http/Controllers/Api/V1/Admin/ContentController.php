@@ -23,6 +23,11 @@ class ContentController extends Controller
         return response()->json(['data' => Page::orderBy('slug')->get(['id', 'slug', 'title', 'is_published', 'updated_at'])]);
     }
 
+    public function showPage(Page $page): JsonResponse
+    {
+        return response()->json(['data' => $page]);
+    }
+
     public function savePage(Request $request, ?Page $page = null): JsonResponse
     {
         $data = $request->validate([

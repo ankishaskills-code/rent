@@ -218,6 +218,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
 
             Route::middleware('permission:pages.manage')->group(function () {
                 Route::get('pages', [Admin\ContentController::class, 'pages']);
+                Route::get('pages/{page}', [Admin\ContentController::class, 'showPage']);
                 Route::post('pages', [Admin\ContentController::class, 'savePage']);
                 Route::patch('pages/{page}', [Admin\ContentController::class, 'savePage']);
             });

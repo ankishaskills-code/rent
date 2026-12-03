@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { API_BASE_URL } from "./config";
 import { getToken } from "./session";
 import type { Me } from "./types";
@@ -38,6 +39,8 @@ async function visitorHeaders(): Promise<Record<string, string>> {
 
 export async function apiGet<T>(path: string, opts: Opts = {}): Promise<T> {
   const token = opts.auth ? await getToken() : undefined;
+  // Layouts and pages render in parallel: a signed-out request to a private page must not hit the API at all.
+  if (opts.auth && !token) redirect("/login");
   const personal = !!token || opts.revalidate === false;
   const res = await fetch(buildUrl(path, opts.searchParams), {
     headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(personal ? await visitorHeaders() : {}) },

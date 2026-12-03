@@ -18,8 +18,13 @@ class RoleController extends Controller
 
     public function index(): JsonResponse
     {
-        return response()->json(['data' => Role::with('permissions:id,name')->withCount('users')->orderBy('id')->get()
-            ->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'users' => $r->users_count, 'protected' => in_array($r->name, self::PROTECTED, true),
+        // Count via the pivot directly: Role::users() resolves the user model from the *current* guard,
+        // which is "sanctum" on API requests and has no provider.
+        $counts = \Illuminate\Support\Facades\DB::table('model_has_roles')->where('model_type', (new \App\Models\User)->getMorphClass())
+            ->groupBy('role_id')->selectRaw('role_id, COUNT(*) n')->pluck('n', 'role_id');
+
+        return response()->json(['data' => Role::with('permissions:id,name')->orderBy('id')->get()
+            ->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'users' => (int) ($counts[$r->id] ?? 0), 'protected' => in_array($r->name, self::PROTECTED, true),
                 'permissions' => $r->permissions->pluck('name')]),
             'meta' => ['all_permissions' => Permission::orderBy('name')->pluck('name')]]);
     }

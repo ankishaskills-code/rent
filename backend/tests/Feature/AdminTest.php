@@ -104,6 +104,13 @@ class AdminTest extends TestCase
         $last = User::role('super_admin')->first();
         $this->actingAs($this->super->fresh())->putJson("/api/v1/admin/users/{$last->id}/roles", ['roles' => ['admin']])->assertForbidden();
 
+        // Roles list works through a real token (sanctum guard) and counts users
+        app('auth')->forgetGuards();
+        $listed = $this->withToken($last->createToken('t')->plainTextToken)->getJson('/api/v1/admin/roles')->assertOk()->json('data');
+        $this->assertGreaterThanOrEqual(1, collect($listed)->firstWhere('name', 'super_admin')['users']);
+        $this->withoutToken();
+        app('auth')->forgetGuards();
+
         // Custom moderator role
         $this->actingAs($last)->postJson('/api/v1/admin/roles', ['name' => 'moderator', 'permissions' => ['listings.approve', 'reports.view']])->assertCreated();
         $mod = User::factory()->create();
@@ -264,6 +271,7 @@ class AdminTest extends TestCase
         $this->assertStringNotContainsString('onmouseover', $body);
         $this->assertStringNotContainsString('javascript:', $body);
         $this->getJson('/api/v1/pages/safety')->assertOk()->assertJsonPath('data.title', 'Safety tips');
+        $this->actingAs($this->admin)->getJson('/api/v1/admin/pages/'.Page::first()->id)->assertOk()->assertJsonPath('data.slug', 'safety');
         $this->getJson('/api/v1/pages/missing')->assertNotFound();
     }
 

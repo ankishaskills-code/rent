@@ -332,6 +332,9 @@ class BillingTest extends TestCase
 
         $this->actingAs($admin)->postJson('/api/v1/admin/coupons', ['code' => 'DIWALI', 'type' => 'percent', 'value' => 150])->assertUnprocessable();
         $this->actingAs($admin)->postJson('/api/v1/admin/coupons', ['code' => 'DIWALI', 'type' => 'percent', 'value' => 20, 'plan_codes' => ['featured_listing']])->assertCreated();
+        // End date alone (no start date) is valid; a past end date is not.
+        $this->actingAs($admin)->postJson('/api/v1/admin/coupons', ['code' => 'NEWYEAR', 'type' => 'flat', 'value' => 5000, 'valid_until' => now()->addMonth()->toDateString()])->assertCreated();
+        $this->actingAs($admin)->postJson('/api/v1/admin/coupons', ['code' => 'OLDONE', 'type' => 'flat', 'value' => 5000, 'valid_until' => now()->subDay()->toDateString()])->assertUnprocessable();
         $this->actingAs($admin)->getJson('/api/v1/admin/subscriptions?status=cancelled')->assertJsonPath('meta.total', 1);
         $this->actingAs($admin)->getJson('/api/v1/admin/stats')->assertJsonPath('data.revenue.total', 0); // refunded ≠ revenue
     }

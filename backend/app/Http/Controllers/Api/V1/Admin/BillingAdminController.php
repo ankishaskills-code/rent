@@ -69,7 +69,7 @@ class BillingAdminController extends Controller
             'max_discount' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'plan_codes' => ['sometimes', 'nullable', 'array'], 'plan_codes.*' => [Rule::exists('subscription_plans', 'code')],
             'max_uses' => ['sometimes', 'nullable', 'integer', 'min:1'], 'per_user_limit' => ['sometimes', 'integer', 'between:1,100'],
-            'valid_from' => ['sometimes', 'nullable', 'date'], 'valid_until' => ['sometimes', 'nullable', 'date', 'after:valid_from'],
+            'valid_from' => ['sometimes', 'nullable', 'date'], 'valid_until' => ['sometimes', 'nullable', 'date', 'after_or_equal:today', Rule::when($request->filled('valid_from'), ['after:valid_from'])],
             'is_active' => ['sometimes', 'boolean'],
         ]);
         $type = $data['type'] ?? $coupon?->type;

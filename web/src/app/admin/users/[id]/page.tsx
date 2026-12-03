@@ -1,0 +1,45 @@
+import { notFound } from "next/navigation";
+import { requireStaff } from "@/lib/admin";
+import { apiGetOrNull } from "@/lib/api";
+import { dateIN } from "@/lib/format";
+import { Action } from "@/components/dash/Action";
+import { PageHeader, Stat, StatusBadge } from "@/components/dash/Shell";
+import { QuickForm } from "@/components/admin/QuickForm";
+
+type U = { id: number; name: string | null; phone: string; email: string | null; status: string; suspension_reason: string | null; roles: string[]; created_at: string; last_login_at: string | null;
+  owner_profile: { type: string; business_name: string | null; verification_status: string } | null; counts: { properties: number; active_properties: number; enquiries_sent: number; reports_against: number } };
+
+export default async function AdminUser({ params }: { params: Promise<{ id: string }> }) {
+  const { me, can } = await requireStaff("users.view");
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) notFound();
+  const r = await apiGetOrNull<{ data: U }>(`admin/users/${id}`, { auth: true });
+  if (!r) notFound();
+  const u = r.data;
+  return (
+    <>
+      <PageHeader title={u.name ?? `User #${u.id}`} sub={`+${u.phone}${u.email ? ` · ${u.email}` : ""} · joined ${dateIN(u.created_at)}`} />
+      <div className="mb-4 flex flex-wrap items-center gap-2"><StatusBadge status={u.status} />{u.roles.map((x) => <span key={x} className="chip">{x}</span>)}{u.owner_profile && <span className="chip">verification: {u.owner_profile.verification_status}</span>}</div>
+      {u.suspension_reason && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">Suspended: {u.suspension_reason}</p>}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Listings" value={u.counts.properties} href={`/admin/listings?q=`} /><Stat label="Live listings" value={u.counts.active_properties} />
+        <Stat label="Enquiries sent" value={u.counts.enquiries_sent} /><Stat label="Reports against" value={u.counts.reports_against} />
+      </div>
+      {u.id !== me.id && can("users.suspend") && (
+        <div className="card mt-6 flex flex-wrap gap-2 p-5">
+          {u.status === "suspended"
+            ? <Action path={`admin/users/${u.id}/unsuspend`} label="Unsuspend" className="btn-primary" />
+            : <Action path={`admin/users/${u.id}/suspend`} label="Suspend…" prompt={{ field: "reason", question: "Reason for suspension (kept in the audit log)", min: 5 }} className="btn bg-red-600 text-white hover:bg-red-700" />}
+          {me.roles.includes("super_admin") && <Action path={`admin/users/${u.id}`} method="DELETE" label="Anonymise & delete" confirm="Permanently anonymise this account? This cannot be undone." className="btn-ghost text-red-700" />}
+        </div>
+      )}
+      {can("roles.manage") && u.id !== me.id && (
+        <section className="card mt-6 p-5">
+          <h2 className="mb-3 font-bold">Roles</h2>
+          <QuickForm path={`admin/users/${u.id}/roles`} method="PUT" reset={false} done="Roles updated. The user must log in again."
+            fields={[{ name: "roles", label: "Roles", type: "multiselect", defaultValue: u.roles, options: ["tenant", "owner", "pg_owner", "agent", "admin", "super_admin"].map((x) => [x, x]) }]} />
+        </section>
+      )}
+    </>
+  );
+}
