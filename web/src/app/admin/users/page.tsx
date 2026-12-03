@@ -15,14 +15,14 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Users" sub={`${r.meta.total} users`} />
       <form className="mb-3 flex flex-wrap gap-2">
-        <input name="q" defaultValue={sp.q} className="input max-w-xs" placeholder="Name, email or phone" />
-        <select name="role" defaultValue={sp.role ?? ""} className="input w-auto"><option value="">All roles</option>{["tenant", "owner", "pg_owner", "agent", "admin", "super_admin"].map((x) => <option key={x}>{x}</option>)}</select>
+        <input name="q" aria-label="Search users" defaultValue={sp.q} className="input max-w-xs" placeholder="Name, email or phone" />
+        <select name="role" aria-label="Filter by role" defaultValue={sp.role ?? ""} className="input w-auto"><option value="">All roles</option>{["tenant", "owner", "pg_owner", "agent", "admin", "super_admin"].map((x) => <option key={x}>{x}</option>)}</select>
         <button className="btn-outline">Search</button>
       </form>
       <Tabs items={[["", "All"], ["active", "Active"], ["suspended", "Suspended"], ["deletion_requested", "Deletion requested"]]} current={sp.status ?? ""} extra={sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""} />
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
         <table className="card w-full min-w-[720px] text-sm">
-          <thead className="bg-ink-100 text-left text-xs uppercase text-ink-500"><tr><th className="p-3">User</th><th className="p-3">Phone</th><th className="p-3">Roles</th><th className="p-3">Status</th><th className="p-3">Last login</th></tr></thead>
+          <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">User</th><th className="p-3">Phone</th><th className="p-3">Roles</th><th className="p-3">Status</th><th className="p-3">Last login</th></tr></thead>
           <tbody>
             {r.data.map((u) => (
               <tr key={u.id} className="border-t border-ink-100 hover:bg-ink-100/40">

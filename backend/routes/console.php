@@ -34,3 +34,6 @@ Illuminate\Support\Facades\Artisan::command('billing:housekeeping', function (Ap
 })->purpose('Expire subscriptions, refresh listing badges, send renewal reminders, close abandoned orders');
 
 Illuminate\Support\Facades\Schedule::command('billing:housekeeping')->everyFifteenMinutes()->withoutOverlapping();
+
+// Remove expired / long-unused API tokens.
+Illuminate\Support\Facades\Schedule::command('sanctum:prune-expired --hours=24')->daily();

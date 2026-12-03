@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\Engagement\BlockController;
 use App\Http\Controllers\Api\V1\Engagement\ContactController;
 use App\Http\Controllers\Api\V1\Engagement\ConversationController;
 use App\Http\Controllers\Api\V1\Engagement\DashboardController;
+use App\Http\Controllers\Api\V1\Engagement\DataExportController;
 use App\Http\Controllers\Api\V1\Engagement\DeviceController;
 use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use App\Http\Controllers\Api\V1\Engagement\FavouriteController;
@@ -71,6 +72,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::post('me/roles', [ProfileController::class, 'addRole']);
         Route::put('me/password', [ProfileController::class, 'password']);
         Route::delete('me', [ProfileController::class, 'requestDeletion']);
+        Route::get('me/export', DataExportController::class)->middleware('throttle:engage');
 
         // Tenant side
         $pid = '[0-9A-Za-z]{26}';

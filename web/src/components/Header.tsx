@@ -43,7 +43,7 @@ export async function Header() {
         <Link href={`/${DEFAULT_CITY}/property-for-rent`} className="chip shrink-0">{t.nav.rent}</Link>
         <Link href={`/${DEFAULT_CITY}/pg`} className="chip shrink-0">{t.nav.pg}</Link>
         <Link href="/roommates" className="chip shrink-0">{t.nav.roommates}</Link>
-        <Link href={me ? "/owner/listings/new" : "/login?next=/owner/listings/new"} className="chip shrink-0 bg-accent-500/15 text-accent-600 sm:hidden">+ {t.nav.post}</Link>
+        <Link href={me ? "/owner/listings/new" : "/login?next=/owner/listings/new"} className="chip shrink-0 bg-accent-500 font-semibold text-ink-900 sm:hidden">+ {t.nav.post}</Link>
       </nav>
     </header>
   );

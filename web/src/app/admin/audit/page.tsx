@@ -13,9 +13,9 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Audit log" sub={`${r.meta.total} entries`} />
-      <form className="mb-4 flex gap-2"><input name="action" defaultValue={action} className="input max-w-xs" placeholder="Action, e.g. listing. or user.suspended" /><button className="btn-outline">Filter</button></form>
-      <div className="overflow-x-auto"><table className="card w-full min-w-[720px] text-sm">
-        <thead className="bg-ink-100 text-left text-xs uppercase text-ink-500"><tr><th className="p-3">When</th><th className="p-3">Who</th><th className="p-3">Action</th><th className="p-3">Subject</th><th className="p-3">Details</th></tr></thead>
+      <form className="mb-4 flex gap-2"><input name="action" aria-label="Search" defaultValue={action} className="input max-w-xs" placeholder="Action, e.g. listing. or user.suspended" /><button className="btn-outline">Filter</button></form>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table"><table className="card w-full min-w-[720px] text-sm">
+        <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">When</th><th className="p-3">Who</th><th className="p-3">Action</th><th className="p-3">Subject</th><th className="p-3">Details</th></tr></thead>
         <tbody>{r.data.map((a) => (
           <tr key={a.id} className="border-t border-ink-100 align-top">
             <td className="whitespace-nowrap p-3">{dateIN(a.created_at, true)}</td><td className="p-3">{a.actor?.name ?? "system"}<span className="block text-xs text-ink-500">{a.ip}</span></td>

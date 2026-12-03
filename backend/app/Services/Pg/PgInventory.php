@@ -22,6 +22,7 @@ class PgInventory
             $property->rent = $rooms->min('rent_per_bed'); // "starting from" price used by search
             $property->food_available = $property->food_available || $rooms->contains(fn ($r) => $r->food_charges > 0);
         }
+        $property->sort_rank = $property->computeSortRank();
         $property->saveQuietly();
 
         // Beds freed up on a full, live PG → tell people who saved it.

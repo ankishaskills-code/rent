@@ -98,9 +98,9 @@ export default async function ListingPage({ params }: P) {
           {isPg && (
             <section aria-labelledby="rooms-h">
               <h2 id="rooms-h" className="text-lg font-bold">Rooms & beds</h2>
-              <div className="mt-3 overflow-x-auto">
+              <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-labelledby="rooms-h">
                 <table className="card w-full min-w-[520px] text-sm">
-                  <thead className="bg-ink-100 text-left text-xs uppercase text-ink-500"><tr><th className="p-3">Room</th><th className="p-3">Sharing</th><th className="p-3">Rent / bed</th><th className="p-3">Food</th><th className="p-3">Availability</th></tr></thead>
+                  <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">Room</th><th className="p-3">Sharing</th><th className="p-3">Rent / bed</th><th className="p-3">Food</th><th className="p-3">Availability</th></tr></thead>
                   <tbody>
                     {p.rooms!.map((room) => (
                       <tr key={room.id} className="border-t border-ink-100">

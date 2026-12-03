@@ -65,3 +65,6 @@ body { background: var(--color-canvas); color: var(--color-ink-900); }
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-700;
 }
+
+/* Accessibility: Leaflet's attribution links must be distinguishable from text (WCAG 1.4.1). */
+.leaflet-container .leaflet-control-attribution a { text-decoration: underline; }

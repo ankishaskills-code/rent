@@ -64,7 +64,11 @@ class ProfileController extends Controller
         $request->validate(['avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:min_width=100,min_height=100']]);
         $user = $request->user();
         $old = $user->avatar_path;
-        $user->forceFill(['avatar_path' => $request->file('avatar')->store('avatars', 'public')])->save();
+        // Re-encode to WebP: strips EXIF (incl. GPS location) and anything that isn't image data.
+        $processed = app(\App\Services\Listings\ImageProcessor::class)->process($request->file('avatar')->getRealPath());
+        $path = 'avatars/'.$user->id.'-'.bin2hex(random_bytes(6)).'.webp';
+        Storage::disk('public')->put($path, $processed['variants']['thumb'], 'public');
+        $user->forceFill(['avatar_path' => $path])->save();
         if ($old) {
             Storage::disk('public')->delete($old);
         }

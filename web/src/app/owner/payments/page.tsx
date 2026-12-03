@@ -18,9 +18,9 @@ export default async function PaymentsPage() {
         </section>
       )}
       {pays.data.length === 0 ? <EmptyState icon="rupee" title="No payments yet" /> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
           <table className="card w-full min-w-[640px] text-sm">
-            <thead className="bg-ink-100 text-left text-xs uppercase text-ink-500"><tr><th className="p-3">Date</th><th className="p-3">Plan</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Invoice</th></tr></thead>
+            <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">Date</th><th className="p-3">Plan</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Invoice</th></tr></thead>
             <tbody>
               {pays.data.map((p) => (
                 <tr key={p.id} className="border-t border-ink-100">

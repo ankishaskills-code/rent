@@ -73,7 +73,7 @@ class PropertySearchController extends Controller
 
         $page = $query->with(self::CARD_WITH)
             ->withCount(['images' => fn ($q) => $q->where('status', 'ready')])
-            ->paginate($f['per_page'] ?? 20)->withQueryString();
+            ->paginate($f['per_page'] ?? 20, ['*'], 'page', null, $this->countFor($query, $city, $f))->withQueryString();
 
         return PropertyCardResource::collection($page)->additional(['meta' => [
             'city' => $city->only(['name', 'slug']),
@@ -181,12 +181,16 @@ class PropertySearchController extends Controller
         if (! empty($f['q'])) {
             $term = trim($f['q']);
             $like = '%'.addcslashes($term, '%_\\').'%';
-            $q->where(function ($w) use ($term, $like) {
+            // Locality names resolve to ids first (tiny table) so the main query stays index-friendly.
+            $localityIds = Locality::where('city_id', $city->id)->where(fn ($l) => $l->where('name', 'like', $like)->orWhere('name_hi', 'like', $like))->pluck('id');
+            $q->where(function ($w) use ($term, $like, $localityIds) {
                 if (mb_strlen($term) >= 3) {
-                    $w->whereFullText(['title', 'description'], $term);
+                    $w->whereFullText(['title', 'description'], $term);   // whole words in title/description
                 }
-                $w->orWhere('title', 'like', $like)
-                    ->orWhereHas('locality', fn ($l) => $l->where('name', 'like', $like)->orWhere('name_hi', 'like', $like));
+                $w->orWhere('title', 'like', $like);                     // partial words ("rail" → "railway")
+                if ($localityIds->isNotEmpty()) {
+                    $w->orWhereIn('locality_id', $localityIds);
+                }
             });
         }
         if (! empty($f['bounds'])) {
@@ -195,28 +199,61 @@ class PropertySearchController extends Controller
         }
     }
 
-    private function applySort(Builder $q, string $sort): void
+    /**
+     * Counting matches is the one part of a search that scans every row of a large result set. Big totals
+     * (>= 1000) are cached for a minute per filter set — a pagination total that is a few seconds old is
+     * harmless — while small totals, the normal case for a city, are always exact.
+     */
+    private function countFor(Builder $query, City $city, array $f): int
     {
-        $featured = fn () => $q->orderByRaw('(is_featured = 1 AND featured_until > ?) DESC', [now()]);
+        $filters = collect($f)->except(['sort', 'view', 'per_page'])->sortKeys()->all();
+        $key = 'search-count:v1:'.$city->id.':'.md5(json_encode($filters));
+        if (($cached = Cache::get($key)) !== null) {
+            return (int) $cached;
+        }
+        $total = (clone $query)->toBase()->getCountForPagination();
+        if ($total >= 1000) {
+            Cache::put($key, $total, now()->addMinute());
+        }
 
-        match ($sort) {
-            'latest' => $q->orderByDesc('published_at'),
-            'rent_asc' => $q->orderBy('rent'),
-            'rent_desc' => $q->orderByDesc('rent'),
-            'updated' => $q->orderByDesc('properties.updated_at'),
-            'featured' => $featured()->orderByDesc('is_premium')->orderByDesc('published_at'),
-            default => $featured()->orderByDesc('is_premium')->orderByDesc('published_at'),
-        };
-        $q->orderByDesc('properties.id'); // stable pagination
+        return $total;
     }
 
+    private function applySort(Builder $q, string $sort): void
+    {
+        // Orders match the (city_id, status, owner_hidden, …) indexes so MySQL reads one page from the index.
+        match ($sort) {
+            'latest' => $q->orderByDesc('published_at'),
+            // Tie-break in the same direction so (rent, id) is read straight off properties_public_rent_idx.
+            'rent_asc' => $q->orderBy('rent')->orderBy('properties.id'),
+            'rent_desc' => $q->orderByDesc('rent'),
+            'updated' => $q->orderByDesc('properties.updated_at'),
+            default => $q->orderByDesc('sort_rank')->orderByDesc('published_at'), // featured → premium → newest
+        };
+        if ($sort !== 'rent_asc') {
+            $q->orderByDesc('properties.id'); // stable pagination
+        }
+    }
+
+    /**
+     * Ranking the candidates is the most expensive query on the detail page, so only the chosen ids are cached
+     * (plain array). Cards are always re-read through published(), so a listing that went offline never shows.
+     */
     private function similar(Property $p)
     {
-        return Property::published()->whereKeyNot($p->id)->where('city_id', $p->city_id)
+        $ids = Cache::remember('similar:v1:'.$p->id, now()->addMinutes(15), fn () => Property::published()
+            ->whereKeyNot($p->id)->where('city_id', $p->city_id)
             ->whereIn('category_id', PropertyCategory::where('group', $p->category->group)->pluck('id'))
             ->orderByRaw('locality_id = ? DESC', [$p->locality_id])
             ->orderByRaw('ABS(CAST(rent AS SIGNED) - ?)', [$p->rent])
-            ->with(self::CARD_WITH)->limit(6)->get();
+            ->limit(6)->pluck('id')->all());
+
+        if (! $ids) {
+            return collect();
+        }
+
+        return Property::published()->whereKey($ids)->with(self::CARD_WITH)->get()
+            ->sortBy(fn (Property $x) => array_search($x->id, $ids, true))->values();
     }
 
     /** One view per viewer per listing per 6 hours. */

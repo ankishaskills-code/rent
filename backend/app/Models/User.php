@@ -50,6 +50,18 @@ class User extends Authenticatable
         return $this->hasOne(TenantProfile::class);
     }
 
+    protected static function booted(): void
+    {
+        // Keep listings' owner_hidden flag in sync so public search needn't join users.
+        $sync = function (User $u) {
+            Property::withTrashed()->where('user_id', $u->id)
+                ->update(['owner_hidden' => $u->status !== self::STATUS_ACTIVE || $u->trashed()]);
+        };
+        static::saved(fn (User $u) => $u->wasChanged('status') && $sync($u));
+        static::deleted($sync);
+        static::restored($sync);
+    }
+
     public function properties(): HasMany
     {
         return $this->hasMany(Property::class);

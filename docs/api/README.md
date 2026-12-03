@@ -45,10 +45,11 @@ Tokens expire after 60 days (`SANCTUM_TOKEN_EXPIRATION_MINUTES`).
 |---|---|---|
 | GET | `/me` | own profile; `permissions` included for admins only |
 | PATCH | `/me` | `name`, `email`, `locale` (en/hi), `tenant_profile.*`, `owner_profile.*` (GSTIN validated) |
-| POST | `/me/avatar` | multipart `avatar`: jpg/png/webp ≤ 3 MB |
+| POST | `/me/avatar` | multipart `avatar`: jpg/png/webp ≤ 3 MB; re-encoded to WebP (EXIF/GPS removed) |
 | POST | `/me/roles` | add `owner` / `pg_owner` / `agent` / `tenant` (admin roles never self‑assignable) |
 | PUT | `/me/password` | `current_password` (if one exists), `password`, `password_confirmation`; signs out other devices |
 | DELETE | `/me` | deletion request; 30‑day grace; logging in again cancels it |
+| GET | `/me/export` | JSON copy of all of the user's own data (DPDP right of access); audit‑logged; throttled |
 
 ## Public listings & search
 

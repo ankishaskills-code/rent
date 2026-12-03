@@ -66,6 +66,7 @@ class Property extends Model
     protected static function booted(): void
     {
         static::saving(function (Property $p) {
+            $p->sort_rank = $p->computeSortRank();
             if ($p->isDirty('title') || ! $p->slug) {
                 $p->slug = Str::limit(Str::slug($p->title ?: 'property'), 170, '');
             }
@@ -136,9 +137,15 @@ class Property extends Model
     public function scopePublished(Builder $q): Builder
     {
         return $q->where('properties.status', self::ACTIVE)
-            ->where(fn ($w) => $w->whereNull('properties.expires_at')->orWhere('properties.expires_at', '>', now()))
-            // Listings of suspended accounts or accounts pending deletion are hidden.
-            ->whereHas('owner', fn ($o) => $o->where('status', User::STATUS_ACTIVE));
+            // Listings of suspended accounts or accounts pending deletion are hidden (synced by User::booted).
+            ->where('properties.owner_hidden', false)
+            ->where(fn ($w) => $w->whereNull('properties.expires_at')->orWhere('properties.expires_at', '>', now()));
+    }
+
+    /** 2 = featured (until featured_until), 1 = premium, 0 = other. Used for index-ordered search. */
+    public function computeSortRank(): int
+    {
+        return $this->isFeaturedNow() ? 2 : ($this->is_premium ? 1 : 0);
     }
 
     public function isFeaturedNow(): bool

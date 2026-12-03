@@ -17,8 +17,8 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
       <PageHeader title="Payments" />
       <div className="mb-4 grid grid-cols-3 gap-3"><Stat label="Paid orders" value={r.meta.captured_count} /><Stat label="Revenue" value={inr(r.meta.revenue)} /><Stat label="GST collected" value={inr(r.meta.gst_collected)} /></div>
       <Tabs items={[["captured", "Paid"], ["created", "Started"], ["failed", "Failed"], ["refunded", "Refunded"]]} current={status} />
-      <div className="overflow-x-auto"><table className="card w-full min-w-[760px] text-sm">
-        <thead className="bg-ink-100 text-left text-xs uppercase text-ink-500"><tr><th className="p-3">Date</th><th className="p-3">User</th><th className="p-3">Plan</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Invoice</th><th className="p-3"></th></tr></thead>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table"><table className="card w-full min-w-[760px] text-sm">
+        <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">Date</th><th className="p-3">User</th><th className="p-3">Plan</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Invoice</th><th className="p-3"></th></tr></thead>
         <tbody>{r.data.map((p) => (
           <tr key={p.id} className="border-t border-ink-100">
             <td className="p-3">{dateIN(p.paid_at ?? p.created_at, true)}</td>

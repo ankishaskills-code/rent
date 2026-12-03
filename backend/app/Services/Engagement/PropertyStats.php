@@ -18,11 +18,12 @@ class PropertyStats
         $id = $property instanceof Property ? $property->id : $property;
         $total = self::COLUMNS[$metric];
 
+        // toBase(): counters must not touch updated_at ("recently updated" sort, sitemap lastmod).
         DB::transaction(function () use ($id, $metric, $total, $by) {
             if ($total) {
                 $by >= 0
-                    ? Property::whereKey($id)->increment($total, $by)
-                    : Property::whereKey($id)->where($total, '>', 0)->decrement($total, -$by);
+                    ? Property::whereKey($id)->toBase()->increment($total, $by)
+                    : Property::whereKey($id)->where($total, '>', 0)->toBase()->decrement($total, -$by);
             }
             if ($by > 0) {
                 DB::statement(

@@ -14,15 +14,19 @@ const CATEGORY_LINKS: Record<string, string> = { home: "homes-for-rent", flat: "
 
 export default async function HomePage() {
   const city = DEFAULT_CITY;
-  const [{ t, locale }, cats, localities, featured, latest, pgs, banners] = await Promise.all([
-    getMessages(),
-    getCategories(),
-    getLocalities(city),
-    apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "featured", per_page: "8" } }),
-    apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "latest", per_page: "8" } }),
-    apiGet<Paginated<Card>>("properties", { searchParams: { city, category: "pg", beds_available: "1", per_page: "4" } }),
-    apiGet<{ data: { id: number; title: string; image_url: string; link_url: string | null }[] }>("banners", { searchParams: { placement: "home" } }),
+  // Degrade gracefully: if the API is briefly unavailable, still render the page shell and search.
+  const settle = async <T,>(p: Promise<T>, fallback: T): Promise<[T, boolean]> => { try { return [await p, true]; } catch { return [fallback, false]; } };
+  const empty = { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 0 } } as Paginated<Card>;
+  const { t, locale } = await getMessages();
+  const [[cats], [localities], [featured, ok1], [latest, ok2], [pgs], [banners]] = await Promise.all([
+    settle(getCategories(), []),
+    settle(getLocalities(city), []),
+    settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "featured", per_page: "8" } }), empty),
+    settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "latest", per_page: "8" } }), empty),
+    settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, category: "pg", beds_available: "1", per_page: "4" } }), empty),
+    settle(apiGet<{ data: { id: number; title: string; image_url: string; link_url: string | null }[] }>("banners", { searchParams: { placement: "home" } }), { data: [] }),
   ]);
+  const apiDown = !ok1 && !ok2;
   const featuredOnly = featured.data.filter((p) => p.badges.featured);
   const popular = localities.filter((l) => l.is_popular);
 
@@ -67,7 +71,10 @@ export default async function HomePage() {
       </section>
 
       {featuredOnly.length > 0 && <Strip title={t.home.featured} items={featuredOnly} href={`/${city}/property-for-rent?sort=featured`} more={t.home.viewAll} />}
-      {latest.data.length > 0 ? (
+      {apiDown && (
+        <section className="container-page mt-10"><div role="status" className="card p-6 text-center text-ink-700">Listings couldn&apos;t be loaded right now. Please refresh in a minute — search still works.</div></section>
+      )}
+      {apiDown ? null : latest.data.length > 0 ? (
         <Strip title={t.home.latest} items={latest.data} href={`/${city}/property-for-rent?sort=latest`} more={t.home.viewAll} />
       ) : (
         <section className="container-page mt-10"><div className="card p-8 text-center text-ink-700">{t.home.empty} <Link href="/owner/listings/new" className="font-semibold text-brand-700 underline">{t.home.listCta}</Link></div></section>

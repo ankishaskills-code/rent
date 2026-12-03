@@ -106,8 +106,22 @@ class PropertySearchTest extends TestCase
         $this->getJson('/api/v1/search/suggest?q='.urlencode('काशी'))->assertOk()->assertJsonPath('data.0.label', 'Kashi Nagar');
 
         $p = $this->make([]);
-        $this->make([]);
+        $other = $this->make([]);
         $this->getJson("/api/v1/properties/{$p->public_id}")->assertOk()->assertJsonCount(1, 'meta.similar');
+
+        // Similar ids are cached, but a listing that goes offline must disappear at once.
+        $other->forceFill(['status' => 'paused'])->save();
+        $this->getJson("/api/v1/properties/{$p->public_id}")->assertOk()->assertJsonCount(0, 'meta.similar');
+    }
+
+    public function test_view_counter_does_not_touch_updated_at(): void
+    {
+        $p = $this->make([]);
+        $before = $p->fresh()->updated_at;
+        $this->travel(1)->hours();
+        $this->getJson("/api/v1/properties/{$p->public_id}")->assertOk();
+        $this->assertSame(1, $p->fresh()->views_count);
+        $this->assertEquals($before, $p->fresh()->updated_at);
     }
 
     public function test_owner_can_preview_own_draft_but_others_cannot(): void
@@ -115,6 +129,22 @@ class PropertySearchTest extends TestCase
         $draft = Property::factory()->create();
         $this->actingAs($draft->owner)->getJson("/api/v1/properties/{$draft->public_id}")->assertOk()->assertJsonPath('meta.is_public', false);
         $this->assertSame(0, $draft->fresh()->views_count);
+    }
+
+    public function test_suspended_owner_listings_hidden_via_denormalised_flag_and_rank_kept_in_sync(): void
+    {
+        $p = $this->make(['is_featured' => true, 'featured_until' => now()->addDay()]);
+        $this->assertSame(2, $p->fresh()->sort_rank);
+        $p->owner->forceFill(['status' => 'suspended'])->save();
+        $this->assertTrue((bool) $p->fresh()->owner_hidden);
+        $this->assertCount(0, $this->ids($this->getJson('/api/v1/properties')));
+        $p->owner->forceFill(['status' => 'active'])->save();
+        $this->assertCount(1, $this->ids($this->getJson('/api/v1/properties')));
+
+        // Featured period ends → housekeeping drops the rank
+        $this->travel(2)->days();
+        $this->artisan('billing:housekeeping');
+        $this->assertSame(0, $p->fresh()->sort_rank);
     }
 
     public function test_search_query_count_is_bounded(): void

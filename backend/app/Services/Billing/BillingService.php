@@ -198,6 +198,7 @@ class BillingService
         } elseif ($property->featured_until && $property->featured_until->isPast()) {
             $property->is_featured = false;
         }
+        $property->sort_rank = $property->computeSortRank(); // saveQuietly skips model events
         $property->saveQuietly();
     }
 
@@ -225,6 +226,10 @@ class BillingService
             }
             $s->forceFill(['expiry_notified_at' => now()])->save();
         }
+
+        // Featured periods that ended (incl. manual admin featuring) drop back in ranking.
+        Property::where('sort_rank', 2)->where(fn ($q) => $q->whereNull('featured_until')->orWhere('featured_until', '<=', now()))
+            ->update(['sort_rank' => DB::raw('CASE WHEN is_premium = 1 THEN 1 ELSE 0 END')]);
 
         $stale = Payment::where('status', 'created')->where('created_at', '<=', now()->subDay())->get();
         foreach ($stale as $p) {

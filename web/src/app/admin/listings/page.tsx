@@ -17,7 +17,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Listings" sub={`${r.meta.total} ${sp.flag ? `${sp.flag} ` : status} listings`} />
-      <form className="mb-3 flex gap-2"><input name="q" defaultValue={sp.q} className="input max-w-sm" placeholder="Search title or listing ID" /><input type="hidden" name="status" value={status} /><button className="btn-outline">Search</button></form>
+      <form className="mb-3 flex gap-2"><input name="q" aria-label="Search" defaultValue={sp.q} className="input max-w-sm" placeholder="Search title or listing ID" /><input type="hidden" name="status" value={status} /><button className="btn-outline">Search</button></form>
       <Tabs items={[["pending", "Pending review"], ["active", "Live"], ["rejected", "Rejected"], ["suspended", "Suspended"]]} current={sp.flag ? "" : status} />
       <div className="-mt-2 mb-4 flex gap-2 text-sm"><Link href="?flag=duplicate" className={`chip ${sp.flag === "duplicate" ? "bg-accent-500" : ""}`}>⚠ Possible duplicates</Link><Link href="?flag=reported" className={`chip ${sp.flag === "reported" ? "bg-accent-500" : ""}`}>⚑ Reported</Link></div>
       {r.data.length === 0 ? <EmptyState icon="check" title="Nothing here" text={status === "pending" ? "The review queue is empty. 🎉" : undefined} /> : (
@@ -35,7 +35,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
                 <p className="mt-1 font-semibold">{p.title}</p>
                 <p className="text-sm text-ink-500">{p.category.name} · {p.locality.name} · {p.rent ? inr(p.rent) : "no rent"} · deposit {inr(p.deposit ?? 0)} · ID {p.id}</p>
                 {p.description && <p className="mt-1 line-clamp-2 text-sm text-ink-700">{p.description}</p>}
-                {imgs.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{imgs.map((m) => /* eslint-disable-next-line @next/next/no-img-element */ <a key={m.id} href={m.urls!.large} target="_blank" rel="noreferrer"><img src={m.urls!.thumb} alt="" className="h-16 w-24 rounded object-cover" /></a>)}</div>}
+                {imgs.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{imgs.map((m) => /* eslint-disable-next-line @next/next/no-img-element */ <a key={m.id} href={m.urls!.large} target="_blank" rel="noreferrer" aria-label={`Open photo ${m.id} full size`}><img src={m.urls!.thumb} alt="" className="h-16 w-24 rounded object-cover" /></a>)}</div>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link href={p.url_path} target="_blank" className="btn-ghost px-3 py-1.5 text-xs">Preview</Link>
                   {p.status === "pending" && <>

@@ -14,8 +14,8 @@ export default async function AdminEnquiries({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Enquiries" sub={`${r.meta.total} enquiries · chat contents are private and only visible through reports`} />
       <Tabs items={[["", "All"], ["new", "Unanswered"], ["responded", "Responded"], ["spam", "Marked spam"]]} current={status} />
-      <div className="overflow-x-auto"><table className="card w-full min-w-[640px] text-sm">
-        <thead className="bg-ink-100 text-left text-xs uppercase text-ink-500"><tr><th className="p-3">Listing</th><th className="p-3">Tenant</th><th className="p-3">Owner</th><th className="p-3">Status</th><th className="p-3">When</th></tr></thead>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table"><table className="card w-full min-w-[640px] text-sm">
+        <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">Listing</th><th className="p-3">Tenant</th><th className="p-3">Owner</th><th className="p-3">Status</th><th className="p-3">When</th></tr></thead>
         <tbody>{r.data.map((e) => <tr key={e.id} className="border-t border-ink-100"><td className="p-3">{e.property?.title}</td><td className="p-3">{e.tenant?.name}</td><td className="p-3">{e.owner?.name}</td><td className="p-3"><StatusBadge status={e.status} /></td><td className="p-3 text-ink-500">{relativeTime(e.created_at)}</td></tr>)}</tbody>
       </table></div>
     </>
