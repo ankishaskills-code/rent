@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/theme.dart';
+import '../services/phone_auth.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 
@@ -30,6 +31,9 @@ class _LoginScreenState extends State<LoginScreen> {
   int cooldown = 0;
   Timer? _t;
   String? error;
+  String? idToken; // Firebase: proof of the number, kept while we ask a new user for name and role
+
+  bool get useFirebase => AppScope.read(context).phoneProvider == 'firebase';
 
   @override
   void dispose() {
@@ -45,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> send() async {
     setState(() { busy = true; error = null; });
+    if (useFirebase) return _sendFirebase();
     try {
       final r = await AppScope.read(context).sendOtp(_phone.text);
       setState(() { otpSent = true; isNew = r['is_registered'] == false; });
@@ -56,7 +61,49 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _sendFirebase() async {
+    final verifier = AppScope.read(context).phoneVerifier;
+    try {
+      if (verifier == null) throw PhoneAuthError('Login is not set up in this version of the app. Please update the app.');
+      await verifier.sendCode(_phone.text, onAutoVerified: (t) { if (mounted && idToken == null) _finishFirebase(t); });
+      if (mounted) setState(() { otpSent = true; isNew = false; });
+      _startCooldown(60);
+    } on PhoneAuthError catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  /// Sends the Firebase token to our server. A new number comes back asking for name and role.
+  Future<void> _finishFirebase(String token) async {
+    setState(() { busy = true; error = null; idToken = token; });
+    try {
+      final ok = await AppScope.read(context).firebaseLogin(token, name: isNew ? _name.text.trim() : null, role: isNew ? role : null);
+      if (!ok) {
+        if (mounted) setState(() => isNew = true);
+        return;
+      }
+      if (mounted && Navigator.canPop(context) && ModalRoute.of(context)?.isFirst == false) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> verify() async {
+    if (useFirebase) {
+      if (idToken != null) return _finishFirebase(idToken!);
+      setState(() { busy = true; error = null; });
+      try {
+        final token = await AppScope.read(context).phoneVerifier!.confirm(_code.text);
+        return await _finishFirebase(token);
+      } on PhoneAuthError catch (e) {
+        if (mounted) setState(() { error = e.message; busy = false; });
+        return;
+      }
+    }
     setState(() { busy = true; error = null; });
     try {
       await AppScope.read(context).verifyOtp(_phone.text, _code.text, name: isNew ? _name.text.trim() : null, role: isNew ? role : null);
@@ -88,9 +135,12 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 16),
           FilledButton(onPressed: busy || _phone.text.length != 10 || cooldown > 0 ? null : send, child: Text(busy ? 'Sending…' : cooldown > 0 ? 'Try again in ${cooldown}s' : 'Send code')),
         ] else ...[
+          if (idToken != null) Text('+91 ${_phone.text} is verified. Tell us a little about you.')
+          else ...[
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('Sent to +91 ${_phone.text}'), TextButton(onPressed: () => setState(() { otpSent = false; _code.clear(); }), child: const Text('Change'))]),
           TextField(controller: _code, keyboardType: TextInputType.number, maxLength: 6, autofillHints: const [AutofillHints.oneTimeCode], inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, letterSpacing: 8), decoration: const InputDecoration(labelText: '6-digit code', counterText: ''), onChanged: (_) => setState(() {})),
+          ],
           if (isNew) ...[
             const SizedBox(height: 12),
             TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Your name')),
@@ -106,8 +156,8 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
           const SizedBox(height: 8),
-          FilledButton(onPressed: busy || _code.text.length != 6 || (isNew && _name.text.trim().length < 2) ? null : verify, child: Text(busy ? 'Verifying…' : isNew ? 'Create account' : 'Log in')),
-          TextButton(onPressed: cooldown > 0 || busy ? null : send, child: Text(cooldown > 0 ? 'Resend code in ${cooldown}s' : 'Resend code')),
+          FilledButton(onPressed: busy || (idToken == null && _code.text.length != 6) || (isNew && _name.text.trim().length < 2) ? null : verify, child: Text(busy ? 'Verifying…' : isNew ? 'Create account' : 'Log in')),
+          if (idToken == null) TextButton(onPressed: cooldown > 0 || busy ? null : send, child: Text(cooldown > 0 ? 'Resend code in ${cooldown}s' : 'Resend code')),
         ],
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Colors.red.shade700))),
       ]),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/api.dart';
 import 'core/theme.dart';
 import 'screens/shell.dart';
+import 'services/phone_auth.dart';
 import 'services/push.dart';
 import 'state/app_state.dart';
 
@@ -11,6 +12,7 @@ Future<void> main() async {
   final state = AppState(Api());
   await state.init();
   await PushService.init(state); // no-op unless Firebase is configured
+  if (PushService.enabled) state.phoneVerifier = FirebasePhoneVerifier(); // Firebase is initialised
   runApp(RentMatchApp(state: state));
 }
 

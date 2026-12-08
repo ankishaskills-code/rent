@@ -8,6 +8,7 @@ use App\Models\OwnerProfile;
 use App\Models\TenantProfile;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Auth\FirebaseTokenVerifier;
 use App\Services\Auth\OtpService;
 use App\Services\Auth\PhoneNumber;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +31,9 @@ class AuthController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'purpose' => ['sometimes', Rule::in(OtpService::PURPOSES)],
         ]);
+        if ($this->usesFirebase()) {
+            return response()->json(['message' => 'Please update the app to log in.', 'code' => 'use_firebase'], 409);
+        }
         $phone = $this->phone($data['phone']);
         $purpose = $data['purpose'] ?? 'auth';
 
@@ -59,10 +63,41 @@ class AuthController extends Controller
             'role' => ['nullable', Rule::in(config('rentmatch.self_registration_roles'))],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
+        if ($this->usesFirebase()) {
+            return response()->json(['message' => 'Please update the app to log in.', 'code' => 'use_firebase'], 409);
+        }
         $phone = $this->phone($data['phone']);
-
         $this->otp->verify($phone, 'auth', $data['code']);
 
+        return $this->loginOrRegister($phone, $data, $request);
+    }
+
+    /** POST /auth/firebase — phone verified by Firebase Authentication; logs in or registers. */
+    public function firebase(Request $request, FirebaseTokenVerifier $verifier): JsonResponse
+    {
+        $data = $request->validate([
+            'id_token' => ['required', 'string', 'max:4096'],
+            'name' => ['nullable', 'string', 'min:2', 'max:80'],
+            'role' => ['nullable', Rule::in(config('rentmatch.self_registration_roles'))],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        abort_unless($this->usesFirebase(), 404);
+
+        $phone = PhoneNumber::normalize($verifier->verifyPhoneToken($data['id_token']))
+            ?? throw ValidationException::withMessages(['id_token' => 'Only Indian mobile numbers can sign up.']);
+
+        // New number and no name yet: ask for name and role, then the client sends the same token again
+        // (Firebase ID tokens stay valid for an hour). No account is created until then.
+        if (empty($data['name']) && ! User::withTrashed()->where('phone', $phone)->exists()) {
+            return response()->json(['needs_signup' => true, 'phone' => '+'.$phone]);
+        }
+
+        return $this->loginOrRegister($phone, $data, $request);
+    }
+
+    /** Shared by OTP and Firebase login once the phone number is proven. */
+    private function loginOrRegister(string $phone, array $data, Request $request): JsonResponse
+    {
         $isNew = false;
         $user = User::withTrashed()->where('phone', $phone)->first();
 
@@ -129,11 +164,19 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'phone' => ['required', 'string', 'max:20'],
-            'code' => ['required', 'digits:'.config('rentmatch.otp.length')],
+            'code' => [Rule::requiredIf(! $this->usesFirebase()), 'nullable', 'digits:'.config('rentmatch.otp.length')],
+            'id_token' => [Rule::requiredIf($this->usesFirebase()), 'nullable', 'string', 'max:4096'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
         ]);
         $phone = $this->phone($data['phone']);
-        $this->otp->verify($phone, 'reset_password', $data['code']);
+        if ($this->usesFirebase()) {
+            // The Firebase token must prove the same number the reset is for.
+            if (PhoneNumber::normalize(app(FirebaseTokenVerifier::class)->verifyPhoneToken($data['id_token'])) !== $phone) {
+                throw ValidationException::withMessages(['id_token' => 'This code was sent to a different number.']);
+            }
+        } else {
+            $this->otp->verify($phone, 'reset_password', $data['code']);
+        }
 
         $user = User::where('phone', $phone)->firstOrFail();
         $user->password = $data['password'];
@@ -205,6 +248,11 @@ class AuthController extends Controller
         } else {
             TenantProfile::firstOrCreate(['user_id' => $user->id]);
         }
+    }
+
+    private function usesFirebase(): bool
+    {
+        return config('rentmatch.auth.phone_provider') === 'firebase';
     }
 
     private function phone(string $input): string

@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rentmatch/core/api.dart';
+import 'package:rentmatch/core/theme.dart';
+import 'package:rentmatch/screens/login_screen.dart';
+import 'package:rentmatch/services/phone_auth.dart';
+import 'package:rentmatch/state/app_state.dart';
+
+import 'fakes.dart';
+
+class FakeVerifier implements PhoneVerifier {
+  FakeVerifier({this.autoToken});
+  final String? autoToken;
+  String? sentTo;
+  @override
+  Future<void> sendCode(String phone10, {required void Function(String idToken) onAutoVerified}) async {
+    sentTo = phone10;
+    if (autoToken != null) onAutoVerified(autoToken!);
+  }
+
+  @override
+  Future<String> confirm(String code) async {
+    if (code != '123456') throw PhoneAuthError('That code is not correct. Please check and try again.');
+    return 'fb-token';
+  }
+}
+
+const user = {'id': 7, 'name': 'Neha Singh', 'phone': '919839077777', 'email': null, 'roles': ['owner'], 'owner_profile': null};
+
+Future<AppState> pump(WidgetTester t, FakeBackend be, PhoneVerifier v) async {
+  t.view.physicalSize = const Size(1080, 2400);
+  t.view.devicePixelRatio = 3;
+  addTearDown(t.view.reset);
+  final state = AppState(Api(client: be.client))..phoneProvider = 'firebase'..phoneVerifier = v;
+  await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
+  await t.enterText(find.byType(TextField), '9839077777');
+  await t.pump();
+  await t.tap(find.text('Send code'));
+  await t.pumpAndSettle();
+  return state;
+}
+
+void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  testWidgets('Firebase: wrong code, right code, new user gives name and role, signed in', (t) async {
+    final bodies = <String>[];
+    final be = FakeBackend()
+      ..on('POST auth/firebase', (r) {
+        bodies.add(r.body);
+        return r.body.contains('"name"') ? (201, {'token': '7|tok', 'is_new_user': true, 'user': user}) : (200, {'needs_signup': true, 'phone': '+919839077777'});
+      })
+      ..on('GET dashboard', (_) => (200, {'data': {'unread_messages': 0, 'unread_notifications': 0}}));
+    final v = FakeVerifier();
+    final state = await pump(t, be, v);
+
+    expect(v.sentTo, '9839077777');
+    expect(be.requests.where((r) => r.url.path.contains('otp')), isEmpty, reason: 'server OTP is not used');
+    await t.enterText(find.widgetWithText(TextField, '6-digit code'), '000000');
+    await t.pump();
+    await t.tap(find.text('Log in'));
+    await t.pumpAndSettle();
+    expect(find.text('That code is not correct. Please check and try again.'), findsOneWidget);
+
+    await t.enterText(find.widgetWithText(TextField, '6-digit code'), '123456');
+    await t.pump();
+    await t.tap(find.text('Log in'));
+    await t.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('+91 9839077777 is verified. Tell us a little about you.'), findsOneWidget);
+    expect(state.signedIn, isFalse);
+
+    await t.enterText(find.widgetWithText(TextField, 'Your name'), 'Neha Singh');
+    await t.tap(find.text('I\'m a property owner'));
+    await t.pump();
+    await t.tap(find.text('Create account'));
+    await t.pumpAndSettle();
+
+    expect(state.signedIn, isTrue);
+    expect(bodies.last, contains('"id_token":"fb-token"'));
+    expect(bodies.last, contains('"role":"owner"'));
+    expect(await const FlutterSecureStorage().read(key: 'rm_token'), '7|tok');
+  });
+
+  testWidgets('Firebase: SMS read automatically signs in an existing user', (t) async {
+    final be = FakeBackend()
+      ..on('POST auth/firebase', (_) => (200, {'token': '8|tok', 'is_new_user': false, 'user': user}))
+      ..on('GET dashboard', (_) => (200, {'data': {'unread_messages': 0, 'unread_notifications': 0}}));
+    final state = await pump(t, be, FakeVerifier(autoToken: 'auto-token'));
+    expect(state.signedIn, isTrue);
+    expect(be.requests.where((r) => r.url.path.endsWith('auth/firebase')).single.body, contains('auto-token'));
+  });
+
+  testWidgets('Firebase required but not set up in this build shows a clear message', (t) async {
+    final be = FakeBackend();
+    final state = AppState(Api(client: be.client))..phoneProvider = 'firebase';
+    t.view.physicalSize = const Size(1080, 2400);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
+    await t.enterText(find.byType(TextField), '9839077777');
+    await t.pump();
+    await t.tap(find.text('Send code'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Login is not set up in this version of the app'), findsOneWidget);
+    expect(be.requests, isEmpty);
+  });
+}

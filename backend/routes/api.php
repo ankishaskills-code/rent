@@ -54,6 +54,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::prefix('auth')->group(function () {
         Route::post('otp/send', [AuthController::class, 'sendOtp'])->middleware('throttle:otp');
         Route::post('otp/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:auth');
+        Route::post('firebase', [AuthController::class, 'firebase'])->middleware('throttle:auth');
         Route::post('login', [AuthController::class, 'login'])->middleware('throttle:auth');
         Route::post('password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
 

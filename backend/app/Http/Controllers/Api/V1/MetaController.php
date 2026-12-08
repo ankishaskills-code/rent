@@ -27,8 +27,24 @@ class MetaController extends Controller
             'timezone' => config('app.timezone'),
             'locales' => ['en', 'hi'],
             'otp_length' => config('rentmatch.otp.length'),
+            'auth' => $this->authConfig(),
             'settings' => $public,
         ]]);
+    }
+
+    /** Tells the website and app how to verify phone numbers. Only public Firebase web config is sent. */
+    private function authConfig(): array
+    {
+        $fb = config('rentmatch.auth.firebase');
+        $firebase = config('rentmatch.auth.phone_provider') === 'firebase';
+
+        return [
+            'phone_provider' => $firebase ? 'firebase' : 'server',
+            'firebase' => $firebase ? [
+                'apiKey' => $fb['api_key'], 'authDomain' => $fb['auth_domain'], 'projectId' => $fb['project_id'], 'appId' => $fb['app_id'],
+                'emulator' => app()->isProduction() ? null : ($fb['emulator_host'] ?: null),
+            ] : null,
+        ];
     }
 
     public function cities(): JsonResponse

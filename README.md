@@ -7,7 +7,7 @@ Website (Next.js) + Android app (Flutter) + Admin dashboard, on one Laravel API 
 
 - [Environment report](docs/00-environment-report.md)
 - [Architecture, DB schema & phases](docs/01-architecture.md)
-- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4](docs/03-phase-4-report.md) · [Phase 5](docs/04-phase-5-report.md) · [Phase 6](docs/05-phase-6-report.md) · [Phase 7](docs/06-phase-7-report.md) · [Phase 8](docs/07-phase-8-report.md) · [Phase 9a](docs/08-phase-9a-report.md) · [Phase 9b/9c](docs/09-phase-9bc-report.md) · [Phase 9d](docs/10-phase-9d-report.md) · [Phase 10](docs/11-phase-10-report.md) · [Phase 11](docs/12-phase-11-report.md) · [Contact plans](docs/13-contact-plans-report.md) · [API reference](docs/api/README.md)
+- [Phase 3 report](docs/02-phase-3-report.md) · [Phase 4](docs/03-phase-4-report.md) · [Phase 5](docs/04-phase-5-report.md) · [Phase 6](docs/05-phase-6-report.md) · [Phase 7](docs/06-phase-7-report.md) · [Phase 8](docs/07-phase-8-report.md) · [Phase 9a](docs/08-phase-9a-report.md) · [Phase 9b/9c](docs/09-phase-9bc-report.md) · [Phase 9d](docs/10-phase-9d-report.md) · [Phase 10](docs/11-phase-10-report.md) · [Phase 11](docs/12-phase-11-report.md) · [Contact plans](docs/13-contact-plans-report.md) · [Firebase login](docs/14-firebase-login-report.md) ([setup](docs/firebase-phone-login-setup.md)) · [API reference](docs/api/README.md)
 
 ## Run the backend locally
 ```bash

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../services/phone_auth.dart';
 
 /// App-wide session state: API client, signed-in user and badge counts.
 class AppState extends ChangeNotifier {
@@ -17,10 +18,16 @@ class AppState extends ChangeNotifier {
   int unreadNotifications = 0;
   bool ready = false;
 
+  /// 'server' (our OTP by SMS) or 'firebase' (Firebase sends the SMS). Comes from GET /config.
+  String phoneProvider = 'server';
+  /// Set when Firebase is configured in this build (google-services.json present).
+  PhoneVerifier? phoneVerifier;
+
   bool get signedIn => me != null;
 
   Future<void> init() async {
     await api.load();
+    await loadAuthConfig();
     if (api.hasToken) await refreshMe();
     ready = true;
     notifyListeners();
@@ -46,6 +53,30 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> loadAuthConfig() async {
+    try {
+      final d = (await api.get('config'))['data'];
+      phoneProvider = (d['auth']?['phone_provider'] as String?) ?? 'server';
+    } catch (_) {/* offline: keep the default; login will report the error */}
+  }
+
+  /// Logs in with a Firebase ID token. Returns false when this is a new number and
+  /// we still need the user's name and role (call again with them, same token).
+  Future<bool> firebaseLogin(String idToken, {String? name, String? role}) async {
+    final r = await api.post('auth/firebase', {'id_token': idToken, 'device_name': 'Android app', 'name': ?name, 'role': ?role});
+    if (r['needs_signup'] == true) return false;
+    await _signedIn(r);
+    return true;
+  }
+
+  Future<void> _signedIn(dynamic r) async {
+    await api.setToken(r['token'] as String);
+    me = Me.from(Map<String, dynamic>.from(r['user']));
+    notifyListeners();
+    await refreshCounts();
+    onSignedIn?.call();
+  }
+
   Future<Map<String, dynamic>> sendOtp(String phone) async => Map<String, dynamic>.from(await api.post('auth/otp/send', {'phone': phone}));
 
   Future<void> verifyOtp(String phone, String code, {String? name, String? role}) async {
@@ -54,11 +85,7 @@ class AppState extends ChangeNotifier {
       'name': ?name,
       'role': ?role,
     });
-    await api.setToken(r['token'] as String);
-    me = Me.from(Map<String, dynamic>.from(r['user']));
-    notifyListeners();
-    await refreshCounts();
-    onSignedIn?.call();
+    await _signedIn(r);
   }
 
   /// Hook for push registration (set by the push service).

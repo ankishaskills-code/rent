@@ -1,7 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ConfirmationResult } from "firebase/auth";
+import type { FirebaseWebConfig } from "@/lib/firebase-phone";
 
-type Step = "phone" | "otp";
+type Step = "phone" | "otp" | "signup";
+export type AuthConfig = { phone_provider: "server" | "firebase"; firebase: FirebaseWebConfig | null };
 const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats, PGs or roommates"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"], ["agent", "I'm an agent", "List on behalf of owners"]];
 
 async function post(action: string, body: unknown) {
@@ -19,7 +22,10 @@ function safeNext(raw: string | null): string {
   return raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/dashboard";
 }
 
-export function LoginForm({ next }: { next: string | null }) {
+export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConfig | null }) {
+  const fb = auth?.phone_provider === "firebase" ? auth.firebase : null;
+  const confirmation = useRef<ConfirmationResult | null>(null);
+  const [idToken, setIdToken] = useState("");
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -40,6 +46,14 @@ export function LoginForm({ next }: { next: string | null }) {
     e?.preventDefault();
     setBusy(true); setError("");
     try {
+      if (fb) {
+        const { sendFirebaseCode } = await import("@/lib/firebase-phone");
+        confirmation.current = await sendFirebaseCode(fb, phone, "recaptcha-box");
+        setIsNew(false); // Firebase doesn't say; the server asks for a name after the code if needed
+        setStep("otp");
+        setCooldown(60);
+        return;
+      }
       const r = await post("otp-send", { phone });
       setIsNew(r.is_registered === false);
       setStep("otp");
@@ -55,14 +69,26 @@ export function LoginForm({ next }: { next: string | null }) {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      await post("otp-verify", { phone, code, ...(isNew ? { name, role } : {}), device_name: "Web browser" });
+      if (fb) {
+        let token = idToken;
+        if (!token) {
+          if (!confirmation.current) throw new Error("Please ask for a new code.");
+          const { confirmFirebaseCode } = await import("@/lib/firebase-phone");
+          token = await confirmFirebaseCode(fb, confirmation.current, code);
+          setIdToken(token);
+        }
+        const r = await post("firebase", { id_token: token, ...(step === "signup" ? { name, role } : {}), device_name: "Web browser" });
+        if (r.needs_signup) { setIsNew(true); setStep("signup"); setBusy(false); return; }
+      } else {
+        await post("otp-verify", { phone, code, ...(isNew ? { name, role } : {}), device_name: "Web browser" });
+      }
       window.location.href = safeNext(next);
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }
 
   return (
     <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
-      <h1 className="text-2xl font-bold">{step === "phone" ? "Log in or sign up" : isNew ? "Create your account" : "Enter the code"}</h1>
+      <h1 className="text-2xl font-bold">{step === "phone" ? "Log in or sign up" : step === "signup" || isNew ? "Create your account" : "Enter the code"}</h1>
       {step === "phone" ? (
         <form onSubmit={send} className="mt-6 space-y-4">
           <div>
@@ -79,12 +105,16 @@ export function LoginForm({ next }: { next: string | null }) {
         </form>
       ) : (
         <form onSubmit={verify} className="mt-6 space-y-4">
-          <p className="text-sm text-ink-700">Code sent to +91 {phone}. <button type="button" className="font-semibold text-brand-700" onClick={() => { setStep("phone"); setCode(""); }}>Change</button></p>
+          {step === "signup" ? (
+            <p className="text-sm text-ink-700">+91 {phone} is verified. Tell us a little about you.</p>
+          ) : (<>
+          <p className="text-sm text-ink-700">Code sent to +91 {phone}. <button type="button" className="font-semibold text-brand-700" onClick={() => { setStep("phone"); setCode(""); setIdToken(""); }}>Change</button></p>
           <div>
             <label className="label" htmlFor="code">6-digit code</label>
             <input id="code" className="input text-center text-lg tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
           </div>
+          </>)}
           {isNew && (
             <>
               <div><label className="label" htmlFor="name">Your name</label><input id="name" className="input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
@@ -101,11 +131,12 @@ export function LoginForm({ next }: { next: string | null }) {
             </>
           )}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || code.length !== 6}>{busy ? "Verifying…" : isNew ? "Create account" : "Log in"}</button>
-          <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy} onClick={() => send()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>
+          <button className="btn-primary w-full" disabled={busy || (step === "otp" && code.length !== 6) || (step === "signup" && name.trim().length < 2)}>{busy ? "Verifying…" : isNew ? "Create account" : "Log in"}</button>
+          {step === "otp" && <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy} onClick={() => send()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>}
           <p className="text-center text-xs text-ink-500">By continuing you agree to our <a href="/info/terms" className="underline">Terms</a> and <a href="/info/privacy" className="underline">Privacy policy</a>.</p>
         </form>
       )}
+      {fb && <div id="recaptcha-box" />}
     </div>
   );
 }

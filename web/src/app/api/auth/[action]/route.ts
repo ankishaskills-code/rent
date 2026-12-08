@@ -5,6 +5,7 @@ import { clientIp, isSafeMutation } from "@/lib/proxy-guard";
 const ACTIONS: Record<string, string> = {
   "otp-send": "auth/otp/send",
   "otp-verify": "auth/otp/verify",
+  firebase: "auth/firebase",
   login: "auth/login",
   "password-reset": "auth/password/reset",
   logout: "auth/logout",

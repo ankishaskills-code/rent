@@ -6,7 +6,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Push notifications: drop your Firebase app's google-services.json into android/app/ to enable FCM.
+// Firebase: drop your Firebase app's google-services.json into android/app/ to enable push notifications and phone login.
 // Without it the app builds and runs normally, just without push.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")

@@ -22,6 +22,14 @@ class AppServiceProvider extends ServiceProvider
             config('rentmatch.razorpay.key_id'), config('rentmatch.razorpay.key_secret'), config('rentmatch.razorpay.webhook_secret'),
         ));
 
+        $this->app->bind(\App\Services\Auth\FirebaseTokenVerifier::class, function ($app) {
+            $cfg = config('rentmatch.auth.firebase');
+            // Unsigned emulator tokens must never be accepted in production.
+            $emulator = $app->isProduction() ? null : ($cfg['emulator_host'] ?: null);
+
+            return new \App\Services\Auth\FirebaseTokenVerifier((string) $cfg['project_id'], $emulator);
+        });
+
         $this->app->bind(SmsGateway::class, function () {
             $cfg = config('rentmatch.sms');
 
@@ -61,9 +69,16 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('uploads', fn (Request $r) => Limit::perMinute(30)->by('up:'.($r->user()?->id ?: $r->ip())));
 
-        RateLimiter::for('auth', fn (Request $r) => [
-            Limit::perMinute(10)->by('auth-ip:'.$r->ip()),
-            Limit::perMinute(5)->by('auth-phone:'.preg_replace('/\D/', '', (string) $r->input('phone'))),
-        ]);
+        RateLimiter::for('auth', function (Request $r) {
+            $limits = [Limit::perMinute(10)->by('auth-ip:'.$r->ip())];
+            // Per-number limit only when a number is sent. Firebase logins carry a token instead
+            // (Firebase limits codes per number itself); a shared empty key would throttle everyone together.
+            $phone = preg_replace('/\D/', '', (string) $r->input('phone'));
+            if ($phone !== '') {
+                $limits[] = Limit::perMinute(5)->by('auth-phone:'.$phone);
+            }
+
+            return $limits;
+        });
     }
 }

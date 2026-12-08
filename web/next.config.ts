@@ -11,15 +11,19 @@ const tileOrigin = (() => {
  * Content-Security-Policy. Next.js injects inline bootstrap scripts, so 'unsafe-inline' is needed for scripts
  * without a nonce setup; sources are still locked to our origin and Razorpay Checkout.
  */
+// Firebase phone login: Google's auth APIs and the invisible reCAPTCHA. Local emulator only outside production.
+const firebaseConnect = "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com" + (isProd ? "" : " http://127.0.0.1:9099 http://localhost:9099");
+const recaptcha = "https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/";
+
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${isProd ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com ${recaptcha} https://apis.google.com${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${mediaOrigin} ${tileOrigin} https://*.razorpay.com`,
+  `img-src 'self' data: blob: ${mediaOrigin} ${tileOrigin} https://*.razorpay.com https://www.gstatic.com`,
   `media-src 'self' ${mediaOrigin}`,
   "font-src 'self' data:",
-  "connect-src 'self' https://*.razorpay.com",
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  `connect-src 'self' https://*.razorpay.com ${firebaseConnect}`,
+  `frame-src https://api.razorpay.com https://checkout.razorpay.com ${recaptcha} https://recaptcha.google.com https://*.firebaseapp.com`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

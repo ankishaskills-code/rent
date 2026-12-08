@@ -18,6 +18,22 @@ return [
         'max_per_ip_per_hour' => 20,
     ],
 
+    // How phone numbers are verified at login:
+    //   server   — we generate the OTP and send it through the SMS driver below (MSG91 needs DLT registration).
+    //   firebase — Firebase Authentication sends the SMS; we verify the Firebase ID token it returns.
+    'auth' => [
+        'phone_provider' => env('AUTH_PHONE_PROVIDER', 'server'),
+        'firebase' => [
+            'project_id' => env('FIREBASE_PROJECT_ID', env('FCM_PROJECT_ID')),
+            // Public web-app config from the Firebase console (safe to send to browsers).
+            'api_key' => env('FIREBASE_WEB_API_KEY'),
+            'auth_domain' => env('FIREBASE_AUTH_DOMAIN'),
+            'app_id' => env('FIREBASE_WEB_APP_ID'),
+            // Local development only: the Firebase Auth emulator (e.g. 127.0.0.1:9099). Ignored in production.
+            'emulator_host' => env('FIREBASE_AUTH_EMULATOR_HOST'),
+        ],
+    ],
+
     'sms' => [
         'driver' => env('SMS_DRIVER', 'log'),
         'msg91' => [

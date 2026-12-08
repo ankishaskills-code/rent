@@ -25,8 +25,9 @@ Errors: `422` validation (`errors` object) · `401` unauthenticated · `403` for
 |---|---|---|---|
 | POST | `/auth/otp/send` | `phone`, `purpose?` = `auth` \| `reset_password` | 3/min & 20/hr per IP · 5/hr per phone · 60 s resend cooldown |
 | POST | `/auth/otp/verify` | `phone`, `code`, `name?`, `role?` (tenant/owner/pg_owner/agent), `device_name?` | 10/min per IP, 5/min per phone · 5 wrong attempts locks the OTP |
+| POST | `/auth/firebase` | `id_token` (Firebase ID token from phone sign-in), `name?`, `role?`, `device_name?` | 10/min per IP. Only when `AUTH_PHONE_PROVIDER=firebase` (else 404). New number without `name` → `200 { needs_signup: true, phone }` and no account is created; send the same token again with `name` and `role`. |
 | POST | `/auth/login` | `phone`, `password`, `device_name?` | 5 failures per phone+IP → 15 min lock |
-| POST | `/auth/password/reset` | `phone`, `code` (reset OTP), `password`, `password_confirmation` | revokes all sessions |
+| POST | `/auth/password/reset` | `phone`, `code` (reset OTP) — or `id_token` in Firebase mode, which must prove the same number — `password`, `password_confirmation` | revokes all sessions |
 | POST | `/auth/logout` 🔒 | — | current device |
 | POST | `/auth/logout-all` 🔒 | — | all devices |
 | GET | `/auth/sessions` 🔒 | — | devices with last use |
@@ -36,6 +37,8 @@ Errors: `422` validation (`errors` object) · `401` unauthenticated · `403` for
 ```json
 { "token": "1|…", "token_type": "Bearer", "is_new_user": true, "user": { "id": 1, "roles": ["owner"], … } }
 ```
+**Phone verification mode.** `GET /config` → `data.auth.phone_provider` is `server` (use `otp/send` + `otp/verify`) or `firebase` (use the Firebase SDK, then `auth/firebase`; `otp/*` return `409 use_firebase`). In Firebase mode `data.auth.firebase` carries the public web config (`apiKey, authDomain, projectId, appId`). The server checks the token's RS256 signature against Google's published keys, `aud`/`iss` = the project, expiry, and that it came from phone sign-in. Only Indian mobile numbers are accepted.
+
 Phone accepts `9876543210`, `+91 98765 43210`, `09876543210`; stored as `919876543210`.
 Tokens expire after 60 days (`SANCTUM_TOKEN_EXPIRATION_MINUTES`).
 
