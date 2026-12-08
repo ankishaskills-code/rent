@@ -7,8 +7,8 @@ export type NavItem = { href: string; label: string; icon: string; badge?: numbe
 /** Sidebar layout shared by the tenant, owner and admin areas. */
 export function Shell({ title, nav, children, footer }: { title: string; nav: NavItem[]; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
-    <div className="container-page grid gap-6 py-6 lg:grid-cols-[230px_1fr]">
-      <aside className="lg:sticky lg:top-20 lg:self-start">
+    <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-6 py-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <p className="mb-2 hidden text-xs font-bold uppercase tracking-wide text-ink-500 lg:block">{title}</p>
         <nav aria-label={title} className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
           {nav.map((n) => <NavLink key={n.href} {...n} />)}

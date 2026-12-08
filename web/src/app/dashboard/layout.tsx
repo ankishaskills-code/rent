@@ -19,6 +19,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       { href: "/dashboard/recent", label: "Recently viewed", icon: "list" },
       { href: "/dashboard/enquiries", label: "My enquiries", icon: "search" },
       { href: "/dashboard/visits", label: "Visits", icon: "calendar", badge: c.upcoming_visits },
+      { href: "/dashboard/plan", label: "Contact plan", icon: "phone" },
       { href: "/dashboard/roommate", label: "Roommates", icon: "user-plus", badge: c.roommate_requests },
       { href: "/dashboard/notifications", label: "Notifications", icon: "star", badge: c.unread_notifications },
       { href: "/dashboard/profile", label: "Profile & settings", icon: "users" },

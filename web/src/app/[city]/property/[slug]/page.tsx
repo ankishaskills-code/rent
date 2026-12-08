@@ -42,7 +42,8 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 
 export default async function ListingPage({ params }: P) {
   const { slug, city } = await params;
-  const [r, me] = await Promise.all([load(slug), getMe()]);
+  const [r, me, cfg] = await Promise.all([load(slug), getMe(), apiGetOrNull<{ data: { settings: Record<string, unknown> } }>("config", { revalidate: 600 })]);
+  const freeUnlocks = Number(cfg?.data.settings.free_contact_unlocks ?? 3);
   if (!r) notFound();
   const p = r.data;
   // Canonicalise old/renamed slugs to the current URL.
@@ -147,7 +148,7 @@ export default async function ListingPage({ params }: P) {
               <p className="mt-3 flex gap-2 rounded-lg bg-brand-50 p-3 text-xs text-brand-900"><Icon name="shield" className="h-4 w-4 shrink-0 text-brand-600" /><span><strong>Verified owner.</strong> {p.verification_note}</span></p>
             )}
           </div>
-          <ListingActions id={p.id} title={p.title} signedIn={!!me} isOwn={r.meta.is_own} saved={r.meta.is_saved} contactPref={p.contact_pref} path={p.url_path} />
+          <ListingActions id={p.id} title={p.title} signedIn={!!me} isOwn={r.meta.is_own} saved={r.meta.is_saved} contactPref={p.contact_pref} path={p.url_path} freeUnlocks={freeUnlocks} />
           <p className="px-1 text-xs text-ink-500">Listed {dateIN(p.published_at)} · ID {p.id.slice(-8).toUpperCase()} · {BRAND} does not charge tenants brokerage.</p>
         </aside>
       </div>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use App\Models\Block;
 use App\Models\Enquiry;
 use App\Models\Property;
@@ -9,15 +10,14 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Illuminate\Routing\Middleware\ThrottleRequests;
-use Illuminate\Support\Facades\DB;
-use App\Http\Controllers\Api\V1\Engagement\ContactController;
-use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use Tests\TestCase;
 
 class EngagementTest extends TestCase
 {
     private User $owner;
+
     private User $tenant;
+
     private Property $p;
 
     protected function setUp(): void
@@ -174,36 +174,7 @@ class EngagementTest extends TestCase
 
     // ---------- Contact reveal ----------
 
-    public function test_contact_reveal_follows_owner_preference(): void
-    {
-        $res = $this->actingAs($this->tenant)->postJson($this->url('/contact'))->assertOk();
-        $res->assertJsonPath('data.phone', '+'.$this->owner->phone);
-        $this->assertStringStartsWith('https://wa.me/'.$this->owner->phone.'?text=', $res->json('data.whatsapp_url'));
-        $this->assertSame(1, $this->p->fresh()->contact_reveals_count);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'listing.contact_revealed', 'actor_id' => $this->tenant->id]);
-
-        // Repeat reveal of same listing doesn't double count
-        $this->actingAs($this->tenant)->postJson($this->url('/contact'))->assertOk();
-        $this->assertSame(1, $this->p->fresh()->contact_reveals_count);
-
-        $this->p->update(['contact_pref' => 'whatsapp']);
-        $this->actingAs($this->tenant)->postJson($this->url('/contact'))->assertJsonPath('data.phone', null);
-        $this->p->update(['contact_pref' => 'chat']);
-        $this->actingAs($this->tenant)->postJson($this->url('/contact'))->assertForbidden()->assertJsonPath('contact_pref', 'chat');
-
-        app('auth')->forgetGuards();
-        $this->postJson($this->url('/contact'))->assertUnauthorized();
-    }
-
-    public function test_contact_reveal_daily_limit(): void
-    {
-        $this->withoutMiddleware(ThrottleRequests::class);
-        $props = Property::factory()->active()->count(ContactController::DAILY_LIMIT + 1)->create(['contact_pref' => 'call']);
-        foreach ($props as $i => $p) {
-            $r = $this->actingAs($this->tenant)->postJson("/api/v1/properties/{$p->public_id}/contact");
-            $i < ContactController::DAILY_LIMIT ? $r->assertOk() : $r->assertStatus(429);
-        }
-    }
+    // Contact unlocks (phone / WhatsApp / exact address) are covered in ContactUnlockTest.
 
     // ---------- Visits ----------
 
@@ -218,7 +189,10 @@ class EngagementTest extends TestCase
         $this->actingAs($this->owner)->getJson('/api/v1/owner/visits?upcoming=1')->assertJsonCount(1, 'data');
         $this->actingAs($this->owner)->patchJson("/api/v1/visits/{$id}", ['status' => 'confirmed'])->assertOk()
             ->assertJsonPath('data.status', 'confirmed');
-        // Address shared with the tenant only after confirmation
+        // Address shared with the tenant only after confirmation AND unlocking the listing (see ContactUnlockTest)
+        $this->actingAs($this->tenant)->getJson('/api/v1/visits')->assertJsonPath('data.0.address', null);
+        $this->tenant->tenantProfile()->updateOrCreate([], ['gender' => 'female', 'occupation_type' => 'working']);
+        $this->actingAs($this->tenant)->postJson($this->url('/contact'))->assertOk();
         $this->actingAs($this->tenant)->getJson('/api/v1/visits')->assertJsonPath('data.0.address', 'House 7, Kashi Nagar');
 
         $new = now('Asia/Kolkata')->addDays(3)->setTime(17, 30)->toIso8601String();

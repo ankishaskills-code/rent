@@ -22,6 +22,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
   Timer? _poll;
   bool sending = false, active = true;
+  String? maskingNote;
 
   String get base => 'conversations/${widget.conversationId}/messages';
 
@@ -49,7 +50,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final r = await AppScope.read(context).api.get(base);
       final data = (r['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
       final grew = data.length != msgs.length;
-      setState(() => msgs..clear()..addAll(data));
+      final meta = r['meta'] is Map ? Map<String, dynamic>.from(r['meta']) : const <String, dynamic>{};
+      setState(() { msgs..clear()..addAll(data); maskingNote = meta['contact_unlocked'] == false ? meta['masking_note'] as String? : null; });
       if (grew) WidgetsBinding.instance.addPostFrameCallback((_) { if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent); });
     } catch (_) {}
   }
@@ -104,6 +106,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         actions: [if (widget.otherUserId != null) PopupMenuButton(itemBuilder: (_) => [PopupMenuItem(onTap: block, child: const Text('Block user'))])],
       ),
       body: Column(children: [
+        if (maskingNote != null) Container(width: double.infinity, color: const Color(0xFFE0F2FE), padding: const EdgeInsets.all(8), child: Text(maskingNote!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))),
         Container(width: double.infinity, color: const Color(0xFFFEF3C7), padding: const EdgeInsets.all(8), child: const Text('Never pay a token or deposit before visiting the property.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
         Expanded(
           child: ListView.builder(

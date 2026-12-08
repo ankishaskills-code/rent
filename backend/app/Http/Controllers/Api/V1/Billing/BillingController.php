@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Property;
+use App\Models\Setting;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Services\Billing\BillingService;
 use App\Services\Billing\PaymentGateway;
+use App\Services\Engagement\ContactAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,7 +40,9 @@ class BillingController extends Controller
         ]);
         $user = $request->user();
         $plan = $this->paidPlan($data['plan_code']);
-        abort_unless($user->hasAnyRole(['owner', 'pg_owner', 'agent']), 403, 'Only property owners, PG owners and agents can buy plans.');
+        // Tenant plans (contact unlocks) are for anyone signed in; listing/account plans are for property owners.
+        abort_unless($plan->scope === 'tenant' || $user->hasAnyRole(['owner', 'pg_owner', 'agent']), 403,
+            'Only property owners, PG owners and agents can buy plans.');
 
         $property = null;
         if ($plan->scope === 'listing') {
@@ -49,6 +53,10 @@ class BillingController extends Controller
                 'Only live, paused or under-review listings can be upgraded.');
         } else {
             abort_if(! empty($data['property_id']), 422, 'This plan applies to your whole account, not one listing.');
+            if ($plan->scope === 'tenant') {
+                abort_if((bool) app(ContactAccess::class)->missingProfile($user), 422,
+                    'Complete your registration (name, gender, student or working) before buying a tenant plan.');
+            }
         }
 
         $result = $this->billing->checkout($user, $plan, $property, $data['coupon'] ?? null);
@@ -118,7 +126,8 @@ class BillingController extends Controller
             ->with('plan', 'property')->latest('id')->limit(100)->get();
 
         return response()->json(['data' => $subs->map(fn ($s) => [
-            'id' => $s->id, 'plan' => $s->plan->only(['code', 'name']), 'status' => $s->status,
+            'id' => $s->id, 'plan' => $s->plan->only(['code', 'name', 'scope']), 'status' => $s->status,
+            'credits' => $s->credits_total !== null ? ['total' => $s->credits_total, 'used' => $s->credits_used] : null,
             'is_current' => $s->status === 'active' && $s->starts_at <= now() && $s->ends_at > now(),
             'listing' => $s->property ? ['id' => $s->property->public_id, 'title' => $s->property->title] : null,
             'starts_at' => $s->starts_at, 'ends_at' => $s->ends_at,
@@ -135,9 +144,9 @@ class BillingController extends Controller
         $pdf = Pdf::loadView('invoices.pdf', [
             'invoice' => $invoice,
             'seller' => [
-                'name' => \App\Models\Setting::get('seller_legal_name') ?: config('rentmatch.brand'),
-                'gstin' => \App\Models\Setting::get('seller_gstin'),
-                'address' => \App\Models\Setting::get('seller_address'),
+                'name' => Setting::get('seller_legal_name') ?: config('rentmatch.brand'),
+                'gstin' => Setting::get('seller_gstin'),
+                'address' => Setting::get('seller_address'),
             ],
         ])->setPaper('a4');
 

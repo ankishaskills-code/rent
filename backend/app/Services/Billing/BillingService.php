@@ -11,6 +11,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
 use App\Services\Audit\AuditLogger;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -165,13 +166,22 @@ class BillingService
         });
     }
 
-    /** Starts the subscription; renewals of the same plan on the same target stack after the current period. */
+    /**
+     * Starts the subscription; renewals of the same plan on the same target stack after the current period.
+     * Tenant plans start at once and add their contact credits (credits from several plans add up).
+     */
     private function activate(Subscription $sub): Subscription
     {
         $plan = $sub->plan;
+        if ($plan->scope === 'tenant') {
+            $sub->forceFill(['status' => 'active', 'starts_at' => now(), 'ends_at' => now()->addDays($plan->duration_days),
+                'credits_total' => (int) $plan->contact_credits, 'credits_used' => 0])->save();
+
+            return $sub;
+        }
         $currentEnd = Subscription::current()->where('user_id', $sub->user_id)->where('plan_id', $sub->plan_id)
             ->where('property_id', $sub->property_id)->whereKeyNot($sub->id)->max('ends_at');
-        $start = $currentEnd && now()->lt($currentEnd) ? \Illuminate\Support\Carbon::parse($currentEnd) : now();
+        $start = $currentEnd && now()->lt($currentEnd) ? Carbon::parse($currentEnd) : now();
 
         $sub->forceFill(['status' => 'active', 'starts_at' => $start, 'ends_at' => $start->copy()->addDays($plan->duration_days)])->save();
         if ($sub->property_id) {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config.dart';
 import '../core/format.dart';
@@ -8,6 +7,7 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/contact_unlock.dart';
 import 'chat_screen.dart';
 import 'login_screen.dart';
 
@@ -96,23 +96,9 @@ class _ListingScreenState extends State<ListingScreen> {
   }
 
   Future<void> contact() async {
-    if (!await _auth('Log in to contact the owner.')) return;
+    if (!await _auth('Log in to unlock the owner contact.')) return;
     if (!mounted) return;
-    try {
-      final d = (await AppScope.read(context).api.post('properties/${widget.id}/contact'))['data'];
-      if (!mounted) return;
-      showModalBottomSheet(context: context, builder: (c) => SafeArea(child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (d['phone'] != null) FilledButton.icon(onPressed: () => launchUrl(Uri.parse('tel:${d['phone']}')), icon: const Icon(Icons.call), label: Text('Call ${d['phone']}')),
-          if (d['whatsapp_url'] != null) ...[const SizedBox(height: 8), OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse(d['whatsapp_url'] as String), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat), label: const Text('Open WhatsApp'))],
-          const SizedBox(height: 12),
-          Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)), child: Text('⚠️ ${d['safety_tip']}')),
-        ]),
-      )));
-    } catch (e) {
-      if (mounted) showErr(context, e);
-    }
+    await ContactUnlock.open(context, widget.id);
   }
 
   Future<void> report() async {
@@ -232,7 +218,8 @@ class _ListingScreenState extends State<ListingScreen> {
             Expanded(child: FilledButton.icon(onPressed: enquire, icon: const Icon(Icons.chat_bubble_outline), label: const Text('Chat'))),
             const SizedBox(width: 8),
             Expanded(child: OutlinedButton.icon(onPressed: requestVisit, icon: const Icon(Icons.event_outlined), label: const Text('Visit'))),
-            if (p.contactPref != 'chat') ...[const SizedBox(width: 8), IconButton.outlined(onPressed: contact, icon: Icon(p.contactPref == 'whatsapp' ? Icons.chat : Icons.call), tooltip: 'Contact')],
+            const SizedBox(width: 8),
+            Expanded(child: OutlinedButton.icon(onPressed: contact, icon: const Icon(Icons.lock_open_outlined), label: const Text('Contact'))),
           ]),
         ),
       ),

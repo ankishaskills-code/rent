@@ -7,14 +7,16 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Enquiry;
 use App\Models\Message;
+use App\Services\Engagement\ContactAccess;
 use App\Services\Engagement\MessagingService;
+use App\Support\ContactMasker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ConversationController extends Controller
 {
-    public function __construct(private MessagingService $messaging) {}
+    public function __construct(private MessagingService $messaging, private ContactAccess $access) {}
 
     /** GET /conversations — my chats, newest first, with unread counts. */
     public function index(Request $request): JsonResponse
@@ -34,14 +36,16 @@ class ConversationController extends Controller
         return response()->json([
             'data' => $page->getCollection()->map(function (Conversation $c) use ($uid, $unread) {
                 $other = $c->participants->firstWhere('user_id', '!=', $uid)?->user;
+                $last = $c->latestMessage;
+                $lastBody = $last ? ($last->sender_id === $uid || $this->access->conversationOpen($c) ? $last->body : ContactMasker::mask($last->body)) : null;
 
                 return [
                     'id' => $c->id,
                     'context' => $c->context_type,
                     'with' => ['user_id' => $other?->id, 'display_name' => $other?->displayName()],
                     'property' => $c->property ? ['id' => $c->property->public_id, 'title' => $c->property->title, 'url_path' => $c->property->publicPath()] : null,
-                    'last_message' => $c->latestMessage ? [
-                        'body' => mb_strimwidth($c->latestMessage->body, 0, 100, '…'),
+                    'last_message' => $last ? [
+                        'body' => mb_strimwidth($lastBody, 0, 100, '…'),
                         'mine' => $c->latestMessage->sender_id === $uid, 'at' => $c->latestMessage->created_at,
                     ] : null,
                     'unread' => (int) ($unread[$c->id] ?? 0),
@@ -68,13 +72,18 @@ class ConversationController extends Controller
                 ->update(['last_read_message_id' => $msgs->last()->id]);
         }
         $otherRead = ConversationParticipant::where('conversation_id', $conversation->id)->where('user_id', '!=', $uid)->max('last_read_message_id');
+        // Numbers, emails and links from the other person stay hidden until the tenant unlocks the listing.
+        $open = $this->access->conversationOpen($conversation);
+        $show = fn (Message $m) => $open || $m->sender_id === $uid ? $m->body : ContactMasker::mask($m->body);
 
         return response()->json([
             'data' => $msgs->map(fn (Message $m) => [
-                'id' => $m->id, 'body' => $m->body, 'mine' => $m->sender_id === $uid, 'at' => $m->created_at,
+                'id' => $m->id, 'body' => $show($m), 'mine' => $m->sender_id === $uid, 'at' => $m->created_at,
                 'seen' => $m->sender_id === $uid && $otherRead !== null && $m->id <= $otherRead,
             ]),
-            'meta' => ['has_more' => $msgs->isNotEmpty() && $conversation->messages()->where('id', '<', $msgs->first()->id)->exists()],
+            'meta' => ['has_more' => $msgs->isNotEmpty() && $conversation->messages()->where('id', '<', $msgs->first()->id)->exists(),
+                'contact_unlocked' => $open,
+                'masking_note' => $open ? null : ContactMasker::NOTE],
         ]);
     }
 

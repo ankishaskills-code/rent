@@ -3,7 +3,7 @@ import { apiGet } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dash/Shell";
 
-export type EnquiryRow = { id: number; status: string; message: string; conversation_id: number | null; with: { display_name: string; role: string };
+export type EnquiryRow = { id: number; status: string; message: string; conversation_id: number | null; contact_unlocked?: boolean; with: { display_name: string; role: string; phone?: string | null };
   property: { id: string; title: string; url_path: string; thumbnail: string | null } | null; created_at: string };
 
 export default async function MyEnquiries() {

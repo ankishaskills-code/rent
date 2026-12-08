@@ -12,5 +12,5 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   ]);
   const eligible = props.data.filter((p) => ["active", "pending", "paused"].includes(p.status))
     .map((p) => ({ id: p.id, title: p.title, status: p.status, is_premium: p.is_premium, is_featured: p.is_featured }));
-  return (<><PageHeader title="Premium plans" sub="Get more photos, video, priority placement and analytics." /><Checkout plans={plans.data} listings={eligible} preselect={listing} /></>);
+  return (<><PageHeader title="Premium plans" sub="Get more photos, video, priority placement and analytics." /><Checkout plans={plans.data.filter((p) => p.scope !== "tenant")} listings={eligible} preselect={listing} /></>);
 }

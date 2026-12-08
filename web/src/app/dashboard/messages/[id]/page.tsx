@@ -9,7 +9,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   if (!/^\d+$/.test(id)) notFound();
   const [list, first] = await Promise.all([
     apiGet<{ data: ConvRow[] }>("conversations", { auth: true }),
-    apiGet<{ data: Msg[]; meta: { has_more: boolean } }>(`conversations/${id}/messages`, { auth: true }).catch((e) => { if (e instanceof ApiError && e.status === 404) notFound(); throw e; }),
+    apiGet<{ data: Msg[]; meta: { has_more: boolean; contact_unlocked?: boolean; masking_note?: string | null } }>(`conversations/${id}/messages`, { auth: true }).catch((e) => { if (e instanceof ApiError && e.status === 404) notFound(); throw e; }),
   ]);
   const conv = list.data.find((c) => c.id === Number(id));
   return (
@@ -21,6 +21,12 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
           {conv?.property && <Link href={conv.property.url_path} className="block truncate text-xs text-brand-700 hover:underline">{conv.property.title}</Link>}
         </div>
       </div>
+      {first.meta.masking_note && (
+        <p className="border-b border-ink-100 bg-accent-500/10 px-3 py-2 text-xs text-ink-700">
+          {first.meta.masking_note}{" "}
+          {conv?.property && <Link href={conv.property.url_path} className="font-semibold text-brand-700 hover:underline">Unlock on the listing page</Link>}
+        </p>
+      )}
       <ChatThread conversationId={Number(id)} initial={first.data} hasMore={first.meta.has_more} otherUserId={conv?.with.user_id ?? null} />
     </div>
   );

@@ -21,6 +21,9 @@ export default async function OwnerEnquiries({ searchParams }: { searchParams: P
               <div className="flex flex-wrap items-center gap-2"><StatusBadge status={e.status} /><span className="font-semibold">{e.with.display_name}</span><span className="text-xs text-ink-500">{relativeTime(e.created_at)}</span></div>
               {e.property && <Link href={e.property.url_path} className="mt-1 block truncate text-sm text-brand-700 hover:underline">{e.property.title}</Link>}
               <p className="mt-1 text-sm text-ink-700">“{e.message}”</p>
+              {e.with.phone
+                ? <p className="mt-2 text-sm">Tenant phone: <a href={`tel:${e.with.phone}`} className="font-semibold text-brand-700 hover:underline">{e.with.phone}</a></p>
+                : <p className="mt-2 text-xs text-ink-500">The tenant&apos;s phone number is shared once they unlock your contact. Until then, numbers in chat are hidden on both sides.</p>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {e.conversation_id && <Link href={`/dashboard/messages/${e.conversation_id}`} className="btn-primary px-3 py-1.5 text-xs">Reply in chat</Link>}
                 {e.status !== "closed" && <Action path={`owner/enquiries/${e.id}`} method="PATCH" body={{ status: "closed" }} label="Close" />}

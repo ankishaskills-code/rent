@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
@@ -19,7 +20,7 @@ function loadRazorpay(): Promise<boolean> {
   });
 }
 
-export function Checkout({ plans, listings, preselect }: { plans: Plan[]; listings: Listing[]; preselect?: string }) {
+export function Checkout({ plans, listings, preselect, next }: { plans: Plan[]; listings: Listing[]; preselect?: string; next?: string }) {
   const router = useRouter();
   const paid = plans.filter((p) => p.price > 0);
   const [plan, setPlan] = useState(paid[0]?.code ?? "");
@@ -82,7 +83,7 @@ export function Checkout({ plans, listings, preselect }: { plans: Plan[]; listin
             className={`card flex flex-col p-5 text-left ${plan === p.code ? "border-2 border-brand-600" : ""}`}>
             <p className="font-bold">{p.name}</p>
             <p className="mt-1 text-2xl font-extrabold">{inr(p.price)}<span className="text-sm font-medium text-ink-500"> / {p.duration_days} days</span></p>
-            <p className="text-xs text-ink-500">{p.scope === "listing" ? "For one listing" : "For your whole account"}</p>
+            <p className="text-xs text-ink-500">{p.scope === "listing" ? "For one listing" : p.scope === "tenant" ? `${p.contact_credits} owner contacts` : "For your whole account"}</p>
             <ul className="mt-3 space-y-1 text-sm text-ink-700">{(p.features ?? []).map((x) => <li key={x}>✓ {x}</li>)}</ul>
           </button>
         ))}
@@ -114,6 +115,7 @@ export function Checkout({ plans, listings, preselect }: { plans: Plan[]; listin
           {status.kind === "busy" ? "Starting…" : `Pay ${quote ? inr(quote.total) : ""}`}
         </button>
         {status.msg && <p role="status" className={`text-sm ${status.kind === "err" ? "text-red-700" : status.kind === "ok" ? "text-brand-700" : "text-ink-700"}`}>{status.msg}</p>}
+        {status.kind === "ok" && next && <Link href={next} className="btn-primary w-full">Back to the listing</Link>}
         <p className="text-xs text-ink-500">Secure payment by Razorpay (UPI, cards, net banking). Your plan activates only after the payment is confirmed. Invoice available under Payments.</p>
       </aside>
     </div>

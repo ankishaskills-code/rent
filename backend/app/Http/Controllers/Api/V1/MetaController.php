@@ -56,6 +56,6 @@ class MetaController extends Controller
     {
         return response()->json(['data' => SubscriptionPlan::where('is_active', true)->orderBy('sort')->get()
             ->map(fn ($p) => $p->only(['code', 'name', 'scope', 'description', 'price', 'duration_days', 'max_active_listings',
-                'max_photos', 'allow_video', 'is_premium_badge', 'is_featured', 'has_analytics', 'has_lead_management', 'features']))]);
+                'max_photos', 'contact_credits', 'allow_video', 'is_premium_badge', 'is_featured', 'has_analytics', 'has_lead_management', 'features']))]);
     }
 }

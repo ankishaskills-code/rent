@@ -120,7 +120,11 @@ Errors specific to listings: `402` plan limit (listings/photos/video) · `409` w
 | GET | `/enquiries` | enquiries I sent |
 | POST | `/properties/{id}/visits` | `{ preferred_at, note? }` — 1 h to 60 days ahead, 7 AM–9 PM IST |
 | GET | `/visits` · PATCH `/visits/{id}` | tenant may `cancelled`; the exact address appears only after the owner confirms |
-| POST | `/properties/{id}/contact` | returns `phone` and/or `whatsapp_url` per owner's `contact_pref`; `chat` → 403. 20 listings/day, each reveal logged |
+| GET | `/properties/{id}/contact` | `{ unlocked, contact (only if unlocked), access }`. Never spends anything. |
+| POST | `/properties/{id}/contact` | Unlock the owner's phone, WhatsApp link and exact address. Idempotent per listing. Requires a complete registration (name, gender, student/working) → else 422 `profile_incomplete` with `missing_fields`. Uses a free unlock first (`free_contact_unlocks` setting, default 3), then 1 credit from the active tenant plan that expires soonest; none left → 402 `plan_required`. 30 new unlocks/day → 429. The owner always sees their own contact. Returns `{ unlocked, used: free|plan|owner, contact, access }`. `contact`: `owner_name, contact_pref, phone?, whatsapp_url?, chat_only_note?, address, locality, city, location?, safety_tip` |
+| GET | `/me/contact-access` | `profile_complete, missing_fields, free_total, free_used, free_left, plan_credits_left, plans[] (active tenant plans), unlocked_count, unlocked[]` |
+
+**Contact privacy.** Until a tenant unlocks a listing, phone numbers, emails, links and @handles inside that tenant's chat messages, enquiry text and visit notes are shown to the owner as `•••••` (and the owner's to the tenant). Stored text is unchanged; masking happens when the message is shown. Enquiries, visits and chat meta carry `contact_unlocked`; after unlock the owner also sees the tenant's phone (`with.phone` on enquiries). Visit addresses are shown only when the visit is confirmed **and** the tenant has unlocked the listing (`address_locked: true` otherwise). Roommate chats are not masked.
 
 ## Messaging, safety, notifications 🔒
 
@@ -223,7 +227,7 @@ Default roles: **admin** has everything except roles, settings and refunds; **su
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/billing/quote` | `{ plan_code, coupon? }` → `subtotal, discount, gst_percent, tax, total` (paise). GST is added only once a seller GSTIN is configured. |
-| POST | `/billing/checkout` | `{ plan_code, property_id? (premium/featured), coupon? }` owners/PG owners/agents only → `checkout` object for Razorpay Checkout (`key`, `order_id`, `amount`, `prefill`…). 100 % coupons activate immediately (`status: captured`, `checkout: null`). 10/min. |
+| POST | `/billing/checkout` | `{ plan_code, property_id? (premium/featured), coupon? }`. Owner plans: owners/PG owners/agents only. Tenant contact plans (`scope: tenant`, `contact_credits`): any signed-in user with a complete registration; start now, no stacking. → `checkout` object for Razorpay Checkout (`key`, `order_id`, `amount`, `prefill`…). 100 % coupons activate immediately (`status: captured`, `checkout: null`). 10/min. |
 | POST | `/billing/verify` | Checkout handler result `{ razorpay_order_id, razorpay_payment_id, razorpay_signature }` → `captured` / `processing` / `failed`. Activates only if the signature is valid **and** Razorpay reports the payment captured for this order. |
 | GET | `/billing/payments` · `/billing/payments/{id}` | history / poll status |
 | GET | `/billing/subscriptions` | current & past plans |

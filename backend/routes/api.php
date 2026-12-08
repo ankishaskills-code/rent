@@ -1,11 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin;
-use App\Http\Controllers\Api\V1\ContentController;
-use App\Http\Controllers\Api\V1\Engagement\VerificationSubmitController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Billing\BillingController;
 use App\Http\Controllers\Api\V1\Billing\RazorpayWebhookController;
+use App\Http\Controllers\Api\V1\ContentController;
 use App\Http\Controllers\Api\V1\Engagement\BlockController;
 use App\Http\Controllers\Api\V1\Engagement\ContactController;
 use App\Http\Controllers\Api\V1\Engagement\ConversationController;
@@ -16,16 +15,17 @@ use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use App\Http\Controllers\Api\V1\Engagement\FavouriteController;
 use App\Http\Controllers\Api\V1\Engagement\NotificationController;
 use App\Http\Controllers\Api\V1\Engagement\ReportController;
+use App\Http\Controllers\Api\V1\Engagement\VerificationSubmitController;
 use App\Http\Controllers\Api\V1\Engagement\VisitController;
 use App\Http\Controllers\Api\V1\LocalityController;
 use App\Http\Controllers\Api\V1\MetaController;
-use App\Http\Controllers\Api\V1\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Api\V1\Owner\PgRoomController;
+use App\Http\Controllers\Api\V1\Owner\PropertyController as OwnerPropertyController;
 use App\Http\Controllers\Api\V1\Owner\PropertyMediaController;
+use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PropertySearchController;
 use App\Http\Controllers\Api\V1\Roommates\RoommateConnectionController;
 use App\Http\Controllers\Api\V1\Roommates\RoommateProfileController;
-use App\Http\Controllers\Api\V1\PropertySearchController;
-use App\Http\Controllers\Api\V1\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Payment gateway webhooks: no user auth; authenticity is proven by the HMAC signature.
@@ -83,7 +83,9 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::get('recently-viewed', [FavouriteController::class, 'recentlyViewed']);
         Route::post('properties/{id}/enquiries', [EnquiryController::class, 'store'])->where('id', $pid)->middleware('throttle:engage');
         Route::post('properties/{id}/visits', [VisitController::class, 'store'])->where('id', $pid)->middleware('throttle:engage');
+        Route::get('properties/{id}/contact', [ContactController::class, 'show'])->where('id', $pid);
         Route::post('properties/{id}/contact', [ContactController::class, 'reveal'])->where('id', $pid)->middleware('throttle:engage');
+        Route::get('me/contact-access', [ContactController::class, 'access']);
         Route::get('enquiries', [EnquiryController::class, 'mine']);
         Route::get('visits', [VisitController::class, 'mine']);
         Route::patch('visits/{visit}', [VisitController::class, 'update']);

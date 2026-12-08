@@ -38,6 +38,8 @@ class DataExportController extends Controller
                 ->where('favourites.user_id', $u->id)->get(['properties.public_id', 'properties.title', 'favourites.created_at']),
             'enquiries_sent' => Enquiry::where('tenant_id', $u->id)->with('property:id,title')->get()->map(fn ($e) => ['listing' => $e->property?->title, 'message' => $e->message, 'status' => $e->status, 'at' => $e->created_at]),
             'visit_requests' => VisitRequest::where('tenant_id', $u->id)->with('property:id,title')->get()->map(fn ($v) => ['listing' => $v->property?->title, 'preferred_at' => $v->preferred_at, 'status' => $v->status]),
+            'contact_unlocks' => DB::table('contact_unlocks')->join('properties', 'properties.id', '=', 'contact_unlocks.property_id')
+                ->where('contact_unlocks.user_id', $u->id)->get(['properties.title', 'contact_unlocks.source', 'contact_unlocks.created_at']),
             'messages_sent' => Message::where('sender_id', $u->id)->latest('id')->limit(5000)->get(['conversation_id', 'body', 'created_at']),
             'payments' => Payment::where('user_id', $u->id)->with('invoice:id,payment_id,number')->get(['id', 'status', 'amount_total', 'tax', 'paid_at', 'created_at'])
                 ->map(fn ($p) => $p->only(['status', 'amount_total', 'tax', 'paid_at', 'created_at']) + ['invoice' => $p->invoice?->number]),

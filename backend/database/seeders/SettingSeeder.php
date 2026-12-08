@@ -23,6 +23,7 @@ class SettingSeeder extends Seeder
             ['billing', 'seller_gstin', null, false],
             ['billing', 'seller_legal_name', null, false],
             ['billing', 'seller_address', null, false],
+            ['contacts', 'free_contact_unlocks', 3, true],
             ['app', 'android_min_version', '1.0.0', true],
             ['app', 'android_latest_version', '1.0.0', true],
             ['app', 'maintenance_mode', false, true],

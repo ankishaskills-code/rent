@@ -8,6 +8,7 @@ use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
+use App\Support\ContactMasker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -57,8 +58,10 @@ class MessagingService
         });
 
         if ($notify) {
+            // Push/in-app previews follow the same rule as the chat: hidden contact details until unlocked.
+            $preview = app(ContactAccess::class)->conversationOpen($conv) ? $body : ContactMasker::mask($body);
             User::whereIn('id', $otherIds)->get()->each->notify(new ActivityNotification(
-                'new_message', 'New message from '.$sender->displayName(), mb_strimwidth($body, 0, 120, '…'),
+                'new_message', 'New message from '.$sender->displayName(), mb_strimwidth($preview, 0, 120, '…'),
                 ['conversation_id' => $conv->id],
             ));
         }

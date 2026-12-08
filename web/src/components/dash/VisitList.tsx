@@ -5,7 +5,7 @@ import { RescheduleButton } from "./RescheduleButton";
 import { EmptyState, StatusBadge } from "./Shell";
 
 export type VisitRow = { id: number; status: string; preferred_at: string; confirmed_at: string | null; note: string | null;
-  with: { display_name: string; role: string }; property: { id: string; title: string; url_path: string }; address: string | null };
+  with: { display_name: string; role: string }; property: { id: string; title: string; url_path: string }; address: string | null; address_locked?: boolean };
 
 export function VisitList({ rows, as }: { rows: VisitRow[]; as: "tenant" | "owner" }) {
   if (!rows.length) return <EmptyState icon="calendar" title="No visits yet" text={as === "tenant" ? "Request a visit from any listing page." : "Visit requests from tenants will appear here."} />;
@@ -24,6 +24,7 @@ export function VisitList({ rows, as }: { rows: VisitRow[]; as: "tenant" | "owne
             <Link href={v.property.url_path} className="mt-1 block font-medium hover:text-brand-700">{v.property.title}</Link>
             {v.note && <p className="text-sm text-ink-500">Note: {v.note}</p>}
             {v.address && <p className="mt-2 rounded-lg bg-brand-50 p-2 text-sm"><strong>Address:</strong> {v.address}</p>}
+            {v.address_locked && <p className="mt-2 rounded-lg bg-accent-500/10 p-2 text-sm">The owner confirmed. <Link href={v.property.url_path} className="font-semibold text-brand-700 hover:underline">Unlock the owner contact</Link> to see the exact address.</p>}
             {open && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {as === "owner" && v.status === "requested" && <Action path={`visits/${v.id}`} method="PATCH" body={{ status: "confirmed" }} label="Confirm" className="btn-primary px-3 py-1.5 text-xs" />}

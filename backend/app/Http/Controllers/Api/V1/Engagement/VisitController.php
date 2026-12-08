@@ -8,7 +8,9 @@ use App\Models\Property;
 use App\Models\User;
 use App\Models\VisitRequest;
 use App\Notifications\ActivityNotification;
+use App\Services\Engagement\ContactAccess;
 use App\Services\Engagement\PropertyStats;
+use App\Support\ContactMasker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -120,17 +122,22 @@ class VisitController extends Controller
     private function present(VisitRequest $v, User $viewer): array
     {
         $isOwner = $viewer->id === $v->owner_id;
+        $access = app(ContactAccess::class);
+        $open = $access->pairOpen($v->tenant_id, $v->property_id);
+        $confirmed = in_array($v->status, ['confirmed', 'rescheduled'], true);
 
         return [
             'id' => $v->id,
             'status' => $v->status,
             'preferred_at' => $v->preferred_at,
             'confirmed_at' => $v->confirmed_at,
-            'note' => $v->note,
+            'note' => $v->note === null || $open || ! $isOwner ? $v->note : ContactMasker::mask($v->note),
+            'contact_unlocked' => $open,
             'with' => ['display_name' => ($isOwner ? $v->tenant : $v->owner)?->displayName(), 'role' => $isOwner ? 'tenant' : 'owner'],
             'property' => ['id' => $v->property->public_id, 'title' => $v->property->title, 'url_path' => $v->property->publicPath()],
-            // The exact address is shared only once the owner confirms the visit.
-            'address' => in_array($v->status, ['confirmed', 'rescheduled'], true) ? $v->property->address : null,
+            // The exact address is shared once the owner confirms the visit AND the tenant has unlocked the listing.
+            'address' => $confirmed && ($open || $isOwner) ? $v->property->address : null,
+            'address_locked' => $confirmed && ! $open && ! $isOwner,
             'created_at' => $v->created_at,
         ];
     }

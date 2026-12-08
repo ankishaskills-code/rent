@@ -9,8 +9,10 @@ use App\Models\Property;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
 use App\Services\Audit\AuditLogger;
+use App\Services\Engagement\ContactAccess;
 use App\Services\Engagement\MessagingService;
 use App\Services\Engagement\PropertyStats;
+use App\Support\ContactMasker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,7 @@ class EnquiryController extends Controller
 {
     public const DAILY_LIMIT = 15;
 
-    public function __construct(private MessagingService $messaging) {}
+    public function __construct(private MessagingService $messaging, private ContactAccess $access) {}
 
     /** POST /properties/{id}/enquiries — opens a private chat with the owner. */
     public function store(Request $request, string $id): JsonResponse
@@ -57,7 +59,8 @@ class EnquiryController extends Controller
         });
 
         $property->owner->notify(new ActivityNotification('new_enquiry', 'New enquiry on '.$property->title,
-            $user->displayName().': '.mb_strimwidth($data['message'], 0, 100, '…'),
+            $user->displayName().': '.mb_strimwidth($this->access->pairOpen($user->id, $property->id)
+                ? $data['message'] : ContactMasker::mask($data['message']), 0, 100, '…'),
             ['enquiry_id' => $enquiry->id, 'property_id' => $property->public_id]));
 
         return response()->json(['data' => $this->present($enquiry->load(['conversation', 'property.thumbnail', 'property.city', 'owner']), $user), 'created' => true], 201);
@@ -107,13 +110,17 @@ class EnquiryController extends Controller
     {
         $isOwner = $viewer->id === $e->owner_id;
         $other = $isOwner ? $e->tenant : $e->owner;
+        // Contact details are exchanged only after the tenant unlocks the listing.
+        $open = $this->access->pairOpen($e->tenant_id, $e->property_id);
 
         return [
             'id' => $e->id,
             'status' => $e->status,
-            'message' => $e->message,
+            'message' => $open || ! $isOwner ? $e->message : ContactMasker::mask($e->message),
             'conversation_id' => $e->conversation?->id,
-            'with' => ['display_name' => $other?->displayName(), 'role' => $isOwner ? 'tenant' : 'owner'],
+            'contact_unlocked' => $open,
+            'with' => ['display_name' => $other?->displayName(), 'role' => $isOwner ? 'tenant' : 'owner',
+                'phone' => $isOwner && $open && $other ? '+'.$other->phone : null],
             'property' => $e->property ? [
                 'id' => $e->property->public_id, 'title' => $e->property->title,
                 'url_path' => $e->property->publicPath(), 'thumbnail' => $e->property->thumbnail?->urls()['thumb'] ?? null,
