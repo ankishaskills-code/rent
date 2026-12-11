@@ -6,6 +6,7 @@ import { getMessages } from "@/lib/i18n";
 import type { Paginated, PropertyCard as Card } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { PropertyCard } from "@/components/PropertyCard";
+import { HeroArt } from "@/components/HeroArt";
 import { SearchBox } from "@/components/SearchBox";
 
 export const revalidate = 60;
@@ -18,33 +19,86 @@ export default async function HomePage() {
   const settle = async <T,>(p: Promise<T>, fallback: T): Promise<[T, boolean]> => { try { return [await p, true]; } catch { return [fallback, false]; } };
   const empty = { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 0 } } as Paginated<Card>;
   const { t, locale } = await getMessages();
-  const [[cats], [localities], [featured, ok1], [latest, ok2], [pgs], [banners]] = await Promise.all([
+  const [[cats], [localities], [featured, ok1], [latest, ok2], [pgs], [banners], [config]] = await Promise.all([
     settle(getCategories(), []),
     settle(getLocalities(city), []),
     settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "featured", per_page: "8" } }), empty),
     settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "latest", per_page: "8" } }), empty),
     settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, category: "pg", beds_available: "1", per_page: "4" } }), empty),
     settle(apiGet<{ data: { id: number; title: string; image_url: string; link_url: string | null }[] }>("banners", { searchParams: { placement: "home" } }), { data: [] }),
+    settle(apiGet<{ data: { settings: Record<string, unknown> } }>("config", { revalidate: 600 }), { data: { settings: {} } }),
   ]);
+  const freeUnlocks = Number(config.data.settings.free_contact_unlocks ?? 3);
+  const cityName = locale === "hi" ? "लखीमपुर खीरी" : "Lakhimpur Kheri";
+  // Only real numbers: shown when there is something to count.
+  const stats = [
+    latest.meta.total > 0 ? [latest.meta.total.toLocaleString("en-IN"), t.home.statListings] : null,
+    localities.length > 0 ? [String(localities.length), t.home.statLocalities] : null,
+    ["₹0", t.home.statBrokerage],
+  ].filter(Boolean) as [string, string][];
   const apiDown = !ok1 && !ok2;
   const featuredOnly = featured.data.filter((p) => p.badges.featured);
   const popular = localities.filter((l) => l.is_popular);
 
   return (
     <>
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 to-canvas">
-        <div className="container-page py-12 sm:py-16">
-          <h1 className="max-w-3xl text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            {t.home.heroTitle} <span className="text-brand-600">{locale === "hi" ? "लखीमपुर खीरी" : "Lakhimpur Kheri"}</span>
-          </h1>
-          <p className="mt-3 max-w-2xl text-ink-700 sm:text-lg">{t.home.heroSub}</p>
-          <div className="mt-6 max-w-4xl"><SearchBox city={city} /></div>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-700">
-            {["Zero brokerage", "Phone number stays private", "Owner verification"].map((x) => (
-              <li key={x} className="flex items-center gap-1.5"><Icon name="check" className="h-4 w-4 text-brand-600" />{x}</li>
-            ))}
-          </ul>
+      <section className="relative overflow-hidden bg-brand-900 text-white">
+        {/* soft glows and a faint dot grid for depth */}
+        <div aria-hidden="true" className="pointer-events-none absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-500/40 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-0 h-[30rem] w-[30rem] rounded-full bg-accent-500/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]" />
+
+        <div className="container-page relative grid items-center gap-10 pb-20 pt-10 sm:pt-14 lg:grid-cols-[1.3fr_1fr] lg:pb-24 lg:pt-16">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-brand-100 ring-1 ring-white/15">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-500 opacity-75 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-accent-500" /></span>
+              {t.home.heroEyebrow} {cityName}
+            </p>
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+              {t.home.heroTitle}{" "}
+              <span className="relative whitespace-nowrap text-accent-500">
+                {cityName}
+                <svg aria-hidden="true" viewBox="0 0 300 14" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full text-accent-500/60"><path d="M2 10 C 80 2, 220 2, 298 9" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
+              </span>
+            </h1>
+            <p className="mt-5 max-w-xl text-base text-brand-100 sm:text-lg">{t.home.heroSub}</p>
+
+            <div className="mt-7">
+              <SearchBox city={city} tabs={{ rent: t.home.tabRent, pg: t.home.tabPg, roommate: t.home.tabRoommate, roommateText: t.home.roommateTabText, roommateCta: t.home.roommateCta }} />
+            </div>
+
+            {popular.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-brand-200">{t.home.popular}</span>
+                {popular.slice(0, 4).map((l) => (
+                  <Link key={l.slug} href={`/${city}/${l.slug}`} className="rounded-full bg-white/10 px-3 py-1 text-white ring-1 ring-white/15 transition hover:bg-white/20">
+                    {locale === "hi" && l.name_hi ? l.name_hi : l.name}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-8 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-6">
+              <dl className="flex flex-wrap gap-x-8 gap-y-4">
+                {stats.map(([n, label]) => (
+                  <div key={label} className="flex flex-col-reverse"><dt className="text-sm text-brand-200">{label}</dt><dd className="text-2xl font-extrabold">{n}</dd></div>
+                ))}
+              </dl>
+              <ul className="flex flex-col justify-center gap-1.5 text-sm text-brand-100">
+                {[t.home.trustPrivate, t.home.trustVerified].map((x) => (
+                  <li key={x} className="flex items-center gap-1.5"><Icon name="check" className="h-4 w-4 text-accent-500" />{x}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="hidden lg:block">
+            <HeroArt freeUnlocks={freeUnlocks} labels={{ verified: t.home.artVerified, verifiedSub: t.home.artVerifiedSub, unlock: t.home.artUnlock, unlockSub: t.home.artUnlockSub, chat: t.home.artChat, chatSub: t.home.artChatSub }} />
+          </div>
         </div>
+
+        {/* curved edge into the page */}
+        <svg aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 block h-10 w-full text-canvas sm:h-14"><path d="M0 60 L0 30 C 360 70, 1080 -10, 1440 30 L1440 60 Z" fill="currentColor" /></svg>
       </section>
 
       {banners.data.length > 0 && (

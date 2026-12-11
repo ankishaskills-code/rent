@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
@@ -14,8 +15,11 @@ const BUDGETS = [
   { value: "8000", label: "Up to ₹8,000" }, { value: "12000", label: "Up to ₹12,000" }, { value: "20000", label: "Up to ₹20,000" },
 ];
 
-export function SearchBox({ city, compact = false }: { city: string; compact?: boolean }) {
+export type SearchTabs = { rent: string; pg: string; roommate: string; roommateText: string; roommateCta: string };
+
+export function SearchBox({ city, compact = false, tabs }: { city: string; compact?: boolean; tabs?: SearchTabs }) {
   const router = useRouter();
+  const [tab, setTab] = useState<"rent" | "pg" | "roommate">("rent");
   const [q, setQ] = useState("");
   const [type, setType] = useState("");
   const [budget, setBudget] = useState("");
@@ -44,12 +48,12 @@ export function SearchBox({ city, compact = false }: { city: string; compact?: b
     router.push(`/search?${sp.toString()}`);
   }
 
-  return (
-    <form onSubmit={submit} role="search" className={`card relative grid gap-2 p-2 ${compact ? "sm:grid-cols-[1fr_auto]" : "sm:grid-cols-[1.6fr_1fr_1fr_auto]"}`}>
-      <div className="relative">
+  const form = (
+    <form onSubmit={submit} role="search" className={`card relative grid gap-2 p-2 ${compact ? "sm:grid-cols-[1fr_auto]" : tabs ? "shadow-xl shadow-black/15 sm:grid-cols-[1fr_1fr_auto] xl:grid-cols-[minmax(0,1.8fr)_1fr_1fr_auto]" : "sm:grid-cols-[1.6fr_1fr_1fr_auto]"}`}>
+      <div className={`relative ${tabs ? "sm:col-span-3 sm:border-b sm:border-ink-100 xl:col-span-1 xl:border-0" : ""}`}>
         <label htmlFor="q" className="sr-only">Locality or keyword</label>
         <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
-        <input id="q" className="input border-0 pl-9 focus:ring-0" placeholder="Locality, e.g. Kashi Nagar" value={q} autoComplete="off"
+        <input id="q" className="input border-0 pl-9 focus:ring-0" placeholder="Area, e.g. Kashi Nagar" value={q} autoComplete="off"
           onChange={(e) => { setQ(e.target.value); setPicked(null); }} onFocus={() => sugs.length && setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} />
         {open && sugs.length > 0 && (
           <ul className="card absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-auto p-1 text-sm" role="listbox">
@@ -67,7 +71,7 @@ export function SearchBox({ city, compact = false }: { city: string; compact?: b
       </div>
       {!compact && (
         <>
-          <select aria-label="Property type" className="input border-0 focus:ring-0 sm:border-l sm:border-ink-100" value={type} onChange={(e) => setType(e.target.value)}>
+          <select aria-label="Property type" className={`input border-0 focus:ring-0 sm:border-l sm:border-ink-100 ${tabs ? "sm:border-l-0 xl:border-l" : ""}`} value={type} onChange={(e) => setType(e.target.value)}>
             {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
           <select aria-label="Budget" className="input border-0 focus:ring-0 sm:border-l sm:border-ink-100" value={budget} onChange={(e) => setBudget(e.target.value)}>
@@ -77,5 +81,26 @@ export function SearchBox({ city, compact = false }: { city: string; compact?: b
       )}
       <button className="btn-primary px-6" type="submit"><Icon name="search" className="h-4 w-4" />Search</button>
     </form>
+  );
+  if (!tabs) return form;
+
+  const pick = (t: typeof tab) => { setTab(t); if (t !== "roommate") setType(t === "pg" ? "pg" : ""); };
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="What are you looking for?">
+        {([["rent", tabs.rent, "home"], ["pg", tabs.pg, "bed"], ["roommate", tabs.roommate, "users"]] as const).map(([v, label, icon]) => (
+          <button key={v} type="button" aria-pressed={tab === v} onClick={() => pick(v)}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition sm:px-4 sm:text-sm ${tab === v ? "bg-white text-brand-700 shadow" : "bg-white/10 text-white hover:bg-white/20"}`}>
+            <Icon name={icon} className="hidden h-4 w-4 sm:block" />{label}
+          </button>
+        ))}
+      </div>
+      {tab === "roommate" ? (
+        <div className="card flex flex-col gap-3 p-4 shadow-xl shadow-black/15 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-ink-700">{tabs.roommateText}</p>
+          <Link href="/roommates" className="btn-primary shrink-0 px-6"><Icon name="user-plus" className="h-4 w-4" />{tabs.roommateCta}</Link>
+        </div>
+      ) : form}
+    </div>
   );
 }
