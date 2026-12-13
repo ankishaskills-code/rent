@@ -1,1 +1,5 @@
-{"version": "1.0.5", "sha256": "7dae91eecb87ad8731d03090d0793217b9fe9345ee00faebdf4a0351f164364f", "min_android": "7.0"}
+{
+  "version": "1.0.6",
+  "sha256": "7d110816eced59d6f3850716b0c9de99ef8ba3660df9a80bf76076764d4c2514",
+  "min_android": "7.0"
+}
