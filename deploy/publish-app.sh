@@ -43,9 +43,11 @@ if [ $# -ge 1 ]; then
   WANT_SHA=""
 else
   say "Checking the latest app in the repository"
-  URL="$(git -C "$APP" remote get-url origin 2>/dev/null || true)"
-  REPO="$(printf '%s' "$URL" | sed -nE 's#^(https://|git@)github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\2#p')"
-  [ -n "$REPO" ] || die "can't read the GitHub repository from $APP"
+  # The code folder belongs to the app user; tell git that root may read it (git's "dubious ownership" check).
+  URL="$(git -c safe.directory="$APP" -C "$APP" remote get-url origin 2>/dev/null || true)"
+  # Accepts https://github.com/owner/repo(.git)(/), with or without a login in the URL, and git@github.com:owner/repo.git
+  REPO="${APP_REPO:-$(printf '%s' "$URL" | sed -nE 's#/$##; s#\.git$##; s#^(https://([^@/]+@)?|git@)github\.com[:/]([^/]+/[^/]+)$#\3#p')}"
+  [[ "$REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || die "can't read the GitHub repository from $APP (remote: ${URL:-none}). Run again with: sudo APP_REPO=owner/repo bash publish-app.sh"
   RAW="https://raw.githubusercontent.com/$REPO/$BRANCH"
   curl -fsSL --retry 3 "$RAW/app.json" -o "$TMP/app.json" || die "no app published in the repository yet"
   VER="$(json "$TMP/app.json" version)"
