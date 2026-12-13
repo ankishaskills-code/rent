@@ -70,6 +70,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _startCooldown(60);
     } on PhoneAuthError catch (e) {
       if (mounted) setState(() => error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => error = 'Something went wrong. Please try again. (${e.runtimeType})');
     } finally {
       if (mounted) setState(() => busy = false);
     }

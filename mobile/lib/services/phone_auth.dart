@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 /// Proves the user owns a phone number and returns a Firebase ID token for our server to verify.
 /// An interface so screens can be tested without Firebase.
@@ -22,6 +23,12 @@ class FirebasePhoneVerifier implements PhoneVerifier {
   @override
   Future<void> sendCode(String phone10, {required void Function(String idToken) onAutoVerified}) {
     final sent = Completer<void>();
+    void fail(Object e) {
+      if (sent.isCompleted) return;
+      final code = e is FirebaseAuthException ? e.code : e.runtimeType.toString();
+      debugPrint('Firebase verifyPhoneNumber failed: $e');
+      sent.completeError(PhoneAuthError(message(code)));
+    }
     _auth.verifyPhoneNumber(
       phoneNumber: '+91$phone10',
       forceResendingToken: _resendToken,
@@ -32,17 +39,20 @@ class FirebasePhoneVerifier implements PhoneVerifier {
         } catch (_) {/* the user can still type the code */}
         if (!sent.isCompleted) sent.complete();
       },
-      verificationFailed: (e) {
-        if (!sent.isCompleted) sent.completeError(PhoneAuthError(message(e.code)));
-      },
+      verificationFailed: fail,
       codeSent: (id, resendToken) {
         _verificationId = id;
         _resendToken = resendToken;
         if (!sent.isCompleted) sent.complete();
       },
       codeAutoRetrievalTimeout: (id) => _verificationId = id,
-    );
-    return sent.future;
+    ).catchError(fail);
+    // Firebase sometimes never answers (for example when its security check can't finish).
+    // Stop waiting so the screen never sits on "Sending…" forever.
+    return sent.future.timeout(const Duration(seconds: 75), onTimeout: () {
+      throw PhoneAuthError('The code could not be sent (no answer from the security check). '
+          'Please check your internet and try again. (timeout)');
+    });
   }
 
   @override
@@ -70,7 +80,13 @@ class FirebasePhoneVerifier implements PhoneVerifier {
         'too-many-requests' => 'Too many tries from this phone. Please try again later.',
         'quota-exceeded' => 'We can\'t send SMS right now. Please try again in a while.',
         'network-request-failed' => 'No internet connection. Please try again.',
-        _ => 'Something went wrong. Please try again.',
+        'app-not-authorized' || 'missing-client-identifier' || 'invalid-app-credential' || 'missing-app-credential' =>
+          'This app copy could not be verified by Google. Please download the app again from rentmyghar.com/app. ($code)',
+        'captcha-check-failed' || 'web-context-cancelled' || 'web-context-already-presented' || 'web-network-request-failed' =>
+          'The security check was not finished. Please tap Send code again. ($code)',
+        'billing-not-enabled' || 'operation-not-allowed' => 'SMS login is not active yet. Please try again later. ($code)',
+        'user-disabled' => 'This number has been blocked. Contact support.',
+        _ => 'Something went wrong. Please try again. ($code)',
       };
 }
 
