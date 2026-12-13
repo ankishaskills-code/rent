@@ -23,6 +23,10 @@ return [
     //   firebase — Firebase Authentication sends the SMS; we verify the Firebase ID token it returns.
     'auth' => [
         'phone_provider' => env('AUTH_PHONE_PROVIDER', 'server'),
+        // How the Android app checks "not a robot" with Firebase. 'web': our tick-box page inside the app
+        // (works for apps installed from the website and on any Wi-Fi). 'native': Google's invisible check,
+        // which only works well for apps installed from the Play Store.
+        'app_phone_check' => env('APP_PHONE_CHECK', 'web') === 'native' ? 'native' : 'web',
         'firebase' => [
             'project_id' => env('FIREBASE_PROJECT_ID', env('FCM_PROJECT_ID')),
             // Public web-app config from the Firebase console (safe to send to browsers).

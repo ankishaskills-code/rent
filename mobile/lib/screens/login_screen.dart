@@ -102,6 +102,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final verifier = AppScope.read(context).phoneVerifier;
     try {
       if (verifier == null) throw PhoneAuthError('Login is not set up in this version of the app. Please update the app.');
+      // Google's invisible check fails for apps installed from the website and opens a plain browser page,
+      // so by default the app goes straight to our own tick-box page.
+      if (AppScope.read(context).webPhoneCheck) return await _webCheck(id);
       await verifier.sendCode(_phone.text, onAutoVerified: (t) { if (mounted && id == _sendId && idToken == null) _finishFirebase(t); });
       if (!mounted || id != _sendId) return; // cancelled while waiting
       setState(() { otpSent = true; isNew = false; });
@@ -121,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// The native check got no answer (some Wi-Fi networks): verify the number on our in-app web page instead.
   Future<void> _webCheck(int id) async {
     _waitTimer?.cancel();
-    final token = await WebLoginScreen.open(context, _phone.text);
+    final token = await (AppScope.read(context).openWebCheck ?? WebLoginScreen.open)(context, _phone.text);
     if (!mounted || id != _sendId) return;
     if (token == null) {
       setState(() { busy = false; error = 'Login was not finished. Tap Send code to try again.'; });

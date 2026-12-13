@@ -66,14 +66,14 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
     <Card>
       {step === "phone" && (
         <form onSubmit={send} className="space-y-4">
-          <p className="text-sm text-ink-700">Your connection to the normal check is slow, so we&apos;re using this quick check instead.</p>
           <div>
             <label className="label" htmlFor="phone">Mobile number</label>
             <div className="flex">
               <span className="inline-flex items-center rounded-l-lg border border-r-0 border-ink-300 bg-ink-100 px-3 text-sm text-ink-700">+91</span>
-              <input id="phone" className="input rounded-l-none" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[6-9][0-9]{9}" required
+              <input id="phone" className="input rounded-l-none text-base" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[6-9][0-9]{9}" required
                 value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
             </div>
+            <p className="mt-1 text-xs text-ink-500">We&apos;ll send a 6-digit code by SMS. Your number is never shown publicly.</p>
           </div>
           <div>
             <div ref={box} className="min-h-[78px] origin-left max-[350px]:scale-90" />
@@ -107,8 +107,8 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="card mx-auto w-full max-w-md p-6">
-      <h1 className="mb-4 text-xl font-bold">Log in or sign up</h1>
+    <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
+      <h1 className="mb-5 text-2xl font-bold">Log in or sign up</h1>
       {children}
     </div>
   );

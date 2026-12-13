@@ -20,6 +20,10 @@ class AppState extends ChangeNotifier {
 
   /// 'server' (our OTP by SMS) or 'firebase' (Firebase sends the SMS). Comes from GET /config.
   String phoneProvider = 'server';
+  /// Firebase login in the app uses our "I'm not a robot" page (server setting APP_PHONE_CHECK).
+  bool webPhoneCheck = true;
+  /// Tests replace the in-app web page (a WebView can't run in widget tests).
+  Future<String?> Function(BuildContext context, String phone10)? openWebCheck;
   /// Set when Firebase is configured in this build (google-services.json present).
   PhoneVerifier? phoneVerifier;
 
@@ -57,6 +61,7 @@ class AppState extends ChangeNotifier {
     try {
       final d = (await api.get('config'))['data'];
       phoneProvider = (d['auth']?['phone_provider'] as String?) ?? 'server';
+      webPhoneCheck = d['auth']?['app_phone_check'] != 'native';
     } catch (_) {/* offline: keep the default; login will report the error */}
   }
 

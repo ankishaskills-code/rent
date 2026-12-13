@@ -48,7 +48,7 @@ Future<AppState> pump(WidgetTester t, FakeBackend be, PhoneVerifier v) async {
   t.view.physicalSize = const Size(1080, 2400);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
-  final state = AppState(Api(client: be.client))..phoneProvider = 'firebase'..phoneVerifier = v;
+  final state = AppState(Api(client: be.client))..phoneProvider = 'firebase'..webPhoneCheck = false..phoneVerifier = v;
   await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
   await t.enterText(find.byType(TextField), '9839077777');
   await t.pump();
@@ -111,7 +111,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     final v = HangingVerifier();
-    final state = AppState(Api(client: FakeBackend().client))..phoneProvider = 'firebase'..phoneVerifier = v;
+    final state = AppState(Api(client: FakeBackend().client))..phoneProvider = 'firebase'..webPhoneCheck = false..phoneVerifier = v;
     await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
     await t.enterText(find.byType(TextField), '9839077777');
     await t.pump();
@@ -154,7 +154,7 @@ void main() {
 
   testWidgets('Firebase required but not set up in this build shows a clear message', (t) async {
     final be = FakeBackend();
-    final state = AppState(Api(client: be.client))..phoneProvider = 'firebase';
+    final state = AppState(Api(client: be.client))..phoneProvider = 'firebase'..webPhoneCheck = false;
     t.view.physicalSize = const Size(1080, 2400);
     addTearDown(t.view.reset);
     await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
@@ -164,5 +164,28 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('Login is not set up in this version of the app'), findsOneWidget);
     expect(be.requests, isEmpty);
+  });
+
+  testWidgets('By default the app uses the tick-box page, not Google\'s native check', (t) async {
+    final be = FakeBackend()
+      ..on('POST auth/firebase', (_) => (200, {'token': '7|tok', 'is_new_user': false, 'user': user}))
+      ..on('GET dashboard', (_) => (200, {'data': {'unread_messages': 0, 'unread_notifications': 0}}));
+    final v = FakeVerifier();
+    String? pageFor;
+    final state = AppState(Api(client: be.client))
+      ..phoneProvider = 'firebase'
+      ..phoneVerifier = v
+      ..openWebCheck = (_, phone) async { pageFor = phone; return 'web-token'; };
+    t.view.physicalSize = const Size(1080, 2400);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
+    await t.enterText(find.byType(TextField), '9839077777');
+    await t.pump();
+    await t.tap(find.text('Send code'));
+    await t.pumpAndSettle();
+    expect(pageFor, '9839077777');
+    expect(v.sentTo, isNull, reason: 'native check not used');
+    expect(be.requests.singleWhere((r) => r.url.path.endsWith('auth/firebase')).body, contains('web-token'));
+    expect(state.me?.name, 'Neha Singh');
   });
 }

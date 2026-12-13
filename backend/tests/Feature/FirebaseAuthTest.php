@@ -46,7 +46,7 @@ class FirebaseAuthTest extends TestCase
     {
         config(['rentmatch.auth.firebase.api_key' => 'AIza-public', 'rentmatch.auth.firebase.app_id' => '1:2:web:3']);
         $this->getJson('/api/v1/config')->assertOk()
-            ->assertJsonPath('data.auth.phone_provider', 'firebase')
+            ->assertJsonPath('data.auth.phone_provider', 'firebase')->assertJsonPath('data.auth.app_phone_check', 'web')
             ->assertJsonPath('data.auth.firebase.projectId', self::PROJECT)
             ->assertJsonPath('data.auth.firebase.apiKey', 'AIza-public')
             ->assertJsonMissingPath('data.auth.firebase.credentials');

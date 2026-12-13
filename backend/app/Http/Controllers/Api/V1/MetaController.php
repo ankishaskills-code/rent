@@ -41,6 +41,7 @@ class MetaController extends Controller
 
         return [
             'phone_provider' => $firebase ? 'firebase' : 'server',
+            'app_phone_check' => config('rentmatch.auth.app_phone_check'),
             'firebase' => $firebase ? [
                 'apiKey' => $fb['api_key'], 'authDomain' => $fb['auth_domain'], 'projectId' => $fb['project_id'], 'appId' => $fb['app_id'],
                 'emulator' => app()->isProduction() ? null : ($fb['emulator_host'] ?: null),
