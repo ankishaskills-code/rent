@@ -14,7 +14,8 @@ export function AppBanner({ labels }: { labels: { title: string; sub: string; ct
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if (!/Android/i.test(navigator.userAgent)) return;
+    const m = navigator.userAgent.match(/Android (\d+)/i);
+    if (!m || Number(m[1]) < 7) return; // only phones that can install the app (Android 7+)
     let closedAt = 0;
     try { closedAt = Number(localStorage.getItem(KEY) ?? 0); } catch { /* storage blocked */ }
     if (Date.now() - closedAt > HIDE_FOR_MS) setShow(true);

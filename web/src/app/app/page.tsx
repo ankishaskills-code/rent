@@ -5,6 +5,7 @@ import { getMessages } from "@/lib/i18n";
 import { getAppInfo, sizeLabel } from "@/lib/app-download";
 import { Icon } from "@/components/Icon";
 import { LogoMark } from "@/components/Logo";
+import { OldAndroidNote } from "@/components/OldAndroidNote";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function AppPage() {
                 <p className="mt-3 text-sm text-brand-100">
                   {a.version} {info.version} · {sizeLabel(info.size)} · {a.needs} {info.minAndroid} {a.orNewer} · {a.free}
                 </p>
+                <OldAndroidNote text={a.oldAndroid} cta={a.useSite} />
               </>
             ) : (
               <p role="status" className="mt-6 max-w-xl rounded-lg bg-white/10 p-4 text-sm">{a.unavailable}</p>

@@ -65,6 +65,8 @@ const en = {
     safe: "Download the app only from rentmyghar.com. It is the official RentMyGhar app, signed by us. Never install a RentMyGhar app sent by someone on WhatsApp.",
     checksum: "SHA-256 of the file",
     iphone: "Using an iPhone? The website works fully in Safari. An iPhone app is not available yet.",
+    oldAndroid: "Your phone has Android {v}. The app needs Android 7.0 or newer, but you can use everything on this website: search, chat, login and listing your property.",
+    useSite: "Continue on the website",
     unavailable: "The app is not available for download right now. Please use the website, or check back soon.",
   },
 };
