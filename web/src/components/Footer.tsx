@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BRAND, DEFAULT_CITY } from "@/lib/config";
+import { Logo } from "./Logo";
 import { getMessages } from "@/lib/i18n";
 
 export async function Footer() {
@@ -9,7 +10,7 @@ export async function Footer() {
     <footer className="mt-16 border-t border-ink-100 bg-white">
       <div className="container-page grid gap-8 py-10 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <p className="text-lg font-extrabold text-brand-700">{BRAND}</p>
+          <Logo />
           <p className="mt-2 text-ink-500">{t.footer.tagline}</p>
         </div>
         <div>

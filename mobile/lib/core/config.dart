@@ -3,7 +3,7 @@
 class AppConfig {
   /// Default targets the Android emulator's alias for the host machine.
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:8000');
-  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://rentmatch.example');
+  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://rentmyghar.com');
   static const defaultCity = String.fromEnvironment('DEFAULT_CITY', defaultValue: 'lakhimpur-kheri');
-  static const brand = 'RentMatch';
+  static const brand = 'RentMyGhar';
 }

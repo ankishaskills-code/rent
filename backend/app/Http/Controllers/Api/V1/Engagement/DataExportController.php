@@ -47,6 +47,6 @@ class DataExportController extends Controller
             'devices' => DB::table('device_tokens')->where('user_id', $u->id)->get(['platform', 'last_used_at']),
         ];
 
-        return response()->json(['data' => $data], 200, ['Content-Disposition' => 'attachment; filename="my-rentmatch-data.json"']);
+        return response()->json(['data' => $data], 200, ['Content-Disposition' => 'attachment; filename="my-rentmyghar-data.json"']);
     }
 }

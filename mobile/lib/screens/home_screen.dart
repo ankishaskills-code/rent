@@ -4,6 +4,7 @@ import '../core/config.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
 import 'listing_screen.dart';
 import 'roommate_screen.dart';
@@ -86,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
             color: Brand.tealLight,
             padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 16, 16, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [Icon(Icons.home_rounded, color: Brand.teal), SizedBox(width: 6), Text('RentMatch', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Brand.tealDark))]),
+              const BrandLogo(),
               const SizedBox(height: 14),
               const Text('Find a home, PG or roommate in Lakhimpur Kheri', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
               const SizedBox(height: 6),

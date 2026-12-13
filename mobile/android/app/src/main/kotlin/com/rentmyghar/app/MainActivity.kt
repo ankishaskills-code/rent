@@ -1,4 +1,4 @@
-package com.rentmatch.app
+package com.rentmyghar.app
 
 import io.flutter.embedding.android.FlutterActivity
 

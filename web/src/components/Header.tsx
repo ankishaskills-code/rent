@@ -3,6 +3,7 @@ import { getMe } from "@/lib/api";
 import { DEFAULT_CITY, BRAND } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
 import { LanguageToggle } from "./LanguageToggle";
 import { UserMenu } from "./UserMenu";
 
@@ -14,9 +15,8 @@ export async function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-ink-100 bg-white/95 backdrop-blur">
       <div className="container-page flex h-16 items-center gap-3">
-        <Link href="/" className="flex items-center gap-2 font-extrabold tracking-tight text-brand-700" aria-label={`${BRAND} home`}>
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-white"><Icon name="home" className="h-5 w-5" /></span>
-          <span className="text-lg">{BRAND}</span>
+        <Link href="/" className="shrink-0" aria-label={`${BRAND} home`}>
+          <Logo />
         </Link>
         <Link href={`/${DEFAULT_CITY}`} className="chip hidden md:inline-flex" title="City">
           <Icon name="pin" className="h-3.5 w-3.5" /> Lakhimpur Kheri

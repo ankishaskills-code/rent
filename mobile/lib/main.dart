@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/api.dart';
+import 'core/config.dart';
 import 'core/theme.dart';
 import 'screens/shell.dart';
 import 'services/phone_auth.dart';
@@ -13,17 +14,17 @@ Future<void> main() async {
   await state.init();
   await PushService.init(state); // no-op unless Firebase is configured
   if (PushService.enabled) state.phoneVerifier = FirebasePhoneVerifier(); // Firebase is initialised
-  runApp(RentMatchApp(state: state));
+  runApp(RentMyGharApp(state: state));
 }
 
-class RentMatchApp extends StatelessWidget {
-  const RentMatchApp({super.key, required this.state});
+class RentMyGharApp extends StatelessWidget {
+  const RentMyGharApp({super.key, required this.state});
   final AppState state;
   @override
   Widget build(BuildContext context) => AppScope(
         state: state,
         child: MaterialApp(
-          title: 'RentMatch',
+          title: AppConfig.brand,
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: PushService.messengerKey,
           theme: buildTheme(),

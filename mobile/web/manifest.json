@@ -1,6 +1,6 @@
 {
-    "name": "rentmatch",
-    "short_name": "rentmatch",
+    "name": "RentMyGhar",
+    "short_name": "RentMyGhar",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

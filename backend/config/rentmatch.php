@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'brand' => env('APP_NAME', 'RentMatch'),
+    'brand' => env('APP_NAME', 'RentMyGhar'),
     'country' => 'IN',
     'currency' => 'INR',
     'phone_country_code' => '91',

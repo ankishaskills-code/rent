@@ -13,8 +13,8 @@ It takes about 20–30 minutes.
 2. **Sign-in method → Phone → Enable → Save**.
 3. **Settings → SMS region policy → Allow** only **India**. This stops SMS fraud from other countries,
    which would cost you money.
-4. **Settings → Authorized domains** → add your website domain (for example `rentmatch.in`
-   and `www.rentmatch.in`). `localhost` is there by default for testing.
+4. **Settings → Authorized domains** → add your website domain (for example `rentmyghar.com`
+   and `www.rentmyghar.com`). `localhost` is there by default for testing.
 5. Optional while testing: **Sign-in method → Phone → Phone numbers for testing** — add a number
    with a fixed code. Those numbers never get a real SMS and don't count towards your SMS quota.
    **Remove them before launch.**
@@ -25,7 +25,7 @@ the console and add a card. Check Firebase's pricing page for the current per-SM
 Set a **budget alert** in Google Cloud billing so you get an email if costs go up.
 
 ## 4. Website
-1. **Project settings → General → Your apps → Add app → Web (</>)**. Name it `RentMatch web`.
+1. **Project settings → General → Your apps → Add app → Web (</>)**. Name it `RentMyGhar web`.
    Hosting is not needed.
 2. Firebase shows a config. Copy these values into the **backend** `.env` on the server:
    ```
@@ -41,7 +41,7 @@ Set a **budget alert** in Google Cloud billing so you get an email if costs go u
 3. Run `php artisan config:cache`. The login page switches to Firebase within a minute.
 
 ## 5. Android app
-1. **Project settings → Your apps → Add app → Android**. Package name: `com.rentmatch.app`.
+1. **Project settings → Your apps → Add app → Android**. Package name: `com.rentmyghar.app`.
 2. Add the **SHA-1 and SHA-256** fingerprints of the key you sign the app with
    (`keytool -list -v -keystore your-release.jks`). If you publish on Google Play, also add the
    fingerprints from **Play Console → App integrity → App signing**. Without these, phone login fails on phones.

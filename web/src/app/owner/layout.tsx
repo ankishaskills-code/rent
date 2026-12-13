@@ -12,7 +12,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
     return (
       <div className="container-page py-12">
         <div className="card mx-auto max-w-xl p-8 text-center">
-          <h1 className="text-2xl font-bold">List your property on RentMatch</h1>
+          <h1 className="text-2xl font-bold">List your property on RentMyGhar</h1>
           <p className="mt-2 text-ink-700">Add an owner profile to your account. You can still search and chat as a tenant.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Action path="me/roles" body={{ role: "owner" }} label="I own a home / flat / room" className="btn-primary" />

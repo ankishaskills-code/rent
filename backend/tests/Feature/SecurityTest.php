@@ -91,8 +91,8 @@ class SecurityTest extends TestCase
     public function test_cors_only_allows_configured_origins(): void
     {
         $this->withHeaders(['Origin' => 'https://evil.example'])->getJson('/api/v1/cities')->assertHeaderMissing('Access-Control-Allow-Origin');
-        config(['cors.allowed_origins' => ['https://rentmatch.in']]);
-        $this->withHeaders(['Origin' => 'https://rentmatch.in'])->getJson('/api/v1/cities')->assertHeader('Access-Control-Allow-Origin', 'https://rentmatch.in');
+        config(['cors.allowed_origins' => ['https://rentmyghar.com']]);
+        $this->withHeaders(['Origin' => 'https://rentmyghar.com'])->getJson('/api/v1/cities')->assertHeader('Access-Control-Allow-Origin', 'https://rentmyghar.com');
     }
 
     public function test_avatar_is_reencoded_and_exif_location_removed(): void

@@ -1,4 +1,4 @@
-# RentMatch Android app (Flutter)
+# RentMyGhar Android app (Flutter)
 
 Talks to the same Laravel API as the website (`/api/v1`) with a bearer token stored in the Android Keystore (flutter_secure_storage).
 
@@ -31,7 +31,7 @@ keyPassword=…
 Generate the keystore once with `keytool -genkey -v -keystore rentmatch-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias rentmatch` and **back it up** — Play Store updates need the same key. Without `key.properties` the release is signed with debug keys (fine for testing, not for the Play Store).
 
 ## Push notifications (optional)
-1. Firebase console → add an Android app with package `com.rentmatch.app` → download `google-services.json` into `android/app/` (git-ignored).
+1. Firebase console → add an Android app with package `com.rentmyghar.app` → download `google-services.json` into `android/app/` (git-ignored).
 2. Backend `.env`: `FCM_PROJECT_ID` and `FCM_CREDENTIALS_PATH` (service-account JSON stored outside the repo).
 Without these, the app runs normally and notifications stay in-app.
 
