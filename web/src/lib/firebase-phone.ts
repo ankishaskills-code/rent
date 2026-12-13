@@ -19,22 +19,34 @@ function getFirebaseAuth(cfg: FirebaseWebConfig): Promise<Auth> {
   return authPromise;
 }
 
-/** Sends the SMS code through Firebase. An invisible reCAPTCHA protects against bots. */
-export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string, recaptchaElementId: string): Promise<ConfirmationResult> {
+/**
+ * Shows Google's "I'm not a robot" tick box inside [host]. [onChange] says whether it is ticked (it un-ticks
+ * itself when the tick expires after about 2 minutes). Every call replaces the previous box, because a tick
+ * can be used for one SMS only.
+ */
+export async function renderRobotCheck(cfg: FirebaseWebConfig, host: HTMLElement, onChange: (solved: boolean) => void): Promise<void> {
   const auth = await getFirebaseAuth(cfg);
-  const { RecaptchaVerifier, signInWithPhoneNumber } = await import("firebase/auth");
-  // A fresh element for every send / resend: re-using the same element makes reCAPTCHA fail with
-  // "already rendered", which broke "Resend code".
+  const { RecaptchaVerifier } = await import("firebase/auth");
   try { verifier?.clear(); } catch { /* already gone */ }
   verifier = null;
-  const host = document.getElementById(recaptchaElementId);
-  if (!host) throw new Error("Please reload the page and try again.");
   host.replaceChildren();
   const el = document.createElement("div");
   host.appendChild(el);
-  verifier = new RecaptchaVerifier(auth, el, { size: "invisible" });
-  // If Google shows a picture puzzle and it is closed or left unsolved, Firebase waits forever.
-  // Stop after 2 minutes so the page never sits on "Sending…" with no message.
+  verifier = new RecaptchaVerifier(auth, el, {
+    size: "normal",
+    callback: () => onChange(true),
+    "expired-callback": () => onChange(false),
+    "error-callback": () => onChange(false),
+  });
+  await verifier.render();
+}
+
+/** Sends the SMS code through Firebase, using the tick box shown by [renderRobotCheck]. */
+export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string): Promise<ConfirmationResult> {
+  const auth = await getFirebaseAuth(cfg);
+  const { signInWithPhoneNumber } = await import("firebase/auth");
+  if (!verifier) throw new Error("Please tick \"I'm not a robot\" first.");
+  // If Google never answers, stop after 2 minutes so the page never sits on "Sending…" with no message.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const giveUp = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject({ code: "rm/captcha-timeout" }), 120_000);
@@ -42,8 +54,6 @@ export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string, 
   try {
     return await Promise.race([signInWithPhoneNumber(auth, `+91${phone10}`, verifier), giveUp]);
   } catch (e) {
-    try { verifier?.clear(); } catch { /* ignore */ }
-    verifier = null;
     console.error("Firebase phone sign-in failed", e);
     throw new Error(firebaseMessage(e));
   } finally {
@@ -73,9 +83,9 @@ function firebaseMessage(e: unknown): string {
     "auth/invalid-phone-number": "Enter a valid 10-digit mobile number.",
     "auth/too-many-requests": "Too many tries from this device. Please try again later.",
     "auth/quota-exceeded": "We can't send SMS right now. Please try again in a while.",
-    "auth/captcha-check-failed": "Security check failed. Please reload the page and try again.",
+    "auth/captcha-check-failed": "The security check failed. Please tick \"I'm not a robot\" again.",
     "auth/network-request-failed": "No internet connection. Please try again.",
-    "rm/captcha-timeout": "The security check wasn't finished. Tap Send code and solve the picture puzzle if it appears.",
+    "rm/captcha-timeout": "No answer from the security check. Please tick \"I'm not a robot\" again and tap Send code.",
     "auth/missing-verification-code": "Enter the 6-digit code.",
     "auth/invalid-verification-id": "This code request has expired. Tap Resend code.",
     "auth/session-expired": "This code has expired. Please ask for a new one.",

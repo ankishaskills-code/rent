@@ -35,6 +35,21 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState(0);
+  // Firebase: Google's "I'm not a robot" tick box. A tick works for one SMS, so it is drawn again for each send.
+  const robotBox = useRef<HTMLDivElement | null>(null);
+  const [robotOk, setRobotOk] = useState(false);
+  const [robotKey, setRobotKey] = useState(0);
+  const showRobot = !!fb && (step === "phone" || (step === "otp" && cooldown <= 0 && !idToken));
+
+  useEffect(() => {
+    if (!fb || !showRobot || !robotBox.current) return;
+    let alive = true;
+    setRobotOk(false);
+    import("@/lib/firebase-phone")
+      .then(({ renderRobotCheck }) => renderRobotCheck(fb, robotBox.current!, (ok) => { if (alive) setRobotOk(ok); }))
+      .catch((e) => { console.error("reCAPTCHA failed to load", e); if (alive) setError("The security check couldn't load. Please check your internet and reload the page."); });
+    return () => { alive = false; };
+  }, [fb, showRobot, robotKey]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -48,7 +63,12 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
     try {
       if (fb) {
         const { sendFirebaseCode } = await import("@/lib/firebase-phone");
-        confirmation.current = await sendFirebaseCode(fb, phone, "recaptcha-box");
+        try {
+          confirmation.current = await sendFirebaseCode(fb, phone);
+        } finally {
+          setRobotOk(false); // the tick is used up either way
+          setRobotKey((k) => k + 1); // fresh box for a retry or a resend
+        }
         setIsNew(false); // Firebase doesn't say; the server asks for a name after the code if needed
         setStep("otp");
         setCooldown(60);
@@ -100,9 +120,9 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
             </div>
             <p className="mt-1 text-xs text-ink-500">We&apos;ll send a 6-digit code by SMS. Your number is never shown publicly.</p>
           </div>
+          {fb && <RobotBox boxRef={robotBox} ok={robotOk} />}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0}>{busy ? "Sending…" : cooldown > 0 ? `Try again in ${cooldown}s` : "Send code"}</button>
-          {busy && fb && <p className="text-center text-xs text-ink-500" aria-live="polite">Quick security check… If Google shows a picture puzzle, solve it and tap Verify to get your code.</p>}
+          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0 || (!!fb && !robotOk)}>{busy ? "Sending…" : cooldown > 0 ? `Try again in ${cooldown}s` : "Send code"}</button>
         </form>
       ) : (
         <form onSubmit={verify} className="mt-6 space-y-4">
@@ -138,11 +158,21 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           )}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button className="btn-primary w-full" disabled={busy || (step === "otp" && code.length !== 6) || (step === "signup" && name.trim().length < 2)}>{busy ? "Verifying…" : isNew ? "Create account" : "Log in"}</button>
-          {step === "otp" && <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy} onClick={() => send()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>}
+          {step === "otp" && showRobot && <RobotBox boxRef={robotBox} ok={robotOk} />}
+          {step === "otp" && <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy || (!!fb && !robotOk)} onClick={() => send()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>}
           <p className="text-center text-xs text-ink-500">By continuing you agree to our <a href="/info/terms" className="underline">Terms</a> and <a href="/info/privacy" className="underline">Privacy policy</a>.</p>
         </form>
       )}
-      {fb && <div id="recaptcha-box" />}
+    </div>
+  );
+}
+
+/** Holder for Google's tick box (304 px wide; scaled down on very narrow phones). */
+function RobotBox({ boxRef, ok }: { boxRef: React.RefObject<HTMLDivElement | null>; ok: boolean }) {
+  return (
+    <div>
+      <div ref={boxRef} className="min-h-[78px] origin-left max-[350px]:scale-90" />
+      {!ok && <p className="mt-1 text-xs text-ink-500">Tick &quot;I&apos;m not a robot&quot; to get your code.</p>}
     </div>
   );
 }
