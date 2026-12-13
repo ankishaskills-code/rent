@@ -5,6 +5,8 @@ import type { FirebaseWebConfig } from "@/lib/firebase-phone";
 
 type AppBridge = { postMessage: (message: string) => void };
 const bridge = (): AppBridge | undefined => (window as unknown as { RMApp?: AppBridge }).RMApp;
+/** Sends a step to the app's "Copy error details" log (no phone numbers). */
+const log = (msg: string) => { try { bridge()?.postMessage(JSON.stringify({ type: "log", msg })); } catch { /* not in the app */ } };
 
 /** Phone login for the Android app's fallback screen. On success the Firebase ID token goes to the app. */
 export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | null; initialPhone: string }) {
@@ -16,18 +18,41 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
   const [robotOk, setRobotOk] = useState(false);
   const [robotKey, setRobotKey] = useState(0);
   const [inApp, setInApp] = useState(true);
+  const [waited, setWaited] = useState(0);
   const box = useRef<HTMLDivElement | null>(null);
   const confirmation = useRef<ConfirmationResult | null>(null);
 
-  useEffect(() => setInApp(!!bridge()), []);
+  useEffect(() => {
+    setInApp(!!bridge());
+    log("page opened");
+    const onErr = (e: ErrorEvent) => log(`page error: ${e.message}`);
+    const onRej = (e: PromiseRejectionEvent) => log(`page error: ${String((e.reason as { code?: string; message?: string })?.code ?? (e.reason as Error)?.message ?? e.reason)}`);
+    window.addEventListener("error", onErr);
+    window.addEventListener("unhandledrejection", onRej);
+    return () => { window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onRej); };
+  }, []);
+
+  // Seconds counter while sending, so the screen never looks frozen.
+  useEffect(() => {
+    if (!busy) { setWaited(0); return; }
+    const t = setInterval(() => setWaited((w) => w + 1), 1000);
+    return () => clearInterval(t);
+  }, [busy]);
 
   useEffect(() => {
     if (!fb || step !== "phone" || !box.current) return;
     let alive = true;
     setRobotOk(false);
     import("@/lib/firebase-phone")
-      .then(({ renderRobotCheck }) => renderRobotCheck(fb, box.current!, (ok) => { if (alive) setRobotOk(ok); }))
-      .catch(() => { if (alive) setError("The security check couldn't load. Please check your internet and try again."); });
+      .then(({ renderRobotCheck }) => renderRobotCheck(fb, box.current!, (ok) => {
+        log(ok ? "robot box ticked" : "robot tick expired or failed");
+        if (!alive) return;
+        setRobotOk(ok);
+        if (!ok) setError("The tick expired. Please tick \"I'm not a robot\" again.");
+        else setError("");
+      }))
+      .then(() => log("robot box shown"))
+      .catch((e) => { log(`robot box failed: ${(e as Error)?.message ?? e}`); if (alive) setError("The security check couldn't load. Please check your internet and try again."); });
     return () => { alive = false; };
   }, [fb, step, robotKey]);
 
@@ -37,9 +62,12 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
     setBusy(true); setError("");
     try {
       const { sendFirebaseCode } = await import("@/lib/firebase-phone");
-      confirmation.current = await sendFirebaseCode(fb, phone);
+      log("send code: asking Firebase");
+      confirmation.current = await sendFirebaseCode(fb, phone, 45_000);
+      log("send code: SMS requested");
       setStep("otp");
     } catch (err) {
+      log(`send code failed: ${(err as Error).message}`);
       setError((err as Error).message);
       setRobotKey((k) => k + 1);
     } finally { setBusy(false); }
@@ -51,9 +79,11 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
     try {
       const { confirmFirebaseCode } = await import("@/lib/firebase-phone");
       const token = await confirmFirebaseCode(fb, confirmation.current, value);
+      log("code accepted");
       setStep("done");
       bridge()?.postMessage(JSON.stringify({ type: "firebase_token", token }));
     } catch (err) {
+      log(`code check failed: ${(err as Error).message}`);
       setError((err as Error).message);
       setBusy(false);
     }
@@ -80,7 +110,7 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
             {!robotOk && <p className="mt-1 text-xs text-ink-500">Tick &quot;I&apos;m not a robot&quot; to get your code.</p>}
           </div>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || !robotOk}>{busy ? "Sending…" : "Send code"}</button>
+          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || !robotOk}>{busy ? `Sending… ${waited}s` : "Send code"}</button>
         </form>
       )}
       {step === "otp" && (
@@ -96,7 +126,7 @@ export function AppLoginForm({ fb, initialPhone }: { fb: FirebaseWebConfig | nul
               }} />
           </div>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Continue"}</button>
+          <button className="btn-primary w-full" disabled={busy || code.length !== 6}>{busy ? `Checking… ${waited}s` : "Continue"}</button>
           <button type="button" className="btn-ghost w-full" disabled={busy} onClick={() => { setStep("phone"); setCode(""); setError(""); }}>Change number or resend</button>
         </form>
       )}

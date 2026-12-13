@@ -4,6 +4,22 @@ import 'package:flutter/services.dart';
 class Diagnostics {
   static const _ch = MethodChannel('rentmyghar/diagnostics');
 
+  /// Steps reported by the in-app login page (last 60).
+  static final pageLog = <String>[];
+  static void addPageStep(String msg) {
+    final t = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    pageLog.add('${two(t.hour)}:${two(t.minute)}:${two(t.second)} page: $msg');
+    if (pageLog.length > 60) pageLog.removeAt(0);
+  }
+
+  /// Text for "Copy error details", with phone numbers hidden.
+  static Future<String> report(String? error) async {
+    final log = [...pageLog, await recentLog()].where((l) => l.isNotEmpty).join('\n');
+    final masked = log.replaceAllMapped(RegExp(r'(\+?91)?[6-9]\d{9}'), (m) => '${m[0]!.substring(0, m[0]!.length - 7)}XXXXXXX');
+    return 'RentMyGhar login problem\nError: ${error ?? '(none shown)'}\n\n${masked.isEmpty ? '(no log lines)' : masked}';
+  }
+
   static Future<String> recentLog() async {
     try {
       final log = await _ch.invokeMethod<String>('recentLog') ?? '';

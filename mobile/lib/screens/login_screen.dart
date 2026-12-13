@@ -55,10 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Copies this app's recent log (Firebase's own messages) so the user can send it to support.
   Future<void> _copyDetails() async {
-    final log = await Diagnostics.recentLog();
-    // Hide phone numbers in the copied text.
-    final masked = log.replaceAllMapped(RegExp(r'(\+?91)?[6-9]\d{9}'), (m) => '${m[0]!.substring(0, m[0]!.length - 7)}XXXXXXX');
-    await Clipboard.setData(ClipboardData(text: 'RentMyGhar login problem\nError: $error\n\n${masked.isEmpty ? '(no log lines)' : masked}'));
+    await Clipboard.setData(ClipboardData(text: await Diagnostics.report(error)));
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in your message to RentMyGhar support.')));
   }
 

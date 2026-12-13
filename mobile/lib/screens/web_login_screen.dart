@@ -1,9 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../core/config.dart';
+import '../services/diagnostics.dart';
 
 /// Fallback phone check for networks where Firebase's native check can't reach Google (seen on some Wi-Fi).
 /// Opens rentmyghar.com/app-login inside the app: the browser engine gets through, the user ticks
@@ -13,8 +16,7 @@ class WebLoginScreen extends StatefulWidget {
   final String phone10;
 
   /// Returns the Firebase ID token, or null if the user went back.
-  static Future<String?> open(BuildContext context, String phone10) =>
-      Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => WebLoginScreen(phone10: phone10)));
+  static Future<String?> open(BuildContext context, String phone10) => Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => WebLoginScreen(phone10: phone10)));
 
   @override
   State<WebLoginScreen> createState() => _WebLoginScreenState();
@@ -31,18 +33,38 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
   @override
   void initState() {
     super.initState();
+    Diagnostics.pageLog.clear();
     _web = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel('RMApp', onMessageReceived: _onMessage)
-      ..setNavigationDelegate(NavigationDelegate(
-        // Google's reCAPTCHA runs in frames; the page itself must stay on our site.
-        onNavigationRequest: (r) => !r.isMainFrame || _isOurSite(Uri.parse(r.url)) ? NavigationDecision.navigate : NavigationDecision.prevent,
-        onPageFinished: (_) { if (mounted) setState(() => loading = false); },
-        onWebResourceError: (e) {
-          if (e.isForMainFrame == true && mounted) setState(() { loading = false; error = 'The page could not load. Please check your internet and try again.'; });
-        },
-      ))
-      ..loadRequest(_site.replace(path: '/app-login', queryParameters: {'phone': widget.phone10}));
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          // Google's reCAPTCHA runs in frames; the page itself must stay on our site.
+          onNavigationRequest: (r) => !r.isMainFrame || _isOurSite(Uri.parse(r.url)) ? NavigationDecision.navigate : NavigationDecision.prevent,
+          onPageFinished: (_) {
+            if (mounted) setState(() => loading = false);
+          },
+          onWebResourceError: (e) {
+            Diagnostics.addPageStep('load error (${e.isForMainFrame == true ? 'page' : 'part'}): ${e.errorCode} ${e.description} ${e.url ?? ''}');
+            if (e.isForMainFrame == true && mounted) {
+              setState(() {
+                loading = false;
+                error = 'The page could not load. Please check your internet and try again.';
+              });
+            }
+          },
+        ),
+      )
+      ..setOnConsoleMessage((m) {
+        if (m.level == JavaScriptLogLevel.error || m.level == JavaScriptLogLevel.warning) Diagnostics.addPageStep('console ${m.level.name}: ${m.message}');
+      });
+    // Google's robot check runs in its own frames; Android blocks their cookies by default, which makes
+    // the check harder (more picture puzzles) or fail.
+    final platform = _web.platform;
+    if (platform is AndroidWebViewController) {
+      AndroidWebViewCookieManager(const PlatformWebViewCookieManagerCreationParams()).setAcceptThirdPartyCookies(platform, true);
+    }
+    _web.loadRequest(_site.replace(path: '/app-login', queryParameters: {'phone': widget.phone10}));
   }
 
   Future<void> _onMessage(JavaScriptMessage m) async {
@@ -51,28 +73,59 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
     if (url == null || !_isOurSite(Uri.parse(url))) return;
     try {
       final data = jsonDecode(m.message);
+      if (data is Map && data['type'] == 'log' && data['msg'] is String) {
+        Diagnostics.addPageStep(data['msg'] as String);
+        return;
+      }
       if (data is Map && data['type'] == 'firebase_token' && data['token'] is String && mounted) {
         Navigator.of(context).pop(data['token'] as String);
       }
-    } catch (_) {/* ignore anything else */}
+    } catch (_) {
+      /* ignore anything else */
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verify your number')),
-      body: Column(children: [
-        if (loading) const LinearProgressIndicator(minHeight: 2),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(children: [
-              Text(error!, style: TextStyle(color: Colors.red.shade700)),
-              TextButton(onPressed: () { setState(() { error = null; loading = true; }); _web.reload(); }, child: const Text('Try again')),
-            ]),
+      appBar: AppBar(
+        title: const Text('Verify your number'),
+        actions: [
+          IconButton(
+            tooltip: 'Copy error details',
+            icon: const Icon(Icons.copy_all_outlined),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: await Diagnostics.report(null)));
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in your message to RentMyGhar support.')));
+            },
           ),
-        Expanded(child: WebViewWidget(controller: _web)),
-      ]),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (loading) const LinearProgressIndicator(minHeight: 2),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Text(error!, style: TextStyle(color: Colors.red.shade700)),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        error = null;
+                        loading = true;
+                      });
+                      _web.reload();
+                    },
+                    child: const Text('Try again'),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(child: WebViewWidget(controller: _web)),
+        ],
+      ),
     );
   }
 }

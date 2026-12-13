@@ -42,14 +42,14 @@ export async function renderRobotCheck(cfg: FirebaseWebConfig, host: HTMLElement
 }
 
 /** Sends the SMS code through Firebase, using the tick box shown by [renderRobotCheck]. */
-export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string): Promise<ConfirmationResult> {
+export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string, timeoutMs = 120_000): Promise<ConfirmationResult> {
   const auth = await getFirebaseAuth(cfg);
   const { signInWithPhoneNumber } = await import("firebase/auth");
   if (!verifier) throw new Error("Please tick \"I'm not a robot\" first.");
-  // If Google never answers, stop after 2 minutes so the page never sits on "Sending…" with no message.
+  // If Google never answers, stop (default 2 minutes) so the page never sits on "Sending…" with no message.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const giveUp = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject({ code: "rm/captcha-timeout" }), 120_000);
+    timer = setTimeout(() => reject({ code: "rm/captcha-timeout" }), timeoutMs);
   });
   try {
     return await Promise.race([signInWithPhoneNumber(auth, `+91${phone10}`, verifier), giveUp]);
