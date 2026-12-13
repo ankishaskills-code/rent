@@ -15,7 +15,7 @@ class MainActivity : FlutterActivity() {
             if (call.method != "recentLog") return@setMethodCallHandler result.notImplemented()
             thread {
                 val text = try {
-                    val p = ProcessBuilder("logcat", "-d", "-v", "time", "-t", "300", "--pid=${Process.myPid()}")
+                    val p = ProcessBuilder("logcat", "-d", "-v", "time", "-t", "3000", "--pid=${Process.myPid()}")
                         .redirectErrorStream(true).start()
                     p.inputStream.bufferedReader().readText().also { p.waitFor() }
                 } catch (e: Exception) {
