@@ -1,0 +1,78 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../core/config.dart';
+
+/// Fallback phone check for networks where Firebase's native check can't reach Google (seen on some Wi-Fi).
+/// Opens rentmyghar.com/app-login inside the app: the browser engine gets through, the user ticks
+/// "I'm not a robot" and types the SMS code, and the page hands back a Firebase ID token.
+class WebLoginScreen extends StatefulWidget {
+  const WebLoginScreen({super.key, required this.phone10});
+  final String phone10;
+
+  /// Returns the Firebase ID token, or null if the user went back.
+  static Future<String?> open(BuildContext context, String phone10) =>
+      Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => WebLoginScreen(phone10: phone10)));
+
+  @override
+  State<WebLoginScreen> createState() => _WebLoginScreenState();
+}
+
+class _WebLoginScreenState extends State<WebLoginScreen> {
+  late final WebViewController _web;
+  bool loading = true;
+  String? error;
+  final _site = Uri.parse(AppConfig.siteUrl);
+
+  bool _isOurSite(Uri u) => u.scheme == 'https' && (u.host == _site.host || u.host == 'www.${_site.host}');
+
+  @override
+  void initState() {
+    super.initState();
+    _web = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel('RMApp', onMessageReceived: _onMessage)
+      ..setNavigationDelegate(NavigationDelegate(
+        // Google's reCAPTCHA runs in frames; the page itself must stay on our site.
+        onNavigationRequest: (r) => !r.isMainFrame || _isOurSite(Uri.parse(r.url)) ? NavigationDecision.navigate : NavigationDecision.prevent,
+        onPageFinished: (_) { if (mounted) setState(() => loading = false); },
+        onWebResourceError: (e) {
+          if (e.isForMainFrame == true && mounted) setState(() { loading = false; error = 'The page could not load. Please check your internet and try again.'; });
+        },
+      ))
+      ..loadRequest(_site.replace(path: '/app-login', queryParameters: {'phone': widget.phone10}));
+  }
+
+  Future<void> _onMessage(JavaScriptMessage m) async {
+    // Accept the token only from our own page.
+    final url = await _web.currentUrl();
+    if (url == null || !_isOurSite(Uri.parse(url))) return;
+    try {
+      final data = jsonDecode(m.message);
+      if (data is Map && data['type'] == 'firebase_token' && data['token'] is String && mounted) {
+        Navigator.of(context).pop(data['token'] as String);
+      }
+    } catch (_) {/* ignore anything else */}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Verify your number')),
+      body: Column(children: [
+        if (loading) const LinearProgressIndicator(minHeight: 2),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              Text(error!, style: TextStyle(color: Colors.red.shade700)),
+              TextButton(onPressed: () { setState(() { error = null; loading = true; }); _web.reload(); }, child: const Text('Try again')),
+            ]),
+          ),
+        Expanded(child: WebViewWidget(controller: _web)),
+      ]),
+    );
+  }
+}

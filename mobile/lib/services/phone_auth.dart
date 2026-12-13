@@ -20,39 +20,16 @@ class FirebasePhoneVerifier implements PhoneVerifier {
   String? _verificationId;
   int? _resendToken;
 
-  /// On some phones Firebase's normal device check (Play Integrity) never answers. After the first such
-  /// time we use the reCAPTCHA check instead (a short Google page), for the rest of this app session.
-  static bool _useRecaptcha = false;
   int _attempt = 0;
 
+  /// On some Wi-Fi networks Firebase's native requests to Google hang for a minute or more. If nothing
+  /// comes back in 15 seconds we throw [PhoneAuthNoAnswer]; the login screen then uses the in-app web check.
   @override
   Future<void> sendCode(String phone10, {required void Function(String idToken) onAutoVerified}) async {
-    if (!_useRecaptcha) {
-      try {
-        return await _send(phone10, onAutoVerified, const Duration(seconds: 20));
-      } on _NoAnswer {
-        debugPrint('RM phone: no answer from the device check, switching to reCAPTCHA');
-        _useRecaptcha = true;
-      }
-    }
-    try {
-      return await _send(phone10, onAutoVerified, const Duration(seconds: 90));
-    } on _NoAnswer {
-      throw PhoneAuthError('The code could not be sent (no answer from the security check). '
-          'Please check your internet and try again. (timeout)');
-    }
-  }
-
-  Future<void> _send(String phone10, void Function(String idToken) onAutoVerified, Duration wait) async {
     final attempt = ++_attempt; // answers from an earlier, abandoned attempt are ignored
     bool current() => attempt == _attempt;
-    try {
-      await _auth.setSettings(forceRecaptchaFlow: _useRecaptcha);
-    } catch (e) {
-      debugPrint('RM phone: setSettings failed: $e');
-    }
     final sent = Completer<void>();
-    debugPrint('RM phone: verifyPhoneNumber started (recaptcha=$_useRecaptcha)');
+    debugPrint('RM phone: verifyPhoneNumber started');
     void fail(Object e) {
       if (sent.isCompleted || !current()) return;
       final code = e is FirebaseAuthException ? e.code : e.runtimeType.toString();
@@ -82,7 +59,10 @@ class FirebasePhoneVerifier implements PhoneVerifier {
       codeAutoRetrievalTimeout: (id) { if (current()) _verificationId = id; },
     ).catchError(fail);
     // Firebase sometimes never answers. Stop waiting so the screen never sits on "Sending…" forever.
-    return sent.future.timeout(wait, onTimeout: () => throw _NoAnswer());
+    return sent.future.timeout(const Duration(seconds: 15), onTimeout: () {
+      debugPrint('RM phone: no answer in 15s');
+      throw PhoneAuthNoAnswer();
+    });
   }
 
   @override
@@ -120,7 +100,8 @@ class FirebasePhoneVerifier implements PhoneVerifier {
       };
 }
 
-class _NoAnswer implements Exception {}
+/// Firebase's native check gave no answer in time (slow or blocked network path to Google).
+class PhoneAuthNoAnswer implements Exception {}
 
 class PhoneAuthError implements Exception {
   PhoneAuthError(this.message);

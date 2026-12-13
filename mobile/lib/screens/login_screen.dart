@@ -9,6 +9,7 @@ import '../services/phone_auth.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../services/diagnostics.dart';
+import 'web_login_screen.dart';
 
 /// OTP login / sign-up. Used inline (tabs) or pushed as a page; pops itself on success when pushed.
 class LoginScreen extends StatefulWidget {
@@ -105,6 +106,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted || id != _sendId) return; // cancelled while waiting
       setState(() { otpSent = true; isNew = false; });
       _startCooldown(60);
+    } on PhoneAuthNoAnswer {
+      if (!mounted || id != _sendId) return;
+      await _webCheck(id);
     } on PhoneAuthError catch (e) {
       if (mounted && id == _sendId) setState(() => error = e.message);
     } catch (e) {
@@ -112,6 +116,19 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted && id == _sendId) setState(() => busy = false);
     }
+  }
+
+  /// The native check got no answer (some Wi-Fi networks): verify the number on our in-app web page instead.
+  Future<void> _webCheck(int id) async {
+    _waitTimer?.cancel();
+    final token = await WebLoginScreen.open(context, _phone.text);
+    if (!mounted || id != _sendId) return;
+    if (token == null) {
+      setState(() { busy = false; error = 'Login was not finished. Tap Send code to try again.'; });
+      return;
+    }
+    setState(() => otpSent = true);
+    await _finishFirebase(token);
   }
 
   /// Sends the Firebase token to our server. A new number comes back asking for name and role.
