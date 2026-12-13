@@ -23,6 +23,7 @@ class FirebasePhoneVerifier implements PhoneVerifier {
   @override
   Future<void> sendCode(String phone10, {required void Function(String idToken) onAutoVerified}) {
     final sent = Completer<void>();
+    debugPrint('RM phone: verifyPhoneNumber started');
     void fail(Object e) {
       if (sent.isCompleted) return;
       final code = e is FirebaseAuthException ? e.code : e.runtimeType.toString();
@@ -34,6 +35,7 @@ class FirebasePhoneVerifier implements PhoneVerifier {
       forceResendingToken: _resendToken,
       timeout: const Duration(seconds: 60),
       verificationCompleted: (cred) async {
+        debugPrint('RM phone: verificationCompleted (auto)');
         try {
           onAutoVerified(await _tokenFor(cred));
         } catch (_) {/* the user can still type the code */}
@@ -41,6 +43,7 @@ class FirebasePhoneVerifier implements PhoneVerifier {
       },
       verificationFailed: fail,
       codeSent: (id, resendToken) {
+        debugPrint('RM phone: codeSent');
         _verificationId = id;
         _resendToken = resendToken;
         if (!sent.isCompleted) sent.complete();

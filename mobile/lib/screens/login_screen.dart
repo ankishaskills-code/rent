@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../services/phone_auth.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../services/diagnostics.dart';
 
 /// OTP login / sign-up. Used inline (tabs) or pushed as a page; pops itself on success when pushed.
 class LoginScreen extends StatefulWidget {
@@ -49,6 +50,15 @@ class _LoginScreenState extends State<LoginScreen> {
     cooldown = s;
     _t?.cancel();
     _t = Timer.periodic(const Duration(seconds: 1), (t) { if (!mounted) return; setState(() => cooldown--); if (cooldown <= 0) t.cancel(); });
+  }
+
+  /// Copies this app's recent log (Firebase's own messages) so the user can send it to support.
+  Future<void> _copyDetails() async {
+    final log = await Diagnostics.recentLog();
+    // Hide phone numbers in the copied text.
+    final masked = log.replaceAllMapped(RegExp(r'(\+?91)?[6-9]\d{9}'), (m) => '${m[0]!.substring(0, m[0]!.length - 7)}XXXXXXX');
+    await Clipboard.setData(ClipboardData(text: 'RentMyGhar login problem\nError: $error\n\n${masked.isEmpty ? '(no log lines)' : masked}'));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in your message to RentMyGhar support.')));
   }
 
   /// Stops waiting for the current send (Cancel button or the phone's Back button) and goes back to the number box.
@@ -211,6 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
           if (idToken == null) TextButton(onPressed: cooldown > 0 || busy ? null : send, child: Text(cooldown > 0 ? 'Resend code in ${cooldown}s' : 'Resend code')),
         ],
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Colors.red.shade700))),
+        if (error != null && useFirebase)
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _copyDetails, icon: const Icon(Icons.copy, size: 18), label: const Text('Copy error details'))),
       ]),
       ),
     );
