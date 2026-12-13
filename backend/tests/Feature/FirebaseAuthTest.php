@@ -75,6 +75,32 @@ class FirebaseAuthTest extends TestCase
             ->assertJson(['is_new_user' => false])->assertJsonPath('user.name', 'Ramesh');
     }
 
+    /** Google can't be reached from the server (seen live: a DNS lookup timing out). */
+    private function googleUnreachable(): void
+    {
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([FirebaseTokenVerifier::CERTS_URL => fn () => throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Resolving timed out after 10001 milliseconds')]);
+    }
+
+    public function test_scheduled_refresh_keeps_logins_working_when_google_is_unreachable(): void
+    {
+        $this->artisan('firebase:refresh-keys')->expectsOutputToContain('refreshed')->assertSuccessful();
+        \Illuminate\Support\Facades\Cache::forget('firebase.securetoken.certs'); // the short-lived copy expired
+        $this->googleUnreachable();
+
+        $u = User::create(['phone' => '919839012345', 'name' => 'Ramesh']);
+        $u->assignRole('tenant');
+        $this->postJson('/api/v1/auth/firebase', ['id_token' => $this->token()])->assertOk()->assertJsonPath('user.name', 'Ramesh');
+    }
+
+    public function test_unreachable_google_with_no_saved_keys_gives_a_clear_message_not_a_crash(): void
+    {
+        $this->googleUnreachable();
+        $this->postJson('/api/v1/auth/firebase', ['id_token' => $this->token()])->assertStatus(503)
+            ->assertJsonPath('message', 'Login is busy right now. Please try again in a minute.');
+        $this->artisan('firebase:refresh-keys')->expectsOutputToContain('Could not reach Google')->assertSuccessful();
+    }
+
     public function test_bad_tokens_are_rejected(): void
     {
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);

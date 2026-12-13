@@ -35,5 +35,18 @@ Illuminate\Support\Facades\Artisan::command('billing:housekeeping', function (Ap
 
 Illuminate\Support\Facades\Schedule::command('billing:housekeeping')->everyFifteenMinutes()->withoutOverlapping();
 
+// Keep Google's Firebase signing keys in the cache so phone logins never wait for (or fail on) a download.
+Illuminate\Support\Facades\Artisan::command('firebase:refresh-keys', function () {
+    if (config('rentmatch.auth.phone_provider') !== 'firebase') {
+        $this->info('Phone login does not use Firebase; nothing to do.');
+
+        return;
+    }
+    $ok = app(App\Services\Auth\FirebaseTokenVerifier::class)->refreshCerts();
+    $ok ? $this->info('Firebase signing keys refreshed.') : $this->error('Could not reach Google; keeping the saved keys.');
+})->purpose('Download Firebase signing keys ahead of time');
+
+Illuminate\Support\Facades\Schedule::command('firebase:refresh-keys')->everyThirtyMinutes()->withoutOverlapping();
+
 // Remove expired / long-unused API tokens.
 Illuminate\Support\Facades\Schedule::command('sanctum:prune-expired --hours=24')->daily();

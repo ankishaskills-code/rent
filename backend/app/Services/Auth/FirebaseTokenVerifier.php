@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * Verifies Firebase Authentication ID tokens issued after phone-number sign-in.
@@ -18,6 +20,11 @@ class FirebaseTokenVerifier
     public const CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
     private const SKEW = 60; // seconds of clock drift allowed
+
+    private const CACHE_KEY = 'firebase.securetoken.certs';
+
+    /** Set when Google's keys could not be downloaded during this request. */
+    private bool $fetchFailed = false;
 
     public function __construct(private string $projectId, private ?string $emulatorHost = null) {}
 
@@ -58,6 +65,10 @@ class FirebaseTokenVerifier
                 throw $this->invalid();
             }
             $cert = $this->certs()[$header['kid']] ?? $this->certs(refresh: true)[$header['kid']] ?? null;
+            if ($cert === null && $this->fetchFailed) {
+                // We couldn't reach Google to get the key for this token: a temporary problem, not a bad token.
+                throw $this->unavailable();
+            }
             $signature = $this->b64($s);
             if ($cert === null || $signature === null || openssl_verify("$h.$p", $signature, $cert, OPENSSL_ALGO_SHA256) !== 1) {
                 throw $this->invalid();
@@ -79,26 +90,72 @@ class FirebaseTokenVerifier
         return $claims;
     }
 
+    /**
+     * Downloads Google's current signing keys into the cache. The scheduler calls this every 30 minutes
+     * (firebase:refresh-keys) so logins normally never wait for Google. Returns false if Google couldn't be reached.
+     */
+    public function refreshCerts(): bool
+    {
+        return $this->fetchCerts() !== null;
+    }
+
     /** @return array<string, string> kid => PEM certificate, cached for as long as Google says. */
     private function certs(bool $refresh = false): array
     {
-        $key = 'firebase.securetoken.certs';
-        if (! $refresh && is_array($cached = Cache::get($key))) {
+        if (! $refresh && is_array($cached = Cache::get(self::CACHE_KEY))) {
             return $cached;
         }
-        if ($refresh && Cache::get($key.'.refreshed')) {
-            return Cache::get($key, []); // refetch at most once a minute for unknown kids
+        if ($refresh && Cache::get(self::CACHE_KEY.'.refreshed')) {
+            return $this->savedCerts(); // refetch at most once a minute for unknown kids
         }
 
-        $res = Http::timeout(10)->get(self::CERTS_URL);
-        if (! $res->successful() || ! is_array($res->json())) {
-            throw new RuntimeException('Could not fetch Firebase signing keys.');
+        $fresh = $this->fetchCerts();
+        if ($fresh !== null) {
+            return $fresh;
+        }
+        // Google unreachable right now (for example a slow DNS lookup on the server): use the last keys we had.
+        $saved = $this->savedCerts();
+        if ($saved === []) {
+            throw $this->unavailable();
+        }
+
+        return $saved;
+    }
+
+    /** @return array<string, string>|null */
+    private function fetchCerts(): ?array
+    {
+        try {
+            $res = Http::connectTimeout(8)->timeout(15)->retry(2, 500, throw: false)->get(self::CERTS_URL);
+        } catch (Throwable $e) {
+            report($e);
+            $res = null;
+        }
+        Cache::put(self::CACHE_KEY.'.refreshed', true, 60);
+        if ($res === null || ! $res->successful() || ! is_array($res->json())) {
+            $this->fetchFailed = true;
+
+            return null;
         }
         preg_match('/max-age=(\d+)/', (string) $res->header('Cache-Control'), $m);
-        Cache::put($key, $res->json(), max(60, min((int) ($m[1] ?? 3600), 86400)));
-        Cache::put($key.'.refreshed', true, 60);
+        Cache::put(self::CACHE_KEY, $res->json(), max(60, min((int) ($m[1] ?? 3600), 86400)));
+        // A longer-lived copy for when Google can't be reached. Old keys keep verifying tokens they signed.
+        Cache::put(self::CACHE_KEY.'.saved', $res->json(), now()->addDays(7));
 
         return $res->json();
+    }
+
+    /** @return array<string, string> */
+    private function savedCerts(): array
+    {
+        $c = Cache::get(self::CACHE_KEY) ?? Cache::get(self::CACHE_KEY.'.saved');
+
+        return is_array($c) ? $c : [];
+    }
+
+    private function unavailable(): HttpException
+    {
+        return new HttpException(503, 'Login is busy right now. Please try again in a minute.');
     }
 
     private function json(string $part): array
