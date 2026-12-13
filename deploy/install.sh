@@ -53,7 +53,7 @@ for f in rentmyghar-web.conf rentmyghar-api.conf; do
     die "/etc/nginx/sites-enabled/$f exists and was not made by this script"
   fi
 done
-if grep -rqsE "server_name[^;]*[[:space:]](www\.)?$DOMAIN[[:space:];]" /etc/nginx/sites-enabled/ --exclude='rentmyghar-*'; then
+if grep -RqsE "server_name[^;]*[[:space:]](www\.)?$DOMAIN[[:space:];]" /etc/nginx/sites-enabled/ --exclude='rentmyghar-*'; then
   die "another nginx site already uses $DOMAIN — remove it first"
 fi
 NODE_BIN="$(command -v node || true)"
@@ -67,7 +67,7 @@ ok "MySQL root access"
 if [ -z "${ADMIN_PHONE:-}" ] && [ ! -f "$APP/backend/.env" ]; then
   read -rp "    Your mobile number for the admin account (10 digits): " ADMIN_PHONE
 fi
-if [ "$SKIP_SSL" != 1 ] && [ -z "${CERT_EMAIL:-}" ]; then
+if [ "$SKIP_SSL" != 1 ] && [ -z "${CERT_EMAIL:-}" ] && [ ! -d /etc/letsencrypt/live/rentmyghar ]; then
   read -rp "    Email for SSL expiry notices (Let's Encrypt): " CERT_EMAIL
 fi
 
@@ -268,6 +268,10 @@ ok "scheduler every minute; database backup daily 2:30 AM (14 days kept), photos
 
 # ---------------------------------------------------------------------------
 say "nginx sites"
+# A site that certbot already turned into HTTPS is left exactly as it is (re-runs must not drop SSL).
+has_ssl() { grep -qs "managed by Certbot" "/etc/nginx/sites-available/rentmyghar-$1.conf"; }
+site_out() { if has_ssl "$1"; then echo /dev/null; else echo "/etc/nginx/sites-available/rentmyghar-$1.conf"; fi; }
+for s in api web; do if has_ssl "$s"; then warn "rentmyghar-$s already has SSL — keeping that file as it is"; fi; done
 V6=""; [ -e /proc/net/if_inet6 ] && V6="listen [::]:80;"   # IPv6 only if the server has it
 CF_REALIP=""
 for r in 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 \
@@ -277,7 +281,7 @@ for r in 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.6
   CF_REALIP+="    set_real_ip_from $r;"$'\n'
 done
 
-cat > /etc/nginx/sites-available/rentmyghar-api.conf <<EOF
+cat > "$(site_out api)" <<EOF
 # managed by rentmyghar install.sh — RentMyGhar API (Laravel)
 geo \$rmg_api_limited { default 1; 127.0.0.1 0; ::1 0; }
 map \$rmg_api_limited \$rmg_api_key { 0 ""; 1 \$binary_remote_addr; }
@@ -287,8 +291,6 @@ server {
     listen 80;
     $V6
     server_name $API_DOMAIN;
-    # local-only door for the website server (skips Cloudflare)
-    listen 127.0.0.1:$API_PORT;
 
     root $APP/backend/public;
     index index.php;
@@ -324,7 +326,7 @@ $CF_REALIP    real_ip_header CF-Connecting-IP;
 }
 EOF
 
-cat > /etc/nginx/sites-available/rentmyghar-web.conf <<EOF
+cat > "$(site_out web)" <<EOF
 # managed by rentmyghar install.sh — RentMyGhar website (Next.js on 127.0.0.1:$WEB_PORT)
 server {
     listen 80;
@@ -357,12 +359,36 @@ $CF_REALIP    real_ip_header CF-Connecting-IP;
 EOF
 # Certbot may already have added HTTPS blocks on a previous run: keep those files then.
 for s in api web; do
-  if [ -e "/etc/nginx/sites-enabled/rentmyghar-$s.conf" ] && grep -q "managed by Certbot" "/etc/nginx/sites-enabled/rentmyghar-$s.conf" 2>/dev/null; then
-    warn "rentmyghar-$s already has SSL from an earlier run — not replacing it"
-    continue
-  fi
   ln -sf "/etc/nginx/sites-available/rentmyghar-$s.conf" "/etc/nginx/sites-enabled/rentmyghar-$s.conf"
 done
+# Local-only door for the website server (skips Cloudflare). Kept in its own file so certbot never edits it.
+cat > /etc/nginx/sites-available/rentmyghar-internal.conf <<EOF
+# managed by rentmyghar install.sh — API on 127.0.0.1:$API_PORT for the website server only
+server {
+    listen 127.0.0.1:$API_PORT;
+    server_name _;
+    root $APP/backend/public;
+    index index.php;
+    client_max_body_size 60m;
+    server_tokens off;
+    access_log off;
+    location / { try_files \$uri \$uri/ /index.php?\$query_string; }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
+        fastcgi_param DOCUMENT_ROOT \$realpath_root;
+        fastcgi_param HTTPS on;
+        fastcgi_pass unix:/run/php/rentmyghar.sock;
+        fastcgi_read_timeout 60s;
+    }
+    location ~ \.php\$ { return 404; }
+    location ~ /\.(?!well-known) { deny all; }
+}
+EOF
+# Older installs had this listener inside the API site, where certbot could move it: remove it there.
+sed -i "/listen 127\.0\.0\.1:$API_PORT;/d; /local-only door for the website server/d" \
+  /etc/nginx/sites-available/rentmyghar-api.conf "$(readlink -f /etc/nginx/sites-enabled/rentmyghar-api.conf 2>/dev/null || echo /dev/null)" 2>/dev/null || true
+ln -sf /etc/nginx/sites-available/rentmyghar-internal.conf /etc/nginx/sites-enabled/rentmyghar-internal.conf
 if ! nginx -t >/dev/null 2>&1; then
   nginx -t || true
   rm -f /etc/nginx/sites-enabled/rentmyghar-*.conf
@@ -382,19 +408,24 @@ if [ "$SKIP_SSL" = 1 ]; then
   warn "SSL skipped (SKIP_SSL=1)."
 else
   say "SSL certificate (Let's Encrypt)"
-  MYIPS=" $(hostname -I) "
-  ready=1
-  for h in "$DOMAIN" "www.$DOMAIN" "$API_DOMAIN"; do
-    ip="$(getent ahostsv4 "$h" | awk 'NR==1{print $1}')"
-    if [ -n "$ip" ] && [[ "$MYIPS" == *" $ip "* ]]; then ok "$h → $ip (this server)"; else warn "$h → ${ip:-not found} (should be this server; set the Cloudflare record to 'DNS only' grey cloud for now)"; ready=0; fi
-  done
-  if [ "$ready" = 1 ]; then
-    certbot --nginx --non-interactive --agree-tos -m "$CERT_EMAIL" --redirect \
-      -d "$DOMAIN" -d "www.$DOMAIN" -d "$API_DOMAIN" --cert-name rentmyghar
-    nginx -t >/dev/null 2>&1 && systemctl reload nginx
-    ok "HTTPS on; auto-renews"
+  if has_ssl api && has_ssl web && [ -d /etc/letsencrypt/live/rentmyghar ]; then
+    ok "SSL already set up (auto-renews)"
   else
-    warn "DNS not pointing here yet. Fix DNS, then run:  sudo SKIP_SSL=0 bash install.sh   (safe to re-run)"
+    MYIPS=" $(hostname -I) "
+    ready=1
+    for h in "$DOMAIN" "www.$DOMAIN" "$API_DOMAIN"; do
+      ip="$(getent ahostsv4 "$h" 2>/dev/null | awk 'NR==1{print $1}' || true)"
+      if [ -n "$ip" ] && [[ "$MYIPS" == *" $ip "* ]]; then ok "$h → $ip (this server)"
+      else warn "$h → ${ip:-not found} (should be this server; set the Cloudflare record to 'DNS only' grey cloud for now)"; ready=0; fi
+    done
+    if [ "$ready" = 1 ]; then
+      certbot --nginx --non-interactive --agree-tos -m "$CERT_EMAIL" --redirect \
+        -d "$DOMAIN" -d "www.$DOMAIN" -d "$API_DOMAIN" --cert-name rentmyghar
+      nginx -t >/dev/null 2>&1 && systemctl reload nginx
+      ok "HTTPS on; auto-renews"
+    else
+      warn "DNS not pointing here yet. Fix DNS, then run:  sudo bash install.sh   (safe to re-run)"
+    fi
   fi
 fi
 
