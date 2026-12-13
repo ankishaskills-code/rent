@@ -10,7 +10,8 @@ BACKUP_DIR="${BACKUP_DIR:-/var/backups/rentmyghar}"
 PHPV=8.3
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31mSTOPPED: %s\033[0m\n' "$*" >&2; exit 1; }
-as_app() { sudo -u "$APP_USER" -H "$@"; }
+# keeps proxy settings if this server uses an outbound proxy (no effect otherwise)
+as_app() { sudo -u "$APP_USER" -H --preserve-env=HTTPS_PROXY,https_proxy,HTTP_PROXY,http_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,SSL_CERT_FILE "$@"; }
 on_err() {
   local line=$1
   (cd "$APP/backend" && as_app php artisan up >/dev/null 2>&1) || true   # never leave the site in maintenance mode

@@ -34,7 +34,8 @@ warn() { printf '    \033[33m! %s\033[0m\n' "$*"; }
 die()  { printf '\n\033[1;31mSTOPPED: %s\033[0m\n' "$*" >&2; exit 1; }
 trap 'die "a command failed on line $LINENO. Nothing else was changed after that point; fix it and run the script again."' ERR
 
-as_app() { sudo -u "$APP_USER" -H "$@"; }
+# keeps proxy settings if this server uses an outbound proxy (no effect otherwise)
+as_app() { sudo -u "$APP_USER" -H --preserve-env=HTTPS_PROXY,https_proxy,HTTP_PROXY,http_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,SSL_CERT_FILE "$@"; }
 port_free() { ! ss -ltnH "( sport = :$1 )" | grep -q .; }
 pick_port() { local p=$1; while ! port_free "$p"; do p=$((p+1)); done; echo "$p"; }
 
@@ -166,7 +167,7 @@ fi
 as_app php artisan optimize >/dev/null
 chmod -R u+rwX,g+rX,o-rwx "$APP/backend/storage" "$APP/backend/bootstrap/cache"
 chmod 755 "$APP" "$APP/backend" "$APP/backend/public"
-ok "migrated, seeded, cached"
+ok "database up to date, caches built"
 
 cat > "/etc/php/$PHPV/fpm/pool.d/rentmyghar.conf" <<EOF
 ; managed by rentmyghar install.sh
@@ -267,6 +268,7 @@ ok "scheduler every minute; database backup daily 2:30 AM (14 days kept), photos
 
 # ---------------------------------------------------------------------------
 say "nginx sites"
+V6=""; [ -e /proc/net/if_inet6 ] && V6="listen [::]:80;"   # IPv6 only if the server has it
 CF_REALIP=""
 for r in 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 \
          190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 \
@@ -283,7 +285,7 @@ limit_req_zone \$rmg_api_key zone=rmg_api:10m rate=20r/s;
 
 server {
     listen 80;
-    listen [::]:80;
+    $V6
     server_name $API_DOMAIN;
     # local-only door for the website server (skips Cloudflare)
     listen 127.0.0.1:$API_PORT;
@@ -326,7 +328,7 @@ cat > /etc/nginx/sites-available/rentmyghar-web.conf <<EOF
 # managed by rentmyghar install.sh — RentMyGhar website (Next.js on 127.0.0.1:$WEB_PORT)
 server {
     listen 80;
-    listen [::]:80;
+    $V6
     server_name $DOMAIN www.$DOMAIN;
     server_tokens off;
     client_max_body_size 60m;
