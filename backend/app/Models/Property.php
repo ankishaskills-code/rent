@@ -31,7 +31,7 @@ class Property extends Model
 
     /** Fields an owner may set. Everything else (status, flags, counters) is system-controlled. */
     public const OWNER_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'lat', 'lng',
-        'rent', 'deposit', 'maintenance', 'available_from', 'furnishing', 'furnishing_items', 'bedrooms', 'bathrooms', 'floor',
+        'rent', 'deposit', 'maintenance', 'available_from', 'furnishing', 'furnishing_items', 'furnishing_other', 'bedrooms', 'bathrooms', 'floor',
         'total_floors', 'area_sqft', 'parking', 'water_supply', 'power_backup', 'electricity_included',
         'gender_pref', 'tenant_pref', 'food_available', 'rules', 'contact_pref'];
 

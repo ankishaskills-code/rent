@@ -36,6 +36,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     lat: initial?.lat?.toString() ?? "", lng: initial?.lng?.toString() ?? "", contact_pref: initial?.contact_pref ?? "chat",
     amenity_ids: initial?.amenity_ids ?? [] as number[],
     furnishing_items: { ...(initial?.furnishing_items ?? {}) } as Record<string, number>,
+    furnishing_other: initial?.furnishing_other ?? "",
   }));
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -55,7 +56,9 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     if (s === 1) return {
       rent: paise(f.rent), deposit: paise(f.deposit) ?? 0, maintenance: paise(f.maintenance) ?? 0, available_from: f.available_from || null,
       ...(hidden("bedrooms") ? {} : { bedrooms: n(f.bedrooms) }), bathrooms: n(f.bathrooms), furnishing: f.furnishing || null,
-      furnishing_items: f.furnishing === "semi" || f.furnishing === "full" ? f.furnishing_items : {},
+      ...(f.furnishing === "semi" || f.furnishing === "full"
+        ? { furnishing_items: f.furnishing_items, furnishing_other: f.furnishing_other.trim() || null }
+        : { furnishing_items: {}, furnishing_other: null }),
       floor: n(f.floor), total_floors: n(f.total_floors), area_sqft: n(f.area_sqft), parking: f.parking || null, water_supply: f.water_supply || null,
       power_backup: f.power_backup, electricity_included: f.electricity_included, food_available: f.food_available,
       gender_pref: f.gender_pref, ...(hidden("tenant_pref") ? {} : { tenant_pref: f.tenant_pref }),
@@ -158,7 +161,8 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
             </div>
             {(f.furnishing === "semi" || f.furnishing === "full") && furnishingItems.length > 0 && (
               <FurnishingPicker items={furnishingItems} value={f.furnishing_items} onChange={(v) => set("furnishing_items", v)}
-                semi={f.furnishing === "semi"} error={fieldErr("furnishing_items")} />
+                other={f.furnishing_other} onOther={(v) => set("furnishing_other", v)} otherError={fieldErr("furnishing_other")}
+                error={fieldErr("furnishing_items")} />
             )}
             <div className="flex flex-wrap gap-5 text-sm">
               <Check label="Power backup" v={f.power_backup} on={(v) => set("power_backup", v)} />
@@ -382,8 +386,9 @@ function Review({ p, hasRooms }: { p: OwnerProperty; hasRooms: boolean }) {
 }
 
 /** "What's included?" checklist for semi / fully furnished listings, with counts for items like beds and fans. */
-function FurnishingPicker({ items, value, onChange, semi, error }: {
-  items: FurnishingItem[]; value: Record<string, number>; onChange: (v: Record<string, number>) => void; semi: boolean; error?: string;
+function FurnishingPicker({ items, value, onChange, other, onOther, otherError, error }: {
+  items: FurnishingItem[]; value: Record<string, number>; onChange: (v: Record<string, number>) => void;
+  other: string; onOther: (v: string) => void; otherError?: string; error?: string;
 }) {
   const setCount = (key: string, n: number) => {
     const next = { ...value };
@@ -393,7 +398,7 @@ function FurnishingPicker({ items, value, onChange, semi, error }: {
   const picked = Object.keys(value).length;
   return (
     <fieldset className="rounded-xl border border-ink-100 bg-canvas p-4">
-      <legend className="px-1 text-sm font-semibold">What&apos;s included? <span className="font-normal text-ink-500">({semi ? "semi-furnished" : "fully furnished"})</span></legend>
+      <legend className="px-1 text-sm font-semibold">What&apos;s included? <span className="font-normal text-ink-500">(semi-furnished and furnished)</span></legend>
       <p className="mb-3 text-xs text-ink-500">Tick the items you provide. Tenants see this list on your listing, so they know exactly what they get.{picked > 0 && ` ${picked} selected.`}</p>
       <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
         {items.map((it) => {
@@ -416,6 +421,12 @@ function FurnishingPicker({ items, value, onChange, semi, error }: {
           );
         })}
       </ul>
+      <label className="mt-3 block">
+        <span className="label">Other items (optional)</span>
+        <input className="input" maxLength={200} value={other} onChange={(e) => onOther(e.target.value)} placeholder="Anything not in the list, e.g. Shoe rack, mirror, iron" />
+        <span className="text-xs text-ink-500">Separate items with commas. Don&apos;t add phone numbers or links. {other.length}/200</span>
+        {otherError && <span className="block text-sm text-red-700">{otherError}</span>}
+      </label>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
     </fieldset>
   );

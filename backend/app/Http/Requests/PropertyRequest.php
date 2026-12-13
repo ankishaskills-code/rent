@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Locality;
 use App\Models\PropertyCategory;
+use App\Support\ContactMasker;
 use App\Support\FurnishingItems;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,6 +44,12 @@ class PropertyRequest extends FormRequest
             'furnishing_items' => ['sometimes', 'nullable', 'array', 'max:'.count(FurnishingItems::ITEMS), function ($attr, $value, $fail) {
                 if ($msg = FurnishingItems::error($value)) {
                     $fail($msg);
+                }
+            }],
+            // Items not in the checklist. No phone numbers / links: contact goes through the paid unlock.
+            'furnishing_other' => ['sometimes', 'nullable', 'string', 'max:200', function ($attr, $value, $fail) {
+                if (is_string($value) && ContactMasker::containsContact($value)) {
+                    $fail('Please don\'t add phone numbers, emails or links here. Tenants contact you through the app.');
                 }
             }],
             'bedrooms' => ['sometimes', 'nullable', 'integer', 'between:0,20'],

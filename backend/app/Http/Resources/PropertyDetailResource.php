@@ -26,6 +26,7 @@ class PropertyDetailResource extends PropertyCardResource
                     + ['available_beds' => $r->availableBeds(), 'status' => $r->availableBeds() > 0 ? 'available' : 'full'])->values()
                 : null,
             'furnishing_items' => \App\Support\FurnishingItems::present($this->furnishing_items),
+            'furnishing_other' => $this->furnishing_other,
             'amenities' => $this->amenities->map->only(['name', 'name_hi', 'slug', 'icon', 'group'])->values(),
             'media' => $this->media->where('status', 'ready')->map(fn ($m) => [
                 'id' => $m->id, 'type' => $m->type, 'urls' => $m->urls(), 'width' => $m->width, 'height' => $m->height,

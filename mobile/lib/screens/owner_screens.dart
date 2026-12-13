@@ -144,7 +144,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   int categoryId = 0, localityId = 0;
   final title = TextEditingController(), rent = TextEditingController(), deposit = TextEditingController(), maintenance = TextEditingController(),
       bedrooms = TextEditingController(), bathrooms = TextEditingController(), floor = TextEditingController(), totalFloors = TextEditingController(),
-      description = TextEditingController(), rules = TextEditingController(), address = TextEditingController();
+      description = TextEditingController(), rules = TextEditingController(), address = TextEditingController(),
+      furnOther = TextEditingController();
   String furnishing = '', gender = 'any', tenant = 'any', contact = 'chat';
   bool food = false, power = false;
   DateTime available = DateTime.now();
@@ -192,6 +193,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     // An old date (listing created weeks ago) would block every save, so start from today.
     final from = DateTime.tryParse('${p['available_from']}');
     available = from != null && from.isAfter(DateTime.now()) ? from : DateTime.now();
+    furnOther.text = p['furnishing_other'] ?? '';
     furnItems..clear()..addAll(((p['furnishing_items'] as Map?) ?? {}).map((k, v) => MapEntry('$k', int.tryParse('$v') ?? 1)));
     amenityIds..clear()..addAll((p['amenity_ids'] as List).cast<int>());
   }
@@ -206,6 +208,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
             'available_from': available.toIso8601String().substring(0, 10),
             if (!hidden('bedrooms')) 'bedrooms': _n(bedrooms), 'bathrooms': _n(bathrooms), 'furnishing': furnishing.isEmpty ? null : furnishing,
             'furnishing_items': furnished ? furnItems : <String, int>{},
+            'furnishing_other': furnished && furnOther.text.trim().isNotEmpty ? furnOther.text.trim() : null,
             'floor': _n(floor), 'total_floors': _n(totalFloors), 'gender_pref': gender, if (!hidden('tenant_pref')) 'tenant_pref': tenant,
             'food_available': food, 'power_backup': power,
           },
@@ -356,7 +359,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
 
   /// "What's included?" — tick items; beds, fans, ACs etc. also get a count.
   List<Widget> _furnishingPicker() => [
-        const Padding(padding: EdgeInsets.only(top: 12, bottom: 2), child: Text("What's included?", style: TextStyle(fontWeight: FontWeight.w600))),
+        const Padding(padding: EdgeInsets.only(top: 12, bottom: 2), child: Text("What's included? (semi-furnished and furnished)", style: TextStyle(fontWeight: FontWeight.w600))),
         const Text('Tick the items you provide. Tenants see this list on your listing.', style: TextStyle(color: Brand.muted, fontSize: 12)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -378,6 +381,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
             IconButton(tooltip: 'More', icon: const Icon(Icons.add_circle_outline), onPressed: furnItems[d.key]! >= 20 ? null : () => setState(() => furnItems[d.key] = furnItems[d.key]! + 1)),
           ]),
         if (err('furnishing_items') != null) Text(err('furnishing_items')!, style: const TextStyle(color: Colors.red)),
+        TextField(controller: furnOther, maxLength: 200, decoration: InputDecoration(labelText: 'Other items (optional)',
+            hintText: 'e.g. Shoe rack, mirror, iron', helperText: 'Separate with commas. No phone numbers or links.', errorText: err('furnishing_other'))),
       ];
 
   List<Widget> _description() => [

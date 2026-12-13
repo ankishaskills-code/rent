@@ -11,6 +11,7 @@ export type OwnerProperty = {
   gender_pref: string; tenant_pref: string; food_available: boolean; rules: string | null; contact_pref: string;
   amenity_ids: number[];
   furnishing_items?: Record<string, number>;
+  furnishing_other?: string | null;
   media: { id: number; type: string; status: string; is_thumbnail: boolean; sort: number; urls: MediaUrls | null }[];
   limits: { max_photos: number; allow_video: boolean };
   beds_total: number | null; beds_available: number | null; is_premium: boolean; is_featured: boolean;

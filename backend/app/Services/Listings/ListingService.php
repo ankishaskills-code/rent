@@ -34,9 +34,10 @@ class ListingService
             $property->loadMissing('category', 'locality');
             $this->applyCategoryRules($property);
             // Item details only make sense for semi / fully furnished; keep them clean and ordered.
-            $property->furnishing_items = in_array($property->furnishing, ['semi', 'full'], true)
-                ? FurnishingItems::normalize($property->furnishing_items)
-                : null;
+            $furnished = in_array($property->furnishing, ['semi', 'full'], true);
+            $property->furnishing_items = $furnished ? FurnishingItems::normalize($property->furnishing_items) : null;
+            $other = $furnished ? trim(preg_replace('/\s+/u', ' ', (string) $property->furnishing_other)) : '';
+            $property->furnishing_other = $other === '' ? null : $other;
             $property->city_id = $property->locality->city_id;
 
             // Material edits to a live listing go back to moderation.

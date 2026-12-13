@@ -50,7 +50,7 @@ void main() {
 
     await t.tap(find.text('Save & continue')); // basics → details
     await t.pumpAndSettle();
-    expect(find.text("What's included?"), findsOneWidget);
+    expect(find.text("What's included? (semi-furnished and furnished)"), findsOneWidget);
     expect(find.text('How many: Bed'), findsOneWidget); // loaded from the listing
 
     await t.tap(find.widgetWithText(FilterChip, 'Fan'));
@@ -63,11 +63,13 @@ void main() {
     await t.tap(find.descendant(of: fanRow, matching: find.byTooltip('More')));
     await t.pump();
 
+    await t.enterText(find.widgetWithText(TextField, 'Other items (optional)'), 'Shoe rack, mirror');
     await t.tap(find.text('Save & continue'));
     await t.pumpAndSettle();
     final patch = be.requests.where((r) => r.method == 'PATCH').last;
     final body = jsonDecode(patch.body) as Map<String, dynamic>;
     expect(body['furnishing_items'], {'bed': 2, 'fan': 3, 'fridge': 1});
+    expect(body['furnishing_other'], 'Shoe rack, mirror');
     // A past "available from" date is moved to today so the save isn't rejected.
     expect(DateTime.parse(body['available_from'] as String).isBefore(DateTime.now().subtract(const Duration(days: 1))), isFalse);
 
@@ -76,11 +78,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(ChoiceChip, 'Unfurnished'));
     await t.pump();
-    expect(find.text("What's included?"), findsNothing);
+    expect(find.text("What's included? (semi-furnished and furnished)"), findsNothing);
     await t.tap(find.text('Save & continue'));
     await t.pumpAndSettle();
     final body2 = jsonDecode(be.requests.where((r) => r.method == 'PATCH').last.body) as Map<String, dynamic>;
     expect(body2['furnishing'], 'unfurnished');
     expect(body2['furnishing_items'], isEmpty);
+    expect(body2['furnishing_other'], isNull);
   });
 }

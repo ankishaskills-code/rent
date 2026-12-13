@@ -90,4 +90,30 @@ class FurnishingItemsTest extends TestCase
             ['key' => 'fan', 'name' => 'Fan', 'name_hi' => 'पंखा', 'count' => 2],
         ], $items);
     }
+
+    public function test_other_items_saved_trimmed_and_shown(): void
+    {
+        $id = $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', $this->payload([
+            'furnishing_other' => "  Shoe rack,   mirror\n and iron  ",
+        ]))->assertCreated()->assertJsonPath('data.furnishing_other', 'Shoe rack, mirror and iron')->json('data.id');
+
+        $p = Property::sole();
+        $p->forceFill(['status' => Property::ACTIVE, 'published_at' => now(), 'expires_at' => now()->addDays(30)])->save();
+        app('auth')->forgetGuards();
+        $this->getJson("/api/v1/properties/{$id}")->assertOk()->assertJsonPath('data.furnishing_other', 'Shoe rack, mirror and iron');
+
+        // Cleared together with the checklist when the home is unfurnished
+        $this->actingAs($this->owner)->patchJson("/api/v1/owner/properties/{$id}", ['furnishing' => 'unfurnished'])
+            ->assertOk()->assertJsonPath('data.furnishing_other', null);
+    }
+
+    public function test_other_items_reject_contact_details(): void
+    {
+        foreach (['Call 98390 12345 for more', 'see wa.me/919839012345', 'mail me at ram@gmail.com', 'insta @ramflats'] as $text) {
+            $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', $this->payload(['furnishing_other' => $text]))
+                ->assertUnprocessable()->assertJsonValidationErrors('furnishing_other');
+        }
+        $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', $this->payload(['furnishing_other' => str_repeat('a', 201)]))
+            ->assertUnprocessable()->assertJsonValidationErrors('furnishing_other');
+    }
 }

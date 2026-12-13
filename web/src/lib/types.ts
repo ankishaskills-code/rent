@@ -44,6 +44,7 @@ export type PropertyDetail = PropertyCard & {
   contact_pref: "chat" | "call" | "whatsapp" | "all";
   rooms: Room[] | null;
   furnishing_items?: { key: string; name: string; name_hi: string; count: number }[];
+  furnishing_other?: string | null;
   amenities: { name: string; name_hi: string | null; slug: string; icon: string | null; group: string }[];
   media: { id: number; type: "image" | "video"; urls: MediaUrls; width: number | null; height: number | null }[];
   owner: { display_name: string; type: string | null; business_name: string | null; verified: boolean; member_since: string | null };

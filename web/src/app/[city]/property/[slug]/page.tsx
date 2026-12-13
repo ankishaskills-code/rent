@@ -127,17 +127,18 @@ export default async function ListingPage({ params }: P) {
 
           {p.description && <section><h2 className="text-lg font-bold">About this place</h2><p className="mt-2 whitespace-pre-line text-ink-700">{p.description}</p></section>}
 
-          {p.furnishing_items && p.furnishing_items.length > 0 && (
+          {((p.furnishing_items?.length ?? 0) > 0 || p.furnishing_other) && (
             <section><h2 className="text-lg font-bold">Furnishing details</h2>
               <p className="mt-1 text-sm text-ink-500">{p.furnishing === "full" ? "Fully furnished." : "Semi-furnished."} The owner provides:</p>
               <ul className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
-                {p.furnishing_items.map((it) => (
+                {(p.furnishing_items ?? []).map((it) => (
                   <li key={it.key} className="flex items-center gap-2 rounded-lg border border-ink-100 bg-white px-3 py-2">
                     <Icon name="check" className="h-4 w-4 shrink-0 text-brand-600" />
                     <span>{it.name}{it.count > 1 && <span className="ml-1 font-semibold text-ink-900">× {it.count}</span>}</span>
                   </li>
                 ))}
               </ul>
+              {p.furnishing_other && <p className="mt-2 text-sm text-ink-700"><span className="font-semibold">Also included:</span> {p.furnishing_other}</p>}
             </section>
           )}
 

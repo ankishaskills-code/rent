@@ -84,6 +84,7 @@ class PropertyDetail extends PropertyCard {
         availableFrom = _s(j['available_from']),
         rooms = _l(j['rooms']).map(Room.from).toList(),
         furnishingItems = _l(j['furnishing_items']).map(FurnishingEntry.from).toList(),
+        furnishingOther = _s(j['furnishing_other']),
         amenities = _l(j['amenities']).map((a) => a['name'] as String).toList(),
         images = _l(j['media']).where((m) => m['type'] == 'image').map((m) => Media.from(m['urls'])).toList(),
         ownerName = _m(j['owner'])['business_name'] as String? ?? _m(j['owner'])['display_name'] as String? ?? 'Owner',
@@ -102,6 +103,7 @@ class PropertyDetail extends PropertyCard {
   final String contactPref, ownerName, verificationNote;
   final List<Room> rooms;
   final List<FurnishingEntry> furnishingItems;
+  final String? furnishingOther;
   final List<String> amenities;
   final List<Media> images;
   final List<PropertyCard> similar;
