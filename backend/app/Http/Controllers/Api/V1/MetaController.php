@@ -28,6 +28,7 @@ class MetaController extends Controller
             'locales' => ['en', 'hi'],
             'otp_length' => config('rentmatch.otp.length'),
             'auth' => $this->authConfig(),
+            'furnishing_items' => \App\Support\FurnishingItems::catalog(),
             'settings' => $public,
         ]]);
     }

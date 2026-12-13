@@ -25,6 +25,7 @@ class OwnerPropertyResource extends JsonResource
             'city' => $this->city->only(['id', 'name', 'slug']),
             ...collect(\App\Models\Property::OWNER_FIELDS)->except([0, 1])->mapWithKeys(fn ($f) => [$f => $this->{$f}])->all(),
             'available_from' => $this->available_from?->toDateString(),
+            'furnishing_items' => (object) ($this->furnishing_items ?? []),   // always a JSON object
             'amenity_ids' => $this->amenities->pluck('id'),
             'media' => $this->media->map(fn ($m) => [
                 'id' => $m->id, 'type' => $m->type, 'status' => $m->status, 'is_thumbnail' => $m->is_thumbnail,

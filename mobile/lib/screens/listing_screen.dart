@@ -192,6 +192,7 @@ class _ListingScreenState extends State<ListingScreen> {
               _h('Details'),
               Wrap(runSpacing: 12, children: [for (final f in fact) SizedBox(width: (MediaQuery.of(context).size.width - 32) / 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(f.$1, style: const TextStyle(color: Brand.muted, fontSize: 12)), Text(f.$2, style: const TextStyle(fontWeight: FontWeight.w600))]))]),
               if (p.description != null) ...[_h('About this place'), Text(p.description!)],
+              if (p.furnishingItems.isNotEmpty) ...[_h('Furnishing details'), Wrap(spacing: 6, runSpacing: 6, children: p.furnishingItems.map((f) => Pill('✓ ${f.label}')).toList())],
               if (p.amenities.isNotEmpty) ...[_h('Amenities'), Wrap(spacing: 6, runSpacing: 6, children: p.amenities.map((a) => Pill('✓ $a')).toList())],
               if (p.rules != null) ...[_h('House rules'), Text(p.rules!)],
               _h('Owner'),

@@ -43,6 +43,7 @@ export type PropertyDetail = PropertyCard & {
   electricity_included: boolean;
   contact_pref: "chat" | "call" | "whatsapp" | "all";
   rooms: Room[] | null;
+  furnishing_items?: { key: string; name: string; name_hi: string; count: number }[];
   amenities: { name: string; name_hi: string | null; slug: string; icon: string | null; group: string }[];
   media: { id: number; type: "image" | "video"; urls: MediaUrls; width: number | null; height: number | null }[];
   owner: { display_name: string; type: string | null; business_name: string | null; verified: boolean; member_since: string | null };
@@ -67,3 +68,6 @@ export type Me = {
   owner_profile: { type: string; business_name: string | null; verification_status: string; gstin: string | null; rera_number: string | null; about: string | null } | null;
   tenant_profile: { gender: string | null; occupation: string | null; occupation_type: string | null; preferred_city_id: number | null } | null;
 };
+
+/** Item an owner can tick for a semi / fully furnished listing (from /config). */
+export type FurnishingItem = { key: string; name: string; name_hi: string; countable: boolean };

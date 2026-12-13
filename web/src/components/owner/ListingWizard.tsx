@@ -4,16 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
 import type { OwnerProperty } from "@/lib/owner-types";
-import type { Amenity, Category, Locality } from "@/lib/types";
+import type { Amenity, Category, FurnishingItem, Locality } from "@/lib/types";
 import { Icon } from "../Icon";
 
-type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; citySlug: string; startStep?: number };
+type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; citySlug: string; startStep?: number };
 
 const STEPS = ["Basics", "Details & rent", "Description", "Photos", "Review"];
 const rupees = (paise: number | null | undefined) => (paise ? String(Math.round(paise / 100)) : "");
 const paise = (r: string) => (r.trim() === "" ? null : Math.round(Number(r.replace(/[^\d.]/g, "")) * 100));
 
-export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, citySlug, startStep = 0 }: Props) {
+export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, furnishingItems = [], citySlug, startStep = 0 }: Props) {
   const router = useRouter();
   const [step, setStep] = useState(initial ? Math.min(startStep, 4) : 0);
   const [p, setP] = useState<OwnerProperty | null>(initial);
@@ -26,7 +26,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
   const [f, setF] = useState(() => ({
     group: initial?.category.group ?? "", category_id: initial?.category_id ?? 0, title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
     rent: rupees(initial?.rent), deposit: rupees(initial?.deposit), maintenance: rupees(initial?.maintenance),
-    available_from: initial?.available_from ?? new Date().toISOString().slice(0, 10),
+    available_from: (() => { const today = new Date().toISOString().slice(0, 10); const d = initial?.available_from; return d && d > today ? d : today; })(),
     bedrooms: initial?.bedrooms?.toString() ?? "", bathrooms: initial?.bathrooms?.toString() ?? "", furnishing: initial?.furnishing ?? "",
     floor: initial?.floor?.toString() ?? "", total_floors: initial?.total_floors?.toString() ?? "", area_sqft: initial?.area_sqft?.toString() ?? "",
     parking: initial?.parking ?? "", water_supply: initial?.water_supply ?? "", power_backup: initial?.power_backup ?? false,
@@ -35,6 +35,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     description: initial?.description ?? "", rules: initial?.rules ?? "", address: initial?.address ?? "",
     lat: initial?.lat?.toString() ?? "", lng: initial?.lng?.toString() ?? "", contact_pref: initial?.contact_pref ?? "chat",
     amenity_ids: initial?.amenity_ids ?? [] as number[],
+    furnishing_items: { ...(initial?.furnishing_items ?? {}) } as Record<string, number>,
   }));
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -54,6 +55,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     if (s === 1) return {
       rent: paise(f.rent), deposit: paise(f.deposit) ?? 0, maintenance: paise(f.maintenance) ?? 0, available_from: f.available_from || null,
       ...(hidden("bedrooms") ? {} : { bedrooms: n(f.bedrooms) }), bathrooms: n(f.bathrooms), furnishing: f.furnishing || null,
+      furnishing_items: f.furnishing === "semi" || f.furnishing === "full" ? f.furnishing_items : {},
       floor: n(f.floor), total_floors: n(f.total_floors), area_sqft: n(f.area_sqft), parking: f.parking || null, water_supply: f.water_supply || null,
       power_backup: f.power_backup, electricity_included: f.electricity_included, food_available: f.food_available,
       gender_pref: f.gender_pref, ...(hidden("tenant_pref") ? {} : { tenant_pref: f.tenant_pref }),
@@ -154,6 +156,10 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
               <Sel label="Available for" v={f.gender_pref} on={(v) => set("gender_pref", v)} required={req("gender_pref")} opts={[["any", "Anyone"], ["male", "Boys / men"], ["female", "Girls / women"]]} />
               {!hidden("tenant_pref") && <Sel label="Preferred tenants" v={f.tenant_pref} on={(v) => set("tenant_pref", v)} opts={[["any", "Family & bachelors"], ["family", "Family only"], ["bachelor", "Bachelors only"]]} />}
             </div>
+            {(f.furnishing === "semi" || f.furnishing === "full") && furnishingItems.length > 0 && (
+              <FurnishingPicker items={furnishingItems} value={f.furnishing_items} onChange={(v) => set("furnishing_items", v)}
+                semi={f.furnishing === "semi"} error={fieldErr("furnishing_items")} />
+            )}
             <div className="flex flex-wrap gap-5 text-sm">
               <Check label="Power backup" v={f.power_backup} on={(v) => set("power_backup", v)} />
               <Check label="Electricity included in rent" v={f.electricity_included} on={(v) => set("electricity_included", v)} />
@@ -229,7 +235,7 @@ function Sel({ label, v, on, opts, required, err }: { label: string; v: string; 
   return <label><span className="label">{label}{required && " *"}</span><select className="input" value={v} onChange={(e) => on(e.target.value)}>{opts.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select>{err && <span className="text-sm text-red-700">{err}</span>}</label>;
 }
 function Check({ label, v, on }: { label: string; v: boolean; on: (v: boolean) => void }) {
-  return <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={v} onChange={(e) => on(e.target.checked)} />{label}</label>;
+  return <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 shrink-0 accent-brand-600" checked={v} onChange={(e) => on(e.target.checked)} />{label}</label>;
 }
 
 function LocalityPicker({ citySlug, localities, value, onChange, onAdded, error }: { citySlug: string; localities: Locality[]; value: number; onChange: (id: number) => void; onAdded: (l: Locality) => void; error?: string }) {
@@ -372,5 +378,45 @@ function Review({ p, hasRooms }: { p: OwnerProperty; hasRooms: boolean }) {
       ) : <p className="text-sm text-ink-700">This listing is <strong>{p.status}</strong>. Your changes are saved.</p>}
       <p className="text-xs text-ink-500">Listings are reviewed by our team (usually within a few hours) to keep fake ads out.</p>
     </div>
+  );
+}
+
+/** "What's included?" checklist for semi / fully furnished listings, with counts for items like beds and fans. */
+function FurnishingPicker({ items, value, onChange, semi, error }: {
+  items: FurnishingItem[]; value: Record<string, number>; onChange: (v: Record<string, number>) => void; semi: boolean; error?: string;
+}) {
+  const setCount = (key: string, n: number) => {
+    const next = { ...value };
+    if (n <= 0) delete next[key]; else next[key] = Math.min(n, 20);
+    onChange(next);
+  };
+  const picked = Object.keys(value).length;
+  return (
+    <fieldset className="rounded-xl border border-ink-100 bg-canvas p-4">
+      <legend className="px-1 text-sm font-semibold">What&apos;s included? <span className="font-normal text-ink-500">({semi ? "semi-furnished" : "fully furnished"})</span></legend>
+      <p className="mb-3 text-xs text-ink-500">Tick the items you provide. Tenants see this list on your listing, so they know exactly what they get.{picked > 0 && ` ${picked} selected.`}</p>
+      <ul className="grid grid-cols-2 gap-2 xl:grid-cols-3">
+        {items.map((it) => {
+          const n = value[it.key] ?? 0;
+          const on = n > 0;
+          return (
+            <li key={it.key} className={`flex min-h-11 flex-wrap items-center justify-end gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-sm ${on ? "border-brand-500 bg-brand-50" : "border-ink-100 bg-white"}`}>
+              <label className="flex min-h-8 min-w-0 flex-1 basis-24 cursor-pointer items-center gap-2 leading-tight">
+                <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={on} onChange={(e) => setCount(it.key, e.target.checked ? 1 : 0)} />
+                <span>{it.name}</span>
+              </label>
+              {on && it.countable && (
+                <span className="flex shrink-0 items-center gap-1" role="group" aria-label={`Number of ${it.name}`}>
+                  <button type="button" className="grid h-7 w-7 place-items-center rounded-md border border-ink-300 bg-white font-bold" onClick={() => setCount(it.key, n - 1)} aria-label={`Fewer ${it.name}`}>−</button>
+                  <span className="w-5 text-center font-semibold tabular-nums" aria-live="polite">{n}</span>
+                  <button type="button" className="grid h-7 w-7 place-items-center rounded-md border border-ink-300 bg-white font-bold disabled:opacity-40" onClick={() => setCount(it.key, n + 1)} disabled={n >= 20} aria-label={`More ${it.name}`}>+</button>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    </fieldset>
   );
 }

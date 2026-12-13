@@ -6,6 +6,7 @@ use App\Models\Property;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\FurnishingItems;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -32,6 +33,10 @@ class ListingService
 
             $property->loadMissing('category', 'locality');
             $this->applyCategoryRules($property);
+            // Item details only make sense for semi / fully furnished; keep them clean and ordered.
+            $property->furnishing_items = in_array($property->furnishing, ['semi', 'full'], true)
+                ? FurnishingItems::normalize($property->furnishing_items)
+                : null;
             $property->city_id = $property->locality->city_id;
 
             // Material edits to a live listing go back to moderation.

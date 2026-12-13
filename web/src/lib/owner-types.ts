@@ -10,6 +10,7 @@ export type OwnerProperty = {
   parking: string | null; water_supply: string | null; power_backup: boolean; electricity_included: boolean;
   gender_pref: string; tenant_pref: string; food_available: boolean; rules: string | null; contact_pref: string;
   amenity_ids: number[];
+  furnishing_items?: Record<string, number>;
   media: { id: number; type: string; status: string; is_thumbnail: boolean; sort: number; urls: MediaUrls | null }[];
   limits: { max_photos: number; allow_video: boolean };
   beds_total: number | null; beds_available: number | null; is_premium: boolean; is_featured: boolean;

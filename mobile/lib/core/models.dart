@@ -83,6 +83,7 @@ class PropertyDetail extends PropertyCard {
         contactPref = j['contact_pref'] as String? ?? 'chat',
         availableFrom = _s(j['available_from']),
         rooms = _l(j['rooms']).map(Room.from).toList(),
+        furnishingItems = _l(j['furnishing_items']).map(FurnishingEntry.from).toList(),
         amenities = _l(j['amenities']).map((a) => a['name'] as String).toList(),
         images = _l(j['media']).where((m) => m['type'] == 'image').map((m) => Media.from(m['urls'])).toList(),
         ownerName = _m(j['owner'])['business_name'] as String? ?? _m(j['owner'])['display_name'] as String? ?? 'Owner',
@@ -100,6 +101,7 @@ class PropertyDetail extends PropertyCard {
   final bool powerBackup, ownerVerified, isSaved, isOwn, isPublic;
   final String contactPref, ownerName, verificationNote;
   final List<Room> rooms;
+  final List<FurnishingEntry> furnishingItems;
   final List<String> amenities;
   final List<Media> images;
   final List<PropertyCard> similar;
@@ -148,6 +150,21 @@ class Category {
   final Set<String> required, hidden;
   final bool hasRooms;
   final List<Category> children;
+}
+
+/// An item an owner can tick for a semi / fully furnished listing (from /config).
+class FurnishingItemDef {
+  FurnishingItemDef.from(Map<String, dynamic> j) : key = j['key'] as String, name = j['name'] as String, countable = j['countable'] == true;
+  final String key, name;
+  final bool countable;
+}
+
+/// "Bed × 2" on a listing.
+class FurnishingEntry {
+  FurnishingEntry.from(Map<String, dynamic> j) : name = j['name'] as String, count = _i(j['count']) ?? 1;
+  final String name;
+  final int count;
+  String get label => count > 1 ? '$name × $count' : name;
 }
 
 class Amenity {

@@ -25,6 +25,7 @@ class PropertyDetailResource extends PropertyCardResource
                 ? $this->pgRooms->where('is_active', true)->map(fn ($r) => $r->only(['id', 'label', 'sharing', 'rent_per_bed', 'food_charges', 'ac', 'attached_bathroom'])
                     + ['available_beds' => $r->availableBeds(), 'status' => $r->availableBeds() > 0 ? 'available' : 'full'])->values()
                 : null,
+            'furnishing_items' => \App\Support\FurnishingItems::present($this->furnishing_items),
             'amenities' => $this->amenities->map->only(['name', 'name_hi', 'slug', 'icon', 'group'])->values(),
             'media' => $this->media->where('status', 'ready')->map(fn ($m) => [
                 'id' => $m->id, 'type' => $m->type, 'urls' => $m->urls(), 'width' => $m->width, 'height' => $m->height,

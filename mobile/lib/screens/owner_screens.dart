@@ -135,6 +135,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   List<Category> groups = [];
   List<Locality> localities = [];
   List<Amenity> amenities = [];
+  List<FurnishingItemDef> furnishingDefs = [];
   bool busy = false;
   Map<String, List<String>> errors = {};
 
@@ -148,6 +149,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   bool food = false, power = false;
   DateTime available = DateTime.now();
   final amenityIds = <int>{};
+  final furnItems = <String, int>{}; // item key → count (semi / full furnished only)
+  bool get furnished => furnishing == 'semi' || furnishing == 'full';
 
   Category? get grp => groups.where((g) => g.slug == group).firstOrNull;
   Category? get sub => grp?.children.where((c) => c.id == categoryId).firstOrNull;
@@ -163,12 +166,13 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
 
   Future<void> init() async {
     final api = AppScope.read(context).api;
-    final r = await Future.wait([api.get('categories'), api.get('cities/${AppConfig.defaultCity}/localities'), api.get('amenities'), if (id != null) api.get('owner/properties/$id')]);
+    final r = await Future.wait([api.get('categories'), api.get('cities/${AppConfig.defaultCity}/localities'), api.get('amenities'), api.get('config'), if (id != null) api.get('owner/properties/$id')]);
     setState(() {
       groups = (r[0]['data'] as List).map((e) => Category.from(Map<String, dynamic>.from(e))).toList();
       localities = (r[1]['data'] as List).map((e) => Locality.from(Map<String, dynamic>.from(e))).toList();
       amenities = (r[2]['data'] as List).map((e) => Amenity.from(Map<String, dynamic>.from(e))).toList();
-      if (id != null) _fill(Map<String, dynamic>.from(r[3]['data']));
+      furnishingDefs = ((r[3]['data'] as Map)['furnishing_items'] as List? ?? []).map((e) => FurnishingItemDef.from(Map<String, dynamic>.from(e))).toList();
+      if (id != null) _fill(Map<String, dynamic>.from(r[4]['data']));
     });
   }
 
@@ -185,7 +189,10 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     description.text = p['description'] ?? ''; rules.text = p['rules'] ?? ''; address.text = p['address'] ?? '';
     furnishing = p['furnishing'] ?? ''; gender = p['gender_pref'] ?? 'any'; tenant = p['tenant_pref'] ?? 'any'; contact = p['contact_pref'] ?? 'chat';
     food = p['food_available'] == true; power = p['power_backup'] == true;
-    available = DateTime.tryParse('${p['available_from']}') ?? DateTime.now();
+    // An old date (listing created weeks ago) would block every save, so start from today.
+    final from = DateTime.tryParse('${p['available_from']}');
+    available = from != null && from.isAfter(DateTime.now()) ? from : DateTime.now();
+    furnItems..clear()..addAll(((p['furnishing_items'] as Map?) ?? {}).map((k, v) => MapEntry('$k', int.tryParse('$v') ?? 1)));
     amenityIds..clear()..addAll((p['amenity_ids'] as List).cast<int>());
   }
 
@@ -198,6 +205,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
             'rent': _paise(rent), 'deposit': _paise(deposit) ?? 0, 'maintenance': _paise(maintenance) ?? 0,
             'available_from': available.toIso8601String().substring(0, 10),
             if (!hidden('bedrooms')) 'bedrooms': _n(bedrooms), 'bathrooms': _n(bathrooms), 'furnishing': furnishing.isEmpty ? null : furnishing,
+            'furnishing_items': furnished ? furnItems : <String, int>{},
             'floor': _n(floor), 'total_floors': _n(totalFloors), 'gender_pref': gender, if (!hidden('tenant_pref')) 'tenant_pref': tenant,
             'food_available': food, 'power_backup': power,
           },
@@ -339,10 +347,37 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
         num('Bathrooms', bathrooms, k: 'bathrooms'),
         Row(children: [Expanded(child: num('Floor (0 = ground)', floor, k: 'floor')), const SizedBox(width: 12), Expanded(child: num('Total floors', totalFloors, k: 'total_floors'))]),
         choice('Furnishing${req('furnishing') ? ' *' : ''}', furnishing, const [('unfurnished', 'Unfurnished'), ('semi', 'Semi'), ('full', 'Full')], (v) => furnishing = v),
+        if (furnished && furnishingDefs.isNotEmpty) ..._furnishingPicker(),
         choice('Available for', gender, const [('any', 'Anyone'), ('male', 'Boys / men'), ('female', 'Girls / women')], (v) => gender = v),
         if (!hidden('tenant_pref')) choice('Preferred tenants', tenant, const [('any', 'Any'), ('family', 'Family'), ('bachelor', 'Bachelors')], (v) => tenant = v),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Food available'), value: food, onChanged: (v) => setState(() => food = v)),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Power backup'), value: power, onChanged: (v) => setState(() => power = v)),
+      ];
+
+  /// "What's included?" — tick items; beds, fans, ACs etc. also get a count.
+  List<Widget> _furnishingPicker() => [
+        const Padding(padding: EdgeInsets.only(top: 12, bottom: 2), child: Text("What's included?", style: TextStyle(fontWeight: FontWeight.w600))),
+        const Text('Tick the items you provide. Tenants see this list on your listing.', style: TextStyle(color: Brand.muted, fontSize: 12)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final d in furnishingDefs)
+            FilterChip(
+              label: Text(d.name),
+              selected: furnItems.containsKey(d.key),
+              onSelected: (v) => setState(() => v ? furnItems[d.key] = 1 : furnItems.remove(d.key)),
+            ),
+        ]),
+        for (final d in furnishingDefs.where((d) => d.countable && furnItems.containsKey(d.key)))
+          Row(children: [
+            Expanded(child: Text('How many: ${d.name}')),
+            IconButton(tooltip: 'Fewer', icon: const Icon(Icons.remove_circle_outline), onPressed: () => setState(() {
+              final n = furnItems[d.key]! - 1;
+              n <= 0 ? furnItems.remove(d.key) : furnItems[d.key] = n;
+            })),
+            SizedBox(width: 24, child: Text('${furnItems[d.key]}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))),
+            IconButton(tooltip: 'More', icon: const Icon(Icons.add_circle_outline), onPressed: furnItems[d.key]! >= 20 ? null : () => setState(() => furnItems[d.key] = furnItems[d.key]! + 1)),
+          ]),
+        if (err('furnishing_items') != null) Text(err('furnishing_items')!, style: const TextStyle(color: Colors.red)),
       ];
 
   List<Widget> _description() => [

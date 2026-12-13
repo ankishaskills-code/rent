@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Locality;
 use App\Models\PropertyCategory;
+use App\Support\FurnishingItems;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -38,6 +39,12 @@ class PropertyRequest extends FormRequest
             'maintenance' => ['sometimes', 'nullable', 'integer', 'between:0,10000000'],
             'available_from' => ['sometimes', 'nullable', 'date', 'after_or_equal:today', 'before:+1 year'],
             'furnishing' => ['sometimes', 'nullable', Rule::in(['unfurnished', 'semi', 'full'])],
+            // {item_key: count} — ticked items for semi/fully furnished listings (see FurnishingItems)
+            'furnishing_items' => ['sometimes', 'nullable', 'array', 'max:'.count(FurnishingItems::ITEMS), function ($attr, $value, $fail) {
+                if ($msg = FurnishingItems::error($value)) {
+                    $fail($msg);
+                }
+            }],
             'bedrooms' => ['sometimes', 'nullable', 'integer', 'between:0,20'],
             'bathrooms' => ['sometimes', 'nullable', 'integer', 'between:0,20'],
             'floor' => ['sometimes', 'nullable', 'integer', 'between:-2,100'],
