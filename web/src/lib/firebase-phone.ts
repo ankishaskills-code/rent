@@ -23,13 +23,22 @@ function getFirebaseAuth(cfg: FirebaseWebConfig): Promise<Auth> {
 export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string, recaptchaElementId: string): Promise<ConfirmationResult> {
   const auth = await getFirebaseAuth(cfg);
   const { RecaptchaVerifier, signInWithPhoneNumber } = await import("firebase/auth");
-  verifier?.clear();
-  verifier = new RecaptchaVerifier(auth, recaptchaElementId, { size: "invisible" });
+  // A fresh element for every send / resend: re-using the same element makes reCAPTCHA fail with
+  // "already rendered", which broke "Resend code".
+  try { verifier?.clear(); } catch { /* already gone */ }
+  verifier = null;
+  const host = document.getElementById(recaptchaElementId);
+  if (!host) throw new Error("Please reload the page and try again.");
+  host.replaceChildren();
+  const el = document.createElement("div");
+  host.appendChild(el);
+  verifier = new RecaptchaVerifier(auth, el, { size: "invisible" });
   try {
     return await signInWithPhoneNumber(auth, `+91${phone10}`, verifier);
   } catch (e) {
-    verifier.clear();
+    try { verifier?.clear(); } catch { /* ignore */ }
     verifier = null;
+    console.error("Firebase phone sign-in failed", e);
     throw new Error(firebaseMessage(e));
   }
 }
@@ -43,6 +52,7 @@ export async function confirmFirebaseCode(cfg: FirebaseWebConfig, confirmation: 
     await (await getFirebaseAuth(cfg)).signOut();
     return token;
   } catch (e) {
+    console.error("Firebase code check failed", e);
     throw new Error(firebaseMessage(e));
   }
 }
@@ -57,6 +67,17 @@ function firebaseMessage(e: unknown): string {
     "auth/quota-exceeded": "We can't send SMS right now. Please try again in a while.",
     "auth/captcha-check-failed": "Security check failed. Please reload the page and try again.",
     "auth/network-request-failed": "No internet connection. Please try again.",
+    "auth/missing-verification-code": "Enter the 6-digit code.",
+    "auth/invalid-verification-id": "This code request has expired. Tap Resend code.",
+    "auth/session-expired": "This code has expired. Please ask for a new one.",
+    "auth/billing-not-enabled": "SMS login is not active yet (site setup pending). Please try again later.",
+    "auth/operation-not-allowed": "Phone login is not turned on yet (site setup pending).",
+    "auth/unauthorized-domain": "This website is not yet allowed for login (site setup pending).",
+    "auth/invalid-app-credential": "Security check failed. Please reload the page and try again.",
+    "auth/missing-app-credential": "Security check failed. Please reload the page and try again.",
+    "auth/user-disabled": "This number has been blocked. Contact support.",
   };
-  return map[code] ?? "Something went wrong. Please try again.";
+  if (map[code]) return map[code];
+  // Unknown problem: show the code so it can be reported and fixed.
+  return code ? `Something went wrong (${code}). Please try again.` : "Something went wrong. Please try again.";
 }

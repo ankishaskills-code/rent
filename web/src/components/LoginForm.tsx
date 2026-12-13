@@ -65,8 +65,8 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
     } finally { setBusy(false); }
   }
 
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
+  async function verify(e?: React.FormEvent, codeOverride?: string) {
+    e?.preventDefault();
     setBusy(true); setError("");
     try {
       if (fb) {
@@ -74,13 +74,13 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
         if (!token) {
           if (!confirmation.current) throw new Error("Please ask for a new code.");
           const { confirmFirebaseCode } = await import("@/lib/firebase-phone");
-          token = await confirmFirebaseCode(fb, confirmation.current, code);
+          token = await confirmFirebaseCode(fb, confirmation.current, codeOverride ?? code);
           setIdToken(token);
         }
         const r = await post("firebase", { id_token: token, ...(step === "signup" ? { name, role } : {}), device_name: "Web browser" });
         if (r.needs_signup) { setIsNew(true); setStep("signup"); setBusy(false); return; }
       } else {
-        await post("otp-verify", { phone, code, ...(isNew ? { name, role } : {}), device_name: "Web browser" });
+        await post("otp-verify", { phone, code: codeOverride ?? code, ...(isNew ? { name, role } : {}), device_name: "Web browser" });
       }
       window.location.href = safeNext(next);
     } catch (err) { setError((err as Error).message); setBusy(false); }
@@ -112,7 +112,12 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           <div>
             <label className="label" htmlFor="code">6-digit code</label>
             <input id="code" className="input text-center text-lg tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+              value={code} autoFocus onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+                setCode(v);
+                // Code typed, pasted or picked from the keyboard's SMS suggestion: log in straight away.
+                if (v.length === 6 && v !== code && !busy && !isNew) void verify(undefined, v);
+              }} />
           </div>
           </>)}
           {isNew && (

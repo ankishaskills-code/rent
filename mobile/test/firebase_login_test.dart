@@ -57,15 +57,13 @@ void main() {
 
     expect(v.sentTo, '9839077777');
     expect(be.requests.where((r) => r.url.path.contains('otp')), isEmpty, reason: 'server OTP is not used');
+    // Six digits are checked straight away (no button tap needed), as with SMS autofill.
     await t.enterText(find.widgetWithText(TextField, '6-digit code'), '000000');
-    await t.pump();
-    await t.tap(find.text('Log in'));
     await t.pumpAndSettle();
     expect(find.text('That code is not correct. Please check and try again.'), findsOneWidget);
 
+    // Six digits are checked straight away (no button tap needed), as with SMS autofill.
     await t.enterText(find.widgetWithText(TextField, '6-digit code'), '123456');
-    await t.pump();
-    await t.tap(find.text('Log in'));
     await t.pumpAndSettle();
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.text('+91 9839077777 is verified. Tell us a little about you.'), findsOneWidget);

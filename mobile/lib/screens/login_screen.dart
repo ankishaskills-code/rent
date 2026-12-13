@@ -139,7 +139,11 @@ class _LoginScreenState extends State<LoginScreen> {
           else ...[
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('Sent to +91 ${_phone.text}'), TextButton(onPressed: () => setState(() { otpSent = false; _code.clear(); }), child: const Text('Change'))]),
           TextField(controller: _code, keyboardType: TextInputType.number, maxLength: 6, autofillHints: const [AutofillHints.oneTimeCode], inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, letterSpacing: 8), decoration: const InputDecoration(labelText: '6-digit code', counterText: ''), onChanged: (_) => setState(() {})),
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, letterSpacing: 8), decoration: const InputDecoration(labelText: '6-digit code', counterText: ''), onChanged: (v) {
+                setState(() {});
+                // Code typed, pasted or filled from the SMS suggestion: log in straight away.
+                if (v.length == 6 && !busy && !isNew && idToken == null) verify();
+              }),
           ],
           if (isNew) ...[
             const SizedBox(height: 12),
