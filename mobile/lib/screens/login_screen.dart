@@ -32,12 +32,16 @@ class _LoginScreenState extends State<LoginScreen> {
   Timer? _t;
   String? error;
   String? idToken; // Firebase: proof of the number, kept while we ask a new user for name and role
+  int _sendId = 0; // bumps on every send and on cancel, so a late answer from a cancelled send is ignored
+  int waited = 0; // seconds spent on the current send
+  Timer? _waitTimer;
 
   bool get useFirebase => AppScope.read(context).phoneProvider == 'firebase';
 
   @override
   void dispose() {
     _t?.cancel();
+    _waitTimer?.cancel();
     super.dispose();
   }
 
@@ -47,33 +51,56 @@ class _LoginScreenState extends State<LoginScreen> {
     _t = Timer.periodic(const Duration(seconds: 1), (t) { if (!mounted) return; setState(() => cooldown--); if (cooldown <= 0) t.cancel(); });
   }
 
+  /// Stops waiting for the current send (Cancel button or the phone's Back button) and goes back to the number box.
+  void _cancelSend() {
+    _sendId++;
+    _waitTimer?.cancel();
+    setState(() { busy = false; error = null; waited = 0; });
+  }
+
+  /// Back from the code screen: start again with a (new) number.
+  void _changeNumber() {
+    _sendId++;
+    _waitTimer?.cancel();
+    setState(() { otpSent = false; busy = false; error = null; idToken = null; isNew = false; _code.clear(); });
+  }
+
   Future<void> send() async {
+    final id = ++_sendId;
+    _waitTimer?.cancel();
+    waited = 0;
+    _waitTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || id != _sendId || !busy) { t.cancel(); return; }
+      setState(() => waited++);
+    });
     setState(() { busy = true; error = null; });
-    if (useFirebase) return _sendFirebase();
+    if (useFirebase) return _sendFirebase(id);
     try {
       final r = await AppScope.read(context).sendOtp(_phone.text);
+      if (id != _sendId) return; // cancelled
       setState(() { otpSent = true; isNew = r['is_registered'] == false; });
       _startCooldown((r['resend_in'] as int?) ?? 60);
     } on ApiException catch (e) {
-      setState(() => error = e.message);
+      if (id == _sendId) setState(() => error = e.message);
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && id == _sendId) setState(() => busy = false);
     }
   }
 
-  Future<void> _sendFirebase() async {
+  Future<void> _sendFirebase(int id) async {
     final verifier = AppScope.read(context).phoneVerifier;
     try {
       if (verifier == null) throw PhoneAuthError('Login is not set up in this version of the app. Please update the app.');
-      await verifier.sendCode(_phone.text, onAutoVerified: (t) { if (mounted && idToken == null) _finishFirebase(t); });
-      if (mounted) setState(() { otpSent = true; isNew = false; });
+      await verifier.sendCode(_phone.text, onAutoVerified: (t) { if (mounted && id == _sendId && idToken == null) _finishFirebase(t); });
+      if (!mounted || id != _sendId) return; // cancelled while waiting
+      setState(() { otpSent = true; isNew = false; });
       _startCooldown(60);
     } on PhoneAuthError catch (e) {
-      if (mounted) setState(() => error = e.message);
+      if (mounted && id == _sendId) setState(() => error = e.message);
     } catch (e) {
-      if (mounted) setState(() => error = 'Something went wrong. Please try again. (${e.runtimeType})');
+      if (mounted && id == _sendId) setState(() => error = 'Something went wrong. Please try again. (${e.runtimeType})');
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted && id == _sendId) setState(() => busy = false);
     }
   }
 
@@ -119,7 +146,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
+    final sending = busy && !otpSent;
+    // Back while sending cancels the send; back on the code screen returns to the number box.
+    return PopScope(
+      canPop: !sending && !otpSent,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (sending) {
+          _cancelSend();
+        } else if (otpSent) {
+          _changeNumber();
+        }
+      },
+      child: SafeArea(
       child: ListView(padding: const EdgeInsets.all(24), children: [
         const SizedBox(height: 16),
         const CircleAvatar(radius: 28, backgroundColor: Brand.tealLight, child: Icon(Icons.lock_outline, color: Brand.teal)),
@@ -135,11 +174,17 @@ class _LoginScreenState extends State<LoginScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: busy || _phone.text.length != 10 || cooldown > 0 ? null : send, child: Text(busy ? 'Sending…' : cooldown > 0 ? 'Try again in ${cooldown}s' : 'Send code')),
+          FilledButton(onPressed: busy || _phone.text.length != 10 || cooldown > 0 ? null : send, child: Text(busy ? 'Sending… ${waited}s' : cooldown > 0 ? 'Try again in ${cooldown}s' : 'Send code')),
+          if (sending) ...[
+            const SizedBox(height: 8),
+            const Text('Google is checking this phone before sending the SMS. If a browser page opens, finish the check there.',
+                textAlign: TextAlign.center, style: TextStyle(color: Brand.muted, fontSize: 13)),
+            TextButton(onPressed: _cancelSend, child: const Text('Cancel')),
+          ],
         ] else ...[
           if (idToken != null) Text('+91 ${_phone.text} is verified. Tell us a little about you.')
           else ...[
-          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('Sent to +91 ${_phone.text}'), TextButton(onPressed: () => setState(() { otpSent = false; _code.clear(); }), child: const Text('Change'))]),
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('Sent to +91 ${_phone.text}'), TextButton(onPressed: _changeNumber, child: const Text('Change'))]),
           TextField(controller: _code, keyboardType: TextInputType.number, maxLength: 6, autofillHints: const [AutofillHints.oneTimeCode], inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, letterSpacing: 8), decoration: const InputDecoration(labelText: '6-digit code', counterText: ''), onChanged: (v) {
                 setState(() {});
@@ -167,6 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Colors.red.shade700))),
       ]),
+      ),
     );
   }
 }

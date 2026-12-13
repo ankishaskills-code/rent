@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,20 @@ class FakeVerifier implements PhoneVerifier {
     if (code != '123456') throw PhoneAuthError('That code is not correct. Please check and try again.');
     return 'fb-token';
   }
+}
+
+/// Firebase that never answers until the test says so.
+class HangingVerifier implements PhoneVerifier {
+  final sends = <String, Completer<void>>{};
+  @override
+  Future<void> sendCode(String phone10, {required void Function(String idToken) onAutoVerified}) {
+    final c = Completer<void>();
+    sends[phone10] = c;
+    return c.future;
+  }
+
+  @override
+  Future<String> confirm(String code) async => 'fb-token';
 }
 
 const user = {'id': 7, 'name': 'Neha Singh', 'phone': '919839077777', 'email': null, 'roles': ['owner'], 'owner_profile': null};
@@ -88,6 +104,52 @@ void main() {
     final state = await pump(t, be, FakeVerifier(autoToken: 'auto-token'));
     expect(state.signedIn, isTrue);
     expect(be.requests.where((r) => r.url.path.endsWith('auth/firebase')).single.body, contains('auto-token'));
+  });
+
+  testWidgets('Stuck on Sending: Cancel and Back stop it, a late answer is ignored, a new number can be sent', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final v = HangingVerifier();
+    final state = AppState(Api(client: FakeBackend().client))..phoneProvider = 'firebase'..phoneVerifier = v;
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: LoginScreen()))));
+    await t.enterText(find.byType(TextField), '9839077777');
+    await t.pump();
+    await t.tap(find.text('Send code'));
+    await t.pump(const Duration(seconds: 3));
+    expect(find.text('Sending… 3s'), findsOneWidget);
+
+    // Cancel button
+    await t.tap(find.text('Cancel'));
+    await t.pump();
+    expect(find.text('Send code'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+
+    // The cancelled request answers late: must not jump to the code screen.
+    v.sends['9839077777']!.complete();
+    await t.pump();
+    expect(find.text('Enter the code'), findsNothing);
+
+    // New number, send again, then the phone's Back button cancels it too.
+    await t.enterText(find.byType(TextField), '9839088888');
+    await t.pump();
+    await t.tap(find.text('Send code'));
+    await t.pump(const Duration(seconds: 1));
+    expect(v.sends.keys, contains('9839088888'));
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(find.text('Send code'), findsOneWidget);
+
+    // Send once more and let it succeed: the code screen appears; Back returns to the number box.
+    await t.tap(find.text('Send code'));
+    await t.pump();
+    v.sends['9839088888']!.complete();
+    await t.pump();
+    expect(find.text('Enter the code'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pump();
+    expect(find.text('Log in or sign up'), findsOneWidget);
+    await t.pump(const Duration(seconds: 61)); // let the resend cooldown timer finish
   });
 
   testWidgets('Firebase required but not set up in this build shows a clear message', (t) async {
