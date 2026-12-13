@@ -102,6 +102,7 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           </div>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0}>{busy ? "Sending…" : cooldown > 0 ? `Try again in ${cooldown}s` : "Send code"}</button>
+          {busy && fb && <p className="text-center text-xs text-ink-500" aria-live="polite">Quick security check… If Google shows a picture puzzle, solve it and tap Verify to get your code.</p>}
         </form>
       ) : (
         <form onSubmit={verify} className="mt-6 space-y-4">

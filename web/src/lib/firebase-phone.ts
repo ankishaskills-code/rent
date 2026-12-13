@@ -33,13 +33,21 @@ export async function sendFirebaseCode(cfg: FirebaseWebConfig, phone10: string, 
   const el = document.createElement("div");
   host.appendChild(el);
   verifier = new RecaptchaVerifier(auth, el, { size: "invisible" });
+  // If Google shows a picture puzzle and it is closed or left unsolved, Firebase waits forever.
+  // Stop after 2 minutes so the page never sits on "Sending…" with no message.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const giveUp = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject({ code: "rm/captcha-timeout" }), 120_000);
+  });
   try {
-    return await signInWithPhoneNumber(auth, `+91${phone10}`, verifier);
+    return await Promise.race([signInWithPhoneNumber(auth, `+91${phone10}`, verifier), giveUp]);
   } catch (e) {
     try { verifier?.clear(); } catch { /* ignore */ }
     verifier = null;
     console.error("Firebase phone sign-in failed", e);
     throw new Error(firebaseMessage(e));
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -67,6 +75,7 @@ function firebaseMessage(e: unknown): string {
     "auth/quota-exceeded": "We can't send SMS right now. Please try again in a while.",
     "auth/captcha-check-failed": "Security check failed. Please reload the page and try again.",
     "auth/network-request-failed": "No internet connection. Please try again.",
+    "rm/captcha-timeout": "The security check wasn't finished. Tap Send code and solve the picture puzzle if it appears.",
     "auth/missing-verification-code": "Enter the 6-digit code.",
     "auth/invalid-verification-id": "This code request has expired. Tap Resend code.",
     "auth/session-expired": "This code has expired. Please ask for a new one.",
