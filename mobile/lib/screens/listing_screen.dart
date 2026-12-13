@@ -177,9 +177,14 @@ class _ListingScreenState extends State<ListingScreen> {
               const SizedBox(height: 16),
               Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Row(children: [
                 _price(p.isPg ? 'Rent from' : 'Rent', inr(p.rent), p.isPg ? 'per bed' : 'per month'),
-                _price('Deposit', p.deposit > 0 ? inr(p.deposit) : 'None', ''),
+                _price('Advance', p.advanceMonths > 0 ? '${p.advanceMonths} mo' : 'None', p.advanceMonths > 0 ? inr(p.rent * p.advanceMonths) : ''),
+                _price('Deposit', p.deposit > 0 ? inr(p.deposit) : 'None', p.deposit > 0 ? 'refundable' : ''),
                 _price('Maintenance', p.maintenance > 0 ? inr(p.maintenance) : 'Included', ''),
               ]))),
+              if (p.advanceMonths > 0 || p.deposit > 0)
+                Padding(padding: const EdgeInsets.only(top: 6), child: Text(
+                  'To move in: ${inr(p.rent * p.advanceMonths + p.deposit)} (${[if (p.advanceMonths > 0) '${p.advanceMonths} month${p.advanceMonths == 1 ? '' : 's'} advance ${inr(p.rent * p.advanceMonths)}', if (p.deposit > 0) 'deposit ${inr(p.deposit)}'].join(' + ')})',
+                  style: const TextStyle(fontWeight: FontWeight.w600))),
               if (p.rooms.isNotEmpty) ...[
                 _h('Rooms & beds'),
                 for (final r in p.rooms)
@@ -234,7 +239,7 @@ class _ListingScreenState extends State<ListingScreen> {
   Widget _h(String t) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)));
   Widget _price(String label, String value, String sub) => Expanded(child: Column(children: [
         Text(label, style: const TextStyle(color: Brand.muted, fontSize: 12)),
-        Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
         if (sub.isNotEmpty) Text(sub, style: const TextStyle(color: Brand.muted, fontSize: 11)),
       ]));
 }

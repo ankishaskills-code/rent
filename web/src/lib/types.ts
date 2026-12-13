@@ -9,6 +9,8 @@ export type PropertyCard = {
   city: { name: string; slug: string };
   rent: number;
   deposit: number;
+  /** Months of rent paid in advance at move-in (0 = none). Separate from the refundable deposit. */
+  advance_months?: number;
   maintenance: number;
   furnishing: "unfurnished" | "semi" | "full" | null;
   bedrooms: number | null;

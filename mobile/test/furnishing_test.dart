@@ -16,7 +16,7 @@ Map<String, dynamic> ownerProp({String furnishing = 'semi', Map<String, int> ite
       'id': id, 'status': 'active', 'title': '2 BHK semi furnished flat', 'category_id': 11, 'locality_id': 3,
       'category': {'id': 11, 'name': '2 BHK', 'slug': '2-bhk', 'group': 'home'},
       'locality': {'id': 3, 'name': 'Kashi Nagar', 'slug': 'kashi-nagar', 'approved': true},
-      'rent': 900000, 'deposit': 1800000, 'maintenance': 0, 'available_from': '2026-01-01', // in the past on purpose
+      'rent': 900000, 'deposit': 1800000, 'advance_months': 1, 'maintenance': 0, 'available_from': '2026-01-01', // in the past on purpose
       'furnishing': furnishing, 'furnishing_items': items, 'bedrooms': 2, 'bathrooms': 1, 'floor': 1, 'total_floors': 2,
       'gender_pref': 'any', 'tenant_pref': 'family', 'food_available': false, 'power_backup': false, 'contact_pref': 'chat',
       'description': null, 'rules': null, 'address': null, 'amenity_ids': <int>[], 'media': <Map>[],
@@ -70,6 +70,7 @@ void main() {
     final body = jsonDecode(patch.body) as Map<String, dynamic>;
     expect(body['furnishing_items'], {'bed': 2, 'fan': 3, 'fridge': 1});
     expect(body['furnishing_other'], 'Shoe rack, mirror');
+    expect(body['advance_months'], 1); // loaded from the listing
     // A past "available from" date is moved to today so the save isn't rejected.
     expect(DateTime.parse(body['available_from'] as String).isBefore(DateTime.now().subtract(const Duration(days: 1))), isFalse);
 

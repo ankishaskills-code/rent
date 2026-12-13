@@ -24,6 +24,7 @@ class PropertyCard {
         city = _m(j['city'])['name'] as String,
         rent = _i(j['rent']) ?? 0,
         deposit = _i(j['deposit']) ?? 0,
+        advanceMonths = _i(j['advance_months']) ?? 0,
         maintenance = _i(j['maintenance']) ?? 0,
         furnishing = _s(j['furnishing']),
         bedrooms = _i(j['bedrooms']),
@@ -42,6 +43,8 @@ class PropertyCard {
 
   final String id, title, urlPath, categoryName, categoryGroup, locality, city, genderPref, tenantPref;
   final int rent, deposit, maintenance;
+  /// Months of rent paid in advance at move-in (0 = none). Separate from the refundable deposit.
+  final int advanceMonths;
   final String? furnishing;
   final int? bedrooms, bedsTotal, bedsAvailable, photosCount;
   final bool foodAvailable, featured, premium, verifiedOwner;

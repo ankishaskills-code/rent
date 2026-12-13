@@ -31,12 +31,15 @@ class Property extends Model
 
     /** Fields an owner may set. Everything else (status, flags, counters) is system-controlled. */
     public const OWNER_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'lat', 'lng',
-        'rent', 'deposit', 'maintenance', 'available_from', 'furnishing', 'furnishing_items', 'furnishing_other', 'bedrooms', 'bathrooms', 'floor',
+        'rent', 'deposit', 'advance_months', 'maintenance', 'available_from', 'furnishing', 'furnishing_items', 'furnishing_other', 'bedrooms', 'bathrooms', 'floor',
         'total_floors', 'area_sqft', 'parking', 'water_supply', 'power_backup', 'electricity_included',
         'gender_pref', 'tenant_pref', 'food_available', 'rules', 'contact_pref'];
 
+    /** Allowed "advance rent" choices, in months (0 = no advance). */
+    public const ADVANCE_MONTHS = [0, 1, 2, 3, 6];
+
     /** Changing these on a live listing sends it back for review. */
-    public const REVIEW_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'rent', 'deposit', 'rules'];
+    public const REVIEW_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'rent', 'deposit', 'advance_months', 'rules'];
 
     protected $fillable = self::OWNER_FIELDS;
 
@@ -54,7 +57,7 @@ class Property extends Model
     {
         return [
             'lat' => 'float', 'lng' => 'float',
-            'rent' => 'integer', 'deposit' => 'integer', 'maintenance' => 'integer',
+            'rent' => 'integer', 'deposit' => 'integer', 'advance_months' => 'integer', 'maintenance' => 'integer',
             'available_from' => 'date',
             'furnishing_items' => 'array',
             'power_backup' => 'boolean', 'electricity_included' => 'boolean', 'food_available' => 'boolean',

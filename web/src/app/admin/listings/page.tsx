@@ -33,7 +33,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
                   <span className="text-xs text-ink-500">{p.submitted_at ? `submitted ${relativeTime(p.submitted_at)}` : `updated ${relativeTime(p.updated_at)}`}</span>
                 </div>
                 <p className="mt-1 font-semibold">{p.title}</p>
-                <p className="text-sm text-ink-500">{p.category.name} · {p.locality.name} · {p.rent ? inr(p.rent) : "no rent"} · deposit {inr(p.deposit ?? 0)} · ID {p.id}</p>
+                <p className="text-sm text-ink-500">{p.category.name} · {p.locality.name} · {p.rent ? inr(p.rent) : "no rent"} · {p.advance_months ? `${p.advance_months} mo advance · ` : ""}deposit {inr(p.deposit ?? 0)} · ID {p.id}</p>
                 {p.description && <p className="mt-1 line-clamp-2 text-sm text-ink-700">{p.description}</p>}
                 {imgs.length > 0 && <div className="mt-2 flex gap-1.5 overflow-x-auto">{imgs.map((m) => /* eslint-disable-next-line @next/next/no-img-element */ <a key={m.id} href={m.urls!.large} target="_blank" rel="noreferrer" aria-label={`Open photo ${m.id} full size`}><img src={m.urls!.thumb} alt="" className="h-16 w-24 rounded object-cover" /></a>)}</div>}
                 <div className="mt-3 flex flex-wrap gap-2">

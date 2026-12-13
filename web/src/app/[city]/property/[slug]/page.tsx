@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { apiGetOrNull, getMe } from "@/lib/api";
 import { BRAND, SITE_URL } from "@/lib/config";
-import { FURNISHING, GENDER, TENANT, dateIN, inr } from "@/lib/format";
+import { FURNISHING, GENDER, TENANT, dateIN, inr, monthsLabel } from "@/lib/format";
 import { Breadcrumbs } from "@/lib/seo-page";
 import { getToken } from "@/lib/session";
 import type { PropertyCard as Card, PropertyDetail } from "@/lib/types";
@@ -50,6 +50,8 @@ export default async function ListingPage({ params }: P) {
   if (`/${city}/property/${slug}` !== p.url_path) permanentRedirect(p.url_path);
 
   const isPg = !!p.rooms?.length;
+  const advance = p.advance_months ?? 0;
+  const moveIn = p.rent * advance + p.deposit; // one-time amount at move-in (advance rent + refundable deposit)
   const facts: [string, string][] = [
     ["Type", p.category.name],
     ...(p.bedrooms ? [["Bedrooms", String(p.bedrooms)] as [string, string]] : []),
@@ -90,10 +92,19 @@ export default async function ListingPage({ params }: P) {
             <p className="mt-1 flex items-center gap-1 text-ink-500"><Icon name="pin" className="h-4 w-4" />{p.locality.name}, {p.city.name} <span className="text-xs">(exact address shared after the owner confirms a visit)</span></p>
           </div>
 
-          <section className="card grid grid-cols-3 divide-x divide-ink-100 text-center">
-            <div className="p-4"><p className="text-xs text-ink-500">{isPg ? "Rent from" : "Rent"}</p><p className="text-xl font-bold">{inr(p.rent)}</p><p className="text-xs text-ink-500">{isPg ? "per bed / month" : "per month"}</p></div>
-            <div className="p-4"><p className="text-xs text-ink-500">Deposit</p><p className="text-xl font-bold">{p.deposit ? inr(p.deposit) : "None"}</p></div>
-            <div className="p-4"><p className="text-xs text-ink-500">Maintenance</p><p className="text-xl font-bold">{p.maintenance ? inr(p.maintenance) : "Included"}</p></div>
+          <section className="card overflow-hidden">
+            <div className="grid grid-cols-2 divide-ink-100 text-center sm:grid-cols-4 sm:divide-x [&>div]:border-ink-100 max-sm:[&>div:nth-child(odd)]:border-r max-sm:[&>div:nth-child(-n+2)]:border-b">
+              <div className="p-4"><p className="text-xs text-ink-500">{isPg ? "Rent from" : "Rent"}</p><p className="text-xl font-bold">{inr(p.rent)}</p><p className="text-xs text-ink-500">{isPg ? "per bed / month" : "per month"}</p></div>
+              <div className="p-4"><p className="text-xs text-ink-500">Advance rent</p><p className="text-xl font-bold">{advance ? monthsLabel(advance) : "None"}</p>{advance > 0 && <p className="text-xs text-ink-500">{inr(p.rent * advance)}</p>}</div>
+              <div className="p-4"><p className="text-xs text-ink-500">Security deposit</p><p className="text-xl font-bold">{p.deposit ? inr(p.deposit) : "None"}</p>{p.deposit > 0 && <p className="text-xs text-ink-500">refundable</p>}</div>
+              <div className="p-4"><p className="text-xs text-ink-500">Maintenance</p><p className="text-xl font-bold">{p.maintenance ? inr(p.maintenance) : "Included"}</p></div>
+            </div>
+            {moveIn > 0 && (
+              <p className="border-t border-ink-100 bg-canvas px-4 py-2.5 text-sm">
+                <span className="font-semibold">To move in: {inr(moveIn)}</span>{" "}
+                <span className="text-ink-500">({[advance > 0 && `${monthsLabel(advance)} advance ${inr(p.rent * advance)}`, p.deposit > 0 && `deposit ${inr(p.deposit)}`].filter(Boolean).join(" + ")})</span>
+              </p>
+            )}
           </section>
 
           {isPg && (

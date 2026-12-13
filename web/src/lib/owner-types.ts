@@ -5,7 +5,7 @@ export type OwnerProperty = {
   category_id: number; category: { id: number; name: string; slug: string; group: string };
   locality_id: number; locality: { id: number; name: string; slug: string; approved: boolean }; city: { id: number; name: string; slug: string };
   title: string; description: string | null; address: string | null; lat: number | null; lng: number | null;
-  rent: number | null; deposit: number | null; maintenance: number | null; available_from: string | null;
+  rent: number | null; deposit: number | null; advance_months?: number; maintenance: number | null; available_from: string | null;
   furnishing: string | null; bedrooms: number | null; bathrooms: number | null; floor: number | null; total_floors: number | null; area_sqft: number | null;
   parking: string | null; water_supply: string | null; power_backup: boolean; electricity_included: boolean;
   gender_pref: string; tenant_pref: string; food_available: boolean; rules: string | null; contact_pref: string;

@@ -146,6 +146,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
       bedrooms = TextEditingController(), bathrooms = TextEditingController(), floor = TextEditingController(), totalFloors = TextEditingController(),
       description = TextEditingController(), rules = TextEditingController(), address = TextEditingController(),
       furnOther = TextEditingController();
+  String advance = '0';
   String furnishing = '', gender = 'any', tenant = 'any', contact = 'chat';
   bool food = false, power = false;
   DateTime available = DateTime.now();
@@ -185,6 +186,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     localityId = p['locality_id'] as int;
     if (!localities.any((l) => l.id == localityId)) localities.add(Locality.from({'id': localityId, 'name': (p['locality'] as Map)['name'], 'slug': (p['locality'] as Map)['slug']}));
     title.text = p['title'] ?? '';
+    advance = '${p['advance_months'] ?? 0}';
     rent.text = rs(p['rent']); deposit.text = rs(p['deposit']); maintenance.text = rs(p['maintenance']);
     bedrooms.text = '${p['bedrooms'] ?? ''}'; bathrooms.text = '${p['bathrooms'] ?? ''}'; floor.text = '${p['floor'] ?? ''}'; totalFloors.text = '${p['total_floors'] ?? ''}';
     description.text = p['description'] ?? ''; rules.text = p['rules'] ?? ''; address.text = p['address'] ?? '';
@@ -204,7 +206,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   Map<String, dynamic> _payload() => switch (step) {
         0 => {'category_id': categoryId, 'locality_id': localityId, 'title': title.text.trim()},
         1 => {
-            'rent': _paise(rent), 'deposit': _paise(deposit) ?? 0, 'maintenance': _paise(maintenance) ?? 0,
+            'rent': _paise(rent), 'deposit': _paise(deposit) ?? 0, 'advance_months': int.parse(advance), 'maintenance': _paise(maintenance) ?? 0,
             'available_from': available.toIso8601String().substring(0, 10),
             if (!hidden('bedrooms')) 'bedrooms': _n(bedrooms), 'bathrooms': _n(bathrooms), 'furnishing': furnishing.isEmpty ? null : furnishing,
             'furnishing_items': furnished ? furnItems : <String, int>{},
@@ -342,7 +344,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   List<Widget> _details() => [
         if (sub?.hasRooms ?? grp?.hasRooms ?? false) const Text('For PGs/hostels, add room types after saving (My listings → Rooms & beds). Enter an indicative bed rent here.', style: TextStyle(color: Brand.muted)),
         num('Monthly rent', rent, k: 'rent', prefix: '₹ '),
-        num('Security deposit', deposit, k: 'deposit', prefix: '₹ '),
+        choice('Advance rent', advance, const [('0', 'No advance'), ('1', '1 month'), ('2', '2 months'), ('3', '3 months'), ('6', '6 months')], (v) => advance = v),
+        num('Security deposit (refundable)', deposit, k: 'deposit', prefix: '₹ '),
         num('Maintenance / month', maintenance, prefix: '₹ '),
         ListTile(contentPadding: EdgeInsets.zero, title: const Text('Available from'), subtitle: Text(dateIN(available.toIso8601String())), trailing: const Icon(Icons.calendar_today),
             onTap: () async { final d = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 364)), initialDate: available.isBefore(DateTime.now()) ? DateTime.now() : available); if (d != null) setState(() => available = d); }),

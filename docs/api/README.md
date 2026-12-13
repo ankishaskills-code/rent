@@ -92,6 +92,7 @@ Public payloads never include the street address, exact coordinates (rounded to 
 | GET | `/owner/properties?status=` | own listings + `meta` plan usage |
 | POST | `/owner/properties` | create **draft** (only `category_id`, `locality_id`, `title` required) |
 | GET / PATCH / DELETE | `/owner/properties/{id}` | edit is blocked while `pending`; editing rent/title/description/address/rules of a live listing sends it back to review; delete is soft |
+| — | `advance_months` field | months of rent paid in advance at move-in: `0` (none), `1`, `2`, `3` or `6`. Separate from `deposit` (refundable, paise; `0` = none); both can be set. Returned on cards and detail. Changing it on a live listing sends it back to review. |
 | — | `furnishing_items` field | on create/PATCH: `{ "bed": 2, "fan": 3, "fridge": 1 }` — keys from `/config` → `furnishing_items`, counts 1–20 (non-countable items are stored as 1, zero drops the item). Kept only when `furnishing` is `semi` or `full`; cleared otherwise. Optional `furnishing_other` (text ≤ 200, e.g. "Shoe rack, mirror"; phone numbers, emails and links are refused), also cleared when unfurnished. Owner view returns the same object; public detail returns `[{key, name, name_hi, count}]` in display order. Not a review field. |
 | POST | `/owner/properties/{id}/submit` | checks category-required fields, ≥ 1 processed photo, duplicates, plan quota → `pending` |
 | POST | `/owner/properties/{id}/pause` · `resume` · `rented` · `renew` | lifecycle; `renew` re-lists expired/rented (re-review) or extends a live one in its last 7 days |

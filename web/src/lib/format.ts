@@ -38,3 +38,14 @@ export function propertyFacts(p: { bedrooms: number | null; furnishing: string |
   if (p.gender_pref !== "any") out.push(p.gender_pref === "male" ? "Boys" : "Girls");
   return out;
 }
+
+/** "1 month" / "2 months" */
+export const monthsLabel = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
+
+/** Short money terms for cards: "1 month advance · Deposit ₹18,000", or null when neither is asked. */
+export function moveInTerms(p: { deposit: number; advance_months?: number }): string | null {
+  const parts: string[] = [];
+  if (p.advance_months) parts.push(`${monthsLabel(p.advance_months)} advance`);
+  if (p.deposit > 0) parts.push(`Deposit ${inr(p.deposit)}`);
+  return parts.length ? parts.join(" · ") : null;
+}

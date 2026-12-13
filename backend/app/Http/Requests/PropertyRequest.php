@@ -37,6 +37,7 @@ class PropertyRequest extends FormRequest
             'lng' => ['sometimes', 'nullable', 'numeric', 'between:68,98', 'required_with:lat'],
             'rent' => ['sometimes', 'nullable', 'integer', 'between:50000,100000000'],             // ₹500 – ₹10 lakh
             'deposit' => ['sometimes', 'nullable', 'integer', 'between:0,1000000000'],
+            'advance_months' => ['sometimes', 'nullable', 'integer', Rule::in(\App\Models\Property::ADVANCE_MONTHS)],   // months of rent in advance
             'maintenance' => ['sometimes', 'nullable', 'integer', 'between:0,10000000'],
             'available_from' => ['sometimes', 'nullable', 'date', 'after_or_equal:today', 'before:+1 year'],
             'furnishing' => ['sometimes', 'nullable', Rule::in(['unfurnished', 'semi', 'full'])],

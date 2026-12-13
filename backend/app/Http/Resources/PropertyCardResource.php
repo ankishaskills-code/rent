@@ -22,6 +22,7 @@ class PropertyCardResource extends JsonResource
             'city' => ['name' => $this->city->name, 'slug' => $this->city->slug],
             'rent' => $this->rent,
             'deposit' => $this->deposit,
+            'advance_months' => (int) ($this->advance_months ?? 0),
             'maintenance' => $this->maintenance,
             'furnishing' => $this->furnishing,
             'bedrooms' => $this->bedrooms,

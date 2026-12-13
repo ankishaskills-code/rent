@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PropertyCard as Card } from "@/lib/types";
-import { inr, propertyFacts } from "@/lib/format";
+import { inr, propertyFacts, moveInTerms } from "@/lib/format";
 import { Icon } from "./Icon";
 
 export function PropertyCard({ p, layout = "grid" }: { p: Card; layout?: "grid" | "list" }) {
@@ -39,7 +39,7 @@ export function PropertyCard({ p, layout = "grid" }: { p: Card; layout?: "grid" 
         <div className="mt-3 flex flex-wrap gap-1.5">
           {propertyFacts(p).slice(0, 4).map((f) => <span key={f} className="chip">{f}</span>)}
         </div>
-        {p.deposit > 0 && <p className="mt-auto pt-3 text-xs text-ink-500">Deposit {inr(p.deposit)}</p>}
+        {moveInTerms(p) && <p className="mt-auto pt-3 text-xs text-ink-500">{moveInTerms(p)}</p>}
       </div>
     </article>
   );

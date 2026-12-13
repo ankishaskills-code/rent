@@ -34,6 +34,7 @@ class ListingService
             $property->loadMissing('category', 'locality');
             $this->applyCategoryRules($property);
             // Item details only make sense for semi / fully furnished; keep them clean and ordered.
+            $property->advance_months = (int) ($property->advance_months ?? 0);
             $furnished = in_array($property->furnishing, ['semi', 'full'], true);
             $property->furnishing_items = $furnished ? FurnishingItems::normalize($property->furnishing_items) : null;
             $other = $furnished ? trim(preg_replace('/\s+/u', ' ', (string) $property->furnishing_other)) : '';

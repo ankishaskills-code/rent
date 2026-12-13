@@ -25,7 +25,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
   // Form state (rupees in the UI, paise in the API)
   const [f, setF] = useState(() => ({
     group: initial?.category.group ?? "", category_id: initial?.category_id ?? 0, title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
-    rent: rupees(initial?.rent), deposit: rupees(initial?.deposit), maintenance: rupees(initial?.maintenance),
+    rent: rupees(initial?.rent), deposit: rupees(initial?.deposit), advance_months: String(initial?.advance_months ?? 0), maintenance: rupees(initial?.maintenance),
     available_from: (() => { const today = new Date().toISOString().slice(0, 10); const d = initial?.available_from; return d && d > today ? d : today; })(),
     bedrooms: initial?.bedrooms?.toString() ?? "", bathrooms: initial?.bathrooms?.toString() ?? "", furnishing: initial?.furnishing ?? "",
     floor: initial?.floor?.toString() ?? "", total_floors: initial?.total_floors?.toString() ?? "", area_sqft: initial?.area_sqft?.toString() ?? "",
@@ -54,7 +54,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     const n = (v: string) => (v.trim() === "" ? null : Number(v));
     if (s === 0) return { category_id: f.category_id, title: f.title.trim(), locality_id: f.locality_id };
     if (s === 1) return {
-      rent: paise(f.rent), deposit: paise(f.deposit) ?? 0, maintenance: paise(f.maintenance) ?? 0, available_from: f.available_from || null,
+      rent: paise(f.rent), deposit: paise(f.deposit) ?? 0, advance_months: Number(f.advance_months), maintenance: paise(f.maintenance) ?? 0, available_from: f.available_from || null,
       ...(hidden("bedrooms") ? {} : { bedrooms: n(f.bedrooms) }), bathrooms: n(f.bathrooms), furnishing: f.furnishing || null,
       ...(f.furnishing === "semi" || f.furnishing === "full"
         ? { furnishing_items: f.furnishing_items, furnishing_other: f.furnishing_other.trim() || null }
@@ -102,7 +102,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
       </ol>
 
       {locked && <p className="rounded-lg bg-accent-500/10 p-3 text-sm">This listing is {p?.status === "pending" ? "under review" : "suspended"} and can&apos;t be edited right now.</p>}
-      {p?.status === "active" && step <= 2 && <p className="rounded-lg bg-brand-50 p-3 text-sm">Changing the title, rent, deposit, description, address or rules sends a live listing back for a quick review.</p>}
+      {p?.status === "active" && step <= 2 && <p className="rounded-lg bg-brand-50 p-3 text-sm">Changing the title, rent, advance, deposit, description, address or rules sends a live listing back for a quick review.</p>}
 
       <div className="card space-y-5 p-5">
         {step === 0 && (
@@ -145,7 +145,9 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
             {hasRooms && <p className="rounded-lg bg-brand-50 p-3 text-sm">For PGs and hostels, add room types with per-bed rent in the next screen after saving — the listing shows the lowest bed rent automatically. Enter an indicative rent here.</p>}
             <div className="grid gap-4 sm:grid-cols-3">
               <Money label={hasRooms ? "Rent per bed (₹/month)" : "Monthly rent (₹)"} value={f.rent} onChange={(v) => set("rent", v)} required error={fieldErr("rent")} />
-              <Money label="Security deposit (₹)" value={f.deposit} onChange={(v) => set("deposit", v)} required={req("deposit")} error={fieldErr("deposit")} />
+              <Sel label="Advance rent" v={f.advance_months} on={(v) => set("advance_months", v)} err={fieldErr("advance_months")}
+                opts={[["0", "No advance"], ["1", "1 month"], ["2", "2 months"], ["3", "3 months"], ["6", "6 months"]]} />
+              <Money label="Security deposit (₹, refundable)" value={f.deposit} onChange={(v) => set("deposit", v)} required={req("deposit")} error={fieldErr("deposit")} />
               <Money label="Maintenance (₹/month)" value={f.maintenance} onChange={(v) => set("maintenance", v)} error={fieldErr("maintenance")} />
               <label><span className="label">Available from *</span><input type="date" className="input" value={f.available_from} min={new Date().toISOString().slice(0, 10)} onChange={(e) => set("available_from", e.target.value)} />{fieldErr("available_from") && <span className="text-sm text-red-700">{fieldErr("available_from")}</span>}</label>
               {!hidden("bedrooms") && <Num label="Bedrooms" v={f.bedrooms} on={(v) => set("bedrooms", v)} required={req("bedrooms")} err={fieldErr("bedrooms")} />}
