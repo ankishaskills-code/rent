@@ -4,7 +4,9 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BRAND, SITE_URL } from "@/lib/config";
-import { getLocale } from "@/lib/i18n";
+import { getMessages } from "@/lib/i18n";
+import { getAppInfo } from "@/lib/app-download";
+import { AppBanner } from "@/components/AppBanner";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#0f766e", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
+  const [{ locale, t }, app] = await Promise.all([getMessages(), getAppInfo()]);
   return (
     <html lang={locale === "hi" ? "hi-IN" : "en-IN"} className={jakarta.variable}>
       <body className="min-h-screen font-sans antialiased">
@@ -27,6 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        {app && <AppBanner labels={{ title: t.app.bannerTitle, sub: t.app.bannerSub, cta: t.app.bannerCta, close: t.app.close }} />}
       </body>
     </html>
   );

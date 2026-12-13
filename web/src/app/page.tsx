@@ -3,10 +3,12 @@ import { apiGet } from "@/lib/api";
 import { getCategories, getLocalities } from "@/lib/catalog";
 import { DEFAULT_CITY } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
+import { getAppInfo, sizeLabel } from "@/lib/app-download";
 import type { Paginated, PropertyCard as Card } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { PropertyCard } from "@/components/PropertyCard";
 import { HeroArt } from "@/components/HeroArt";
+import { LogoMark } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
 
 export const revalidate = 60;
@@ -18,7 +20,7 @@ export default async function HomePage() {
   // Degrade gracefully: if the API is briefly unavailable, still render the page shell and search.
   const settle = async <T,>(p: Promise<T>, fallback: T): Promise<[T, boolean]> => { try { return [await p, true]; } catch { return [fallback, false]; } };
   const empty = { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 0 } } as Paginated<Card>;
-  const { t, locale } = await getMessages();
+  const [{ t, locale }, app] = await Promise.all([getMessages(), getAppInfo()]);
   const [[cats], [localities], [featured, ok1], [latest, ok2], [pgs], [banners], [config]] = await Promise.all([
     settle(getCategories(), []),
     settle(getLocalities(city), []),
@@ -162,6 +164,27 @@ export default async function HomePage() {
                 <Icon name="pin" className="h-3.5 w-3.5" />{locale === "hi" && l.name_hi ? l.name_hi : l.name}
               </Link>
             ))}
+          </div>
+        </section>
+      )}
+
+      {app && (
+        <section className="container-page mt-12" aria-labelledby="app-h">
+          <div className="flex flex-col gap-6 overflow-hidden rounded-2xl bg-brand-900 p-6 text-white sm:p-8 md:flex-row md:items-center md:justify-between">
+            <div className="flex gap-4">
+              <LogoMark className="h-14 w-14 shrink-0 rounded-2xl shadow-lg" />
+              <div>
+                <h2 id="app-h" className="text-xl font-bold">{t.app.homeTitle}</h2>
+                <p className="mt-1 text-brand-100">{t.app.homeSub}</p>
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-brand-100">
+                  {[t.app.f1, t.app.f2, t.app.f3].map((f) => <li key={f} className="flex items-center gap-1.5"><Icon name="check" className="h-4 w-4 text-accent-500" />{f}</li>)}
+                </ul>
+              </div>
+            </div>
+            <div className="shrink-0">
+              <Link href="/app" className="btn-accent w-full px-5 py-3 md:w-auto"><Icon name="download" className="h-5 w-5" /> {t.app.cta}</Link>
+              <p className="mt-2 text-center text-xs text-brand-100">{t.app.version} {app.version} · {sizeLabel(app.size)} · {t.app.free}</p>
+            </div>
           </div>
         </section>
       )}

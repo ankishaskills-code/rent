@@ -109,6 +109,18 @@ rate limits work per visitor.
 | Backups | `ls -lh /var/backups/rentmyghar` (DB daily, 14 days; photos weekly) |
 | Restore a DB backup | `gunzip -c FILE.sql.gz \| sudo mysql rentmyghar` |
 
+## Android app download (rentmyghar.com/app)
+
+The website offers the Android app at `/app` (with a QR code for computer visitors, a banner for Android phone
+visitors, and links in the header, footer and homepage). These only appear once an app is published.
+
+- The latest APK lives on the repository's `app-releases` branch (`RentMyGhar.apk` + `app.json` with its version and SHA-256).
+- `update.sh` copies a newer version to `/var/www/rentmyghar/downloads` automatically. To do it by hand:
+  `sudo bash /var/www/rentmyghar/app/deploy/publish-app.sh`
+- To publish an APK file you copied to the server yourself:
+  `sudo bash /var/www/rentmyghar/app/deploy/publish-app.sh /root/RentMyGhar-1.0.1.apk`
+- No restart is needed: the website reads that folder on every request.
+
 ## Remove RentMyGhar from the server (if ever needed)
 
 ```bash

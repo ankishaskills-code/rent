@@ -50,4 +50,7 @@ as_app npm ci --no-audit --no-fund --loglevel=error
 NEXT_TELEMETRY_DISABLED=1 as_app npm run build --silent >/dev/null
 systemctl restart rentmyghar-web
 
+say "Android app"
+bash "$APP/deploy/publish-app.sh" --auto || true
+
 say "Done — running $NEW"

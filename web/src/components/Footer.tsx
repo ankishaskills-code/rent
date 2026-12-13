@@ -2,9 +2,10 @@ import Link from "next/link";
 import { BRAND, DEFAULT_CITY } from "@/lib/config";
 import { Logo } from "./Logo";
 import { getMessages } from "@/lib/i18n";
+import { getAppInfo } from "@/lib/app-download";
 
 export async function Footer() {
-  const { t } = await getMessages();
+  const [{ t }, app] = await Promise.all([getMessages(), getAppInfo()]);
   const c = DEFAULT_CITY;
   return (
     <footer className="mt-16 border-t border-ink-100 bg-white">
@@ -36,6 +37,7 @@ export async function Footer() {
             <li><Link href="/info/safety" className="hover:text-brand-700">Safety tips</Link></li>
             <li><Link href="/owner/listings/new" className="hover:text-brand-700">List your property</Link></li>
             <li><Link href="/info/contact" className="hover:text-brand-700">Contact us</Link></li>
+            {app && <li><Link href="/app" className="hover:text-brand-700">{t.footer.app}</Link></li>}
           </ul>
         </div>
       </div>

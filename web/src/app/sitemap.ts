@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api";
 import { getCities, getLocalities } from "@/lib/catalog";
 import { SEO_MIN_LISTINGS, SITE_URL } from "@/lib/config";
 import { SEGMENTS } from "@/lib/segments";
+import { getAppInfo } from "@/lib/app-download";
 import type { Paginated, PropertyCard } from "@/lib/types";
 
 // Rendered on request (cached via fetch revalidation) so builds don't need a running API.
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 /** Only pages backed by real inventory are listed — no thin, empty locality pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const out: MetadataRoute.Sitemap = [{ url: SITE_URL, changeFrequency: "daily", priority: 1 }, { url: `${SITE_URL}/roommates`, priority: 0.7 }];
+  if (await getAppInfo()) out.push({ url: `${SITE_URL}/app`, changeFrequency: "monthly", priority: 0.6 });
 
   for (const city of (await getCities()).filter((c) => c.is_launched)) {
     // All live listings in the city (paged).

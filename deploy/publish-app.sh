@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# RentMyGhar — put the Android app on the website (rentmyghar.com/app).
+#
+#   sudo bash /var/www/rentmyghar/app/deploy/publish-app.sh
+#       Downloads the latest app from the repository's "app-releases" branch.
+#   sudo bash /var/www/rentmyghar/app/deploy/publish-app.sh /root/RentMyGhar-1.0.1.apk
+#       Publishes an APK file you copied to the server yourself (version taken from the file name).
+#   --auto   (used by update.sh) only publishes when the repository has a newer version; never fails.
+#
+# The app is kept in /var/www/rentmyghar/downloads (outside the code folder) with an app.json next to it.
+# The website reads that folder on every request, so no restart is needed.
+set -Eeuo pipefail
+BASE="${BASE:-/var/www/rentmyghar}"
+APP="$BASE/app"
+DIR="${APP_DOWNLOAD_DIR:-$BASE/downloads}"
+BRANCH="${APP_RELEASE_BRANCH:-app-releases}"
+say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
+ok()   { printf '    \033[32m✓\033[0m %s\n' "$*"; }
+die()  { printf '\n\033[1;31mSTOPPED: %s\033[0m\n' "$*" >&2; exit 1; }
+
+AUTO=0
+if [ "${1:-}" = "--auto" ]; then AUTO=1; shift; fi
+if [ "$AUTO" = 1 ]; then
+  # Never let the app download break a code update.
+  trap 'printf "    (app download skipped: %s)\n" "something went wrong on line $LINENO"; exit 0' ERR
+  die() { printf '    (app download skipped: %s)\n' "$*"; exit 0; }
+fi
+
+[ "$(id -u)" = 0 ] || die "run as root: sudo bash publish-app.sh"
+command -v python3 >/dev/null || die "python3 is missing"
+json() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2"; }
+
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$DIR"; chmod 755 "$DIR"
+CURRENT=""; [ -f "$DIR/app.json" ] && CURRENT="$(json "$DIR/app.json" version || true)"
+
+if [ $# -ge 1 ]; then
+  SRC="$1"
+  [ -f "$SRC" ] || die "file not found: $SRC"
+  VER="${2:-$(basename "$SRC" | sed -nE 's/^RentMyGhar-([0-9]+\.[0-9]+\.[0-9]+)\.apk$/\1/p')}"
+  [ -n "$VER" ] || die "can't tell the version from the file name. Run: sudo bash publish-app.sh $SRC 1.0.1"
+  cp "$SRC" "$TMP/app.apk"
+  WANT_SHA=""
+else
+  say "Checking the latest app in the repository"
+  URL="$(git -C "$APP" remote get-url origin 2>/dev/null || true)"
+  REPO="$(printf '%s' "$URL" | sed -nE 's#^(https://|git@)github\.com[:/]([^/]+/[^/.]+)(\.git)?$#\2#p')"
+  [ -n "$REPO" ] || die "can't read the GitHub repository from $APP"
+  RAW="https://raw.githubusercontent.com/$REPO/$BRANCH"
+  curl -fsSL --retry 3 "$RAW/app.json" -o "$TMP/app.json" || die "no app published in the repository yet"
+  VER="$(json "$TMP/app.json" version)"
+  WANT_SHA="$(json "$TMP/app.json" sha256)"
+  [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the repository's app.json has no valid version"
+  if [ "$AUTO" = 1 ] && [ "$VER" = "$CURRENT" ]; then
+    echo "    Android app $VER is already on the website"
+    exit 0
+  fi
+  echo "    downloading version $VER …"
+  curl -fL --retry 3 --progress-bar "$RAW/RentMyGhar.apk" -o "$TMP/app.apk" || die "download failed"
+fi
+
+[[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must look like 1.0.1"
+[ "$(head -c 2 "$TMP/app.apk")" = "PK" ] || die "that file is not an Android app (APK)"
+SIZE="$(stat -c %s "$TMP/app.apk")"
+[ "$SIZE" -gt 1000000 ] || die "the APK is too small ($SIZE bytes) — the download is probably broken"
+SHA="$(sha256sum "$TMP/app.apk" | cut -d' ' -f1)"
+if [ -n "$WANT_SHA" ] && [ "$SHA" != "$WANT_SHA" ]; then die "the downloaded file doesn't match its checksum — try again"; fi
+
+say "Publishing Android app $VER"
+FILE="RentMyGhar-$VER.apk"
+install -m 644 -o root -g root "$TMP/app.apk" "$DIR/$FILE"
+cat > "$TMP/app.json.new" <<EOF
+{"version": "$VER", "file": "$FILE", "sha256": "$SHA", "min_android": "7.0", "updated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+EOF
+install -m 644 -o root -g root "$TMP/app.json.new" "$DIR/app.json.tmp"
+mv -f "$DIR/app.json.tmp" "$DIR/app.json"
+# Keep the current file and the one before it; remove older ones.
+ls -1t "$DIR"/RentMyGhar-*.apk 2>/dev/null | tail -n +3 | xargs -r rm -f
+ok "$FILE ($((SIZE / 1000000)) MB) saved in $DIR"
+
+WEB_PORT="$(grep -sE '^# web_port=' "$BASE/.ports" | cut -d= -f2 || true)"
+if [ -n "$WEB_PORT" ]; then
+  CODE="$(curl -s -o /dev/null -w '%{http_code}' -r 0-1 "http://127.0.0.1:$WEB_PORT/app/download" || true)"
+  case "$CODE" in
+    200|206) ok "download link works: https://<your domain>/app" ;;
+    404) echo "    The website doesn't know the app page yet: run update.sh once, then it will show." ;;
+    *) echo "    Website answered $CODE for /app/download — check: journalctl -u rentmyghar-web -n 50" ;;
+  esac
+fi

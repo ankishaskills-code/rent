@@ -27,6 +27,8 @@ const PATHS: Record<string, string> = {
   whatsapp: "M3 21l1.7-5A9 9 0 1 1 8 19.3zM9 9c0 3 3 6 6 6l1.5-1.5-2-1-1 1a5 5 0 0 1-2.5-2.5l1-1-1-2z",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   chevron: "m9 18 6-6-6-6",
+  download: "M12 3v12M7 10l5 5 5-5M4 21h16",
+  smartphone: "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2M11 18h2",
 };
 
 export function Icon({ name, className = "", strokeWidth = 1.8 }: { name: string; className?: string; strokeWidth?: number }) {
