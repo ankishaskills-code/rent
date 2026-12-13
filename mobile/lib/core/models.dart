@@ -125,6 +125,12 @@ class Me {
   final String phone;
   final List<String> roles;
   bool get isOwner => roles.any((r) => const ['owner', 'pg_owner', 'agent'].contains(r));
+  bool get isAdmin => roles.any((r) => r == 'admin' || r == 'super_admin');
+
+  /// Roles in plain words, e.g. "Super admin, Owner".
+  String get rolesLabel => roles
+      .map((r) => const {'tenant': 'Tenant', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'}[r] ?? r)
+      .join(', ');
 }
 
 class Locality {

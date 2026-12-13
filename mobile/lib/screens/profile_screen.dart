@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/config.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
@@ -26,7 +29,7 @@ class ProfileScreen extends StatelessWidget {
         ListTile(
           leading: CircleAvatar(radius: 24, backgroundColor: Brand.tealLight, child: Text((me.name ?? 'U').characters.first, style: const TextStyle(color: Brand.teal, fontWeight: FontWeight.bold))),
           title: Text(me.name ?? 'User', style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text('+${me.phone} · ${me.roles.join(', ')}${me.verificationStatus == 'verified' ? ' · verified' : ''}'),
+          subtitle: Text('+${me.phone} · ${me.rolesLabel}${me.verificationStatus == 'verified' ? ' · verified' : ''}'),
         ),
         const Divider(),
         item(Icons.chat_bubble_outline, 'Messages', const MessagesScreen(), badge: app.unreadMessages),
@@ -38,6 +41,16 @@ class ProfileScreen extends StatelessWidget {
           item(Icons.apartment, 'My listings', const OwnerListingsScreen()),
           item(Icons.question_answer_outlined, 'Enquiries', const OwnerEnquiriesScreen()),
           item(Icons.event_available_outlined, 'Visit requests', const VisitsScreen(owner: true)),
+        ],
+        if (me.isAdmin) ...[
+          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('ADMIN', style: TextStyle(color: Brand.muted, fontWeight: FontWeight.bold, fontSize: 12))),
+          ListTile(
+            leading: const Icon(Icons.admin_panel_settings_outlined, color: Brand.teal),
+            title: const Text('Admin panel'),
+            subtitle: const Text('Opens on the website. Log in there with this number.'),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => launchUrl(Uri.parse('${AppConfig.siteUrl}/admin'), mode: LaunchMode.externalApplication),
+          ),
         ],
         const Divider(),
         item(Icons.settings_outlined, 'Settings & privacy', const SettingsScreen()),
