@@ -23,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       { href: "/dashboard/roommate", label: "Roommates", icon: "user-plus", badge: c.roommate_requests },
       { href: "/dashboard/notifications", label: "Notifications", icon: "star", badge: c.unread_notifications },
       { href: "/dashboard/profile", label: "Profile & settings", icon: "users" },
-    ]} footer={isOwnerRole(me) ? <Link href="/owner" className="btn-accent w-full">Owner dashboard →</Link> : <Link href="/owner" className="btn-outline w-full text-xs">List a property</Link>}>
+    ]} footer={isOwnerRole(me) ? <Link href="/owner" className="btn-accent w-full">Owner dashboard →</Link> : <Link href="/owner" className="block text-center text-xs text-ink-500 underline hover:text-brand-700">Own a place too? List it free</Link>}>
       {children}
     </Shell>
   );

@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import 'activity_screens.dart';
 import 'login_screen.dart';
 import 'owner_screens.dart';
+import 'post_entry_screen.dart';
 import 'roommate_screen.dart';
 import 'settings_screen.dart';
 
@@ -52,6 +53,12 @@ class ProfileScreen extends StatelessWidget {
             onTap: () => launchUrl(Uri.parse('${AppConfig.siteUrl}/admin'), mode: LaunchMode.externalApplication),
           ),
         ],
+        if (!me.isOwner)
+          ListTile(
+            leading: const Icon(Icons.add_home_outlined, color: Brand.muted),
+            title: const Text('Own a place too? List it free', style: TextStyle(color: Brand.muted)),
+            onTap: () => go(const PostEntryScreen()),
+          ),
         const Divider(),
         item(Icons.settings_outlined, 'Settings & privacy', const SettingsScreen()),
         ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: const Text('Log out', style: TextStyle(color: Colors.red)), onTap: () => app.logout()),
