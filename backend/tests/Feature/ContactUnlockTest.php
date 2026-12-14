@@ -217,6 +217,29 @@ class ContactUnlockTest extends TestCase
             ->assertJsonPath('data.0.with.phone', '+'.$this->tenant->phone)->assertJsonPath('data.0.contact_unlocked', true);
     }
 
+    public function test_chat_catches_numbers_in_pieces_or_words_until_unlock(): void
+    {
+        $this->completeProfile($this->tenant);
+        $this->actingAs($this->tenant)->postJson("/api/v1/properties/{$this->p->public_id}/enquiries", ['message' => 'Is the room still available?'])->assertCreated();
+        $cid = $this->actingAs($this->owner)->getJson('/api/v1/conversations')->json('data.0.id');
+        foreach (['Yes available', 'my number', '98390', '12345', 'or nau aath teen nau shunya ek do teen char paanch', 'Rent 8500', 'Deposit 17000'] as $b) {
+            $this->actingAs($this->owner)->postJson("/api/v1/conversations/{$cid}/messages", ['body' => $b])->assertCreated();
+        }
+        $bodies = collect($this->actingAs($this->tenant)->getJson("/api/v1/conversations/{$cid}/messages")->json('data'))->pluck('body')->all();
+        $all = implode(' | ', $bodies);
+        $this->assertStringNotContainsString('98390', $all);
+        $this->assertStringNotContainsString('12345', $all);
+        $this->assertStringNotContainsString('nau aath', $all);
+        $this->assertStringContainsString('Rent 8500', $all);
+        $this->assertStringContainsString('Deposit 17000', $all);
+        $this->assertStringContainsString('Yes available', $all);
+
+        // After unlock everything shows.
+        $this->unlock($this->p)->assertOk();
+        $all = implode(' | ', collect($this->actingAs($this->tenant)->getJson("/api/v1/conversations/{$cid}/messages")->json('data'))->pluck('body')->all());
+        $this->assertStringContainsString('98390', $all);
+    }
+
     public function test_confirmed_visit_shows_address_only_after_unlock(): void
     {
         $this->completeProfile($this->tenant);

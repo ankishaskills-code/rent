@@ -74,11 +74,29 @@ class ConversationController extends Controller
         $otherRead = ConversationParticipant::where('conversation_id', $conversation->id)->where('user_id', '!=', $uid)->max('last_read_message_id');
         // Numbers, emails and links from the other person stay hidden until the tenant unlocks the listing.
         $open = $this->access->conversationOpen($conversation);
-        $show = fn (Message $m) => $open || $m->sender_id === $uid ? $m->body : ContactMasker::mask($m->body);
+        // The other person's consecutive messages are masked together, so a number sent in pieces is caught too.
+        $shown = [];
+        if (! $open) {
+            $run = [];
+            $flush = function () use (&$run, &$shown) {
+                foreach (ContactMasker::maskSplit(array_map(fn ($m) => $m->body, $run)) as $i => $body) {
+                    $shown[$run[$i]->id] = $body;
+                }
+                $run = [];
+            };
+            foreach ($msgs as $m) {
+                if ($m->sender_id === $uid) {
+                    $flush();
+                } else {
+                    $run[] = $m;
+                }
+            }
+            $flush();
+        }
 
         return response()->json([
             'data' => $msgs->map(fn (Message $m) => [
-                'id' => $m->id, 'body' => $show($m), 'mine' => $m->sender_id === $uid, 'at' => $m->created_at,
+                'id' => $m->id, 'body' => $shown[$m->id] ?? $m->body, 'mine' => $m->sender_id === $uid, 'at' => $m->created_at,
                 'seen' => $m->sender_id === $uid && $otherRead !== null && $m->id <= $otherRead,
             ]),
             'meta' => ['has_more' => $msgs->isNotEmpty() && $conversation->messages()->where('id', '<', $msgs->first()->id)->exists(),
