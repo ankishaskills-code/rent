@@ -16,6 +16,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       { href: "/dashboard", label: "Overview", icon: "home" },
       { href: "/dashboard/messages", label: "Messages", icon: "chat", badge: c.unread_messages },
       { href: "/dashboard/saved", label: "Saved", icon: "heart", badge: 0 },
+      { href: "/dashboard/alerts", label: "My alerts", icon: "star" },
       { href: "/dashboard/recent", label: "Recently viewed", icon: "list" },
       { href: "/dashboard/enquiries", label: "My enquiries", icon: "search" },
       { href: "/dashboard/visits", label: "Visits", icon: "calendar", badge: c.upcoming_visits },

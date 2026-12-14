@@ -6,6 +6,7 @@ import '../core/config.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import 'activity_screens.dart';
+import 'alerts_screen.dart';
 import 'login_screen.dart';
 import 'owner_screens.dart';
 import 'post_entry_screen.dart';
@@ -36,6 +37,7 @@ class ProfileScreen extends StatelessWidget {
         const Divider(),
         item(Icons.chat_bubble_outline, 'Messages', const MessagesScreen(), badge: app.unreadMessages),
         item(Icons.notifications_none, 'Notifications', const NotificationsScreen(), badge: app.unreadNotifications),
+        item(Icons.notifications_active_outlined, 'My alerts', const AlertsScreen()),
         item(Icons.event_outlined, 'My visits', const VisitsScreen(owner: false)),
         item(Icons.person_add_alt, 'Roommates', const RoommateScreen()),
         if (me.isOwner) ...[

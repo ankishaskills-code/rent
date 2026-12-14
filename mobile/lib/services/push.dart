@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../screens/listing_screen.dart';
 import '../state/app_state.dart';
 
 // ignore_for_file: deprecated_member_use
@@ -18,6 +19,16 @@ class PushService {
   static bool enabled = false;
   static String? _token;
   static final messengerKey = GlobalKey<ScaffoldMessengerState>();
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
+  /// Tapping a "new listing" notification opens that listing.
+  static void _openFrom(RemoteMessage m, AppState state) {
+    state.refreshCounts();
+    final id = m.data['property_id'];
+    if (id is String && id.isNotEmpty) {
+      navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => ListingScreen(id: id)));
+    }
+  }
 
   static Future<void> init(AppState state) async {
     if (kIsWeb) return; // web build is only used for previews
@@ -53,7 +64,10 @@ class PushService {
       final n = m.notification;
       if (n != null) messengerKey.currentState?.showSnackBar(SnackBar(content: Text('${n.title ?? ''}\n${n.body ?? ''}'.trim()), behavior: SnackBarBehavior.floating));
     });
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => state.refreshCounts());
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _openFrom(m, state));
+    // App was closed and opened by tapping the notification.
+    final first = await fm.getInitialMessage();
+    if (first != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openFrom(first, state));
     unawaited(register());
   }
 }

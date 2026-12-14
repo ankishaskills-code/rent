@@ -7,6 +7,7 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import 'alerts_screen.dart';
 import 'listing_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -91,6 +92,7 @@ class SearchScreenState extends State<SearchScreen> {
           onChanged: (v) { _debounce?.cancel(); _debounce = Timer(const Duration(milliseconds: 500), () => apply({...filters, 'q': v.trim()})); },
         ),
         actions: [
+          IconButton(onPressed: () => saveSearchAlert(context, filters, AppConfig.defaultCity), icon: const Icon(Icons.notifications_active_outlined), tooltip: 'Notify me about new listings'),
           IconButton(onPressed: openFilters, icon: Badge(isLabelVisible: activeCount > 0, label: Text('$activeCount'), child: const Icon(Icons.tune)), tooltip: 'Filters'),
           PopupMenuButton<String>(
             icon: const Icon(Icons.sort), tooltip: 'Sort',
@@ -106,7 +108,10 @@ class SearchScreenState extends State<SearchScreen> {
       body: RefreshIndicator(
         onRefresh: () => fetch(),
         child: CustomScrollView(controller: _scroll, slivers: [
-          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(loading && items.isEmpty ? 'Searching…' : '$total listings', style: const TextStyle(color: Brand.muted)))),
+          SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 4, 8, 0), child: Row(children: [
+            Expanded(child: Text(loading && items.isEmpty ? 'Searching…' : '$total listings', style: const TextStyle(color: Brand.muted))),
+            TextButton.icon(onPressed: () => saveSearchAlert(context, filters, AppConfig.defaultCity), icon: const Icon(Icons.notifications_active_outlined, size: 18), label: const Text('Notify me')),
+          ]))),
           if (error != null) SliverFillRemaining(child: EmptyState(icon: Icons.wifi_off, title: 'Couldn\'t load listings', text: error, action: OutlinedButton(onPressed: fetch, child: const Text('Retry')))),
           if (!loading && error == null && items.isEmpty)
             SliverFillRemaining(child: EmptyState(icon: Icons.search_off, title: 'No listings match', text: 'Try a wider budget or fewer filters.', action: OutlinedButton(onPressed: () => apply({}), child: const Text('Clear filters')))),

@@ -128,7 +128,8 @@ class PropertySearchController extends Controller
         return response()->json(['data' => $localities->concat($categories)->values()]);
     }
 
-    private function applyFilters(Builder $q, array $f, City $city): void
+    /** Also used to match new listings against renters' saved search alerts. */
+    public static function applyFilters(Builder $q, array $f, City $city): void
     {
         if (! empty($f['locality'])) {
             $q->whereIn('locality_id', Locality::where('city_id', $city->id)->whereIn('slug', $f['locality'])->pluck('id'));

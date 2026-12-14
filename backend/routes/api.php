@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\Engagement\DataExportController;
 use App\Http\Controllers\Api\V1\Engagement\DeviceController;
 use App\Http\Controllers\Api\V1\Engagement\EnquiryController;
 use App\Http\Controllers\Api\V1\Engagement\FavouriteController;
+use App\Http\Controllers\Api\V1\Engagement\SearchAlertController;
 use App\Http\Controllers\Api\V1\Engagement\NotificationController;
 use App\Http\Controllers\Api\V1\Engagement\ReportController;
 use App\Http\Controllers\Api\V1\Engagement\VerificationSubmitController;
@@ -92,6 +93,10 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         Route::get('properties/{id}/contact', [ContactController::class, 'show'])->where('id', $pid);
         Route::post('properties/{id}/contact', [ContactController::class, 'reveal'])->where('id', $pid)->middleware('throttle:engage');
         Route::get('me/contact-access', [ContactController::class, 'access']);
+        Route::get('me/alerts', [SearchAlertController::class, 'index']);
+        Route::post('me/alerts', [SearchAlertController::class, 'store'])->middleware('throttle:engage');
+        Route::patch('me/alerts/{alert}', [SearchAlertController::class, 'update']);
+        Route::delete('me/alerts/{alert}', [SearchAlertController::class, 'destroy']);
         Route::get('enquiries', [EnquiryController::class, 'mine']);
         Route::get('visits', [VisitController::class, 'mine']);
         Route::patch('visits/{visit}', [VisitController::class, 'update']);

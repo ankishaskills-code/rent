@@ -75,6 +75,13 @@ class Property extends Model
                 $p->slug = Str::limit(Str::slug($p->title ?: 'property'), 170, '');
             }
         });
+
+        // Went live (new, approved, or turned back on): check renters' "Notify me" alerts after the save commits.
+        static::saved(function (Property $p) {
+            if ($p->status === self::ACTIVE && ($p->wasRecentlyCreated || $p->wasChanged('status'))) {
+                \App\Jobs\NotifySearchAlerts::dispatch($p->id)->afterCommit();
+            }
+        });
     }
 
     public function owner(): BelongsTo

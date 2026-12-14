@@ -28,6 +28,7 @@ class RentMyGharApp extends StatelessWidget {
           title: AppConfig.brand,
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: PushService.messengerKey,
+          navigatorKey: PushService.navigatorKey,
           theme: buildTheme(),
           home: const Shell(),
         ),

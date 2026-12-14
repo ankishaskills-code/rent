@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { apiGet } from "@/lib/api";
+import { apiGet, getMe } from "@/lib/api";
 import { getAmenities, getLocalities } from "@/lib/catalog";
 import type { City, Paginated, PropertyCard as Card } from "@/lib/types";
 import { Filters } from "./Filters";
@@ -8,6 +8,7 @@ import { Pagination } from "./Pagination";
 import { PropertyCard } from "./PropertyCard";
 import { ResultsToolbar } from "./ResultsToolbar";
 import { Icon } from "./Icon";
+import { NotifyMe } from "./NotifyMe";
 
 const MapView = dynamic(() => import("./MapView"), { loading: () => <div className="h-[520px] animate-pulse rounded-xl bg-ink-100" /> });
 
@@ -27,10 +28,16 @@ export function toApiParams(sp: SP, preset: Record<string, string | string[]>) {
 export async function SearchResults({ city, sp, preset, basePath, locked = [] }: { city: City; sp: SP; preset: Record<string, string | string[]>; basePath: string; locked?: string[] }) {
   const params = toApiParams(sp, preset);
   const view = (params.view as string) ?? "grid";
-  const [localities, amenities] = await Promise.all([getLocalities(city.slug), getAmenities()]);
+  const [localities, amenities, me] = await Promise.all([getLocalities(city.slug), getAmenities(), getMe()]);
 
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(sp)) (Array.isArray(v) ? v : v !== undefined ? [v] : []).forEach((x) => qs.append(k, x));
+
+  // The search as an alert: drop paging/view/sort, keep the filters (incl. the page's preset, e.g. locality).
+  const alertFilters: Record<string, string | string[]> = { city: city.slug };
+  for (const [k, v] of Object.entries(params)) if (!["page", "view", "sort", "per_page", "bounds", "available_by"].includes(k) && v !== "" && v !== undefined) alertFilters[k] = v;
+  const here = `${basePath}${qs.toString() ? `?${qs}` : ""}`;
+  const notify = <NotifyMe filters={alertFilters} loggedIn={!!me} loginNext={here} />;
 
   let content: React.ReactNode;
   let total = 0;
@@ -44,7 +51,7 @@ export async function SearchResults({ city, sp, preset, basePath, locked = [] }:
         {res.meta.capped && <p className="mt-2 text-xs text-ink-500">Showing the first 300 pins — zoom in or add filters to see more.</p>}
         <p className="mt-2 text-xs text-ink-500">Pins show the approximate area. The exact address is shared by the owner after you connect.</p>
       </>
-    ) : <Empty basePath={basePath} />;
+    ) : <Empty basePath={basePath} notify={notify} />;
   } else {
     const res = await apiGet<Paginated<Card>>("properties", { searchParams: { ...params, city: city.slug, per_page: "18" } as never, revalidate: 60 });
     total = res.meta.total;
@@ -54,8 +61,9 @@ export async function SearchResults({ city, sp, preset, basePath, locked = [] }:
           {res.data.map((p) => <PropertyCard key={p.id} p={p} layout={view === "list" ? "list" : "grid"} />)}
         </div>
         <Pagination page={res.meta.current_page} last={res.meta.last_page} basePath={basePath} params={qs} />
+        {notify}
       </>
-    ) : <Empty basePath={basePath} />;
+    ) : <Empty basePath={basePath} notify={notify} />;
   }
 
   return (
@@ -63,14 +71,16 @@ export async function SearchResults({ city, sp, preset, basePath, locked = [] }:
       <div className="lg:sticky lg:top-20 lg:self-start"><Filters localities={localities} amenities={amenities} locked={locked} /></div>
       <div className="min-w-0 space-y-4">
         <ResultsToolbar total={total} />
+        {total > 0 && <NotifyMe filters={alertFilters} loggedIn={!!me} loginNext={here} compact />}
         {content}
       </div>
     </div>
   );
 }
 
-function Empty({ basePath }: { basePath: string }) {
+function Empty({ basePath, notify }: { basePath: string; notify: React.ReactNode }) {
   return (
+    <>
     <div className="card grid place-items-center gap-3 p-10 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-50 text-brand-600"><Icon name="search" className="h-7 w-7" /></span>
       <p className="text-lg font-bold">No listings match these filters</p>
@@ -80,5 +90,7 @@ function Empty({ basePath }: { basePath: string }) {
         <Link href="/owner/listings/new" className="btn-ghost">Own a place? List it free</Link>
       </div>
     </div>
+    {notify}
+    </>
   );
 }

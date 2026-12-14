@@ -19,7 +19,7 @@ class ActivityNotification extends Notification implements ShouldQueue
     use Queueable;
 
     public const EVENTS = ['new_enquiry', 'new_message', 'visit_request', 'visit_confirmed', 'visit_rescheduled', 'visit_cancelled',
-        'connection_request', 'connection_accepted', 'subscription_purchased', 'subscription_expiring', 'availability_update', 'announcement'];
+        'connection_request', 'connection_accepted', 'subscription_purchased', 'subscription_expiring', 'availability_update', 'listing_alert', 'announcement'];
 
     public function __construct(
         public string $event,

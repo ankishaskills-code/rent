@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import 'listing_screen.dart';
 
 /// Generic "load a list from the API and render it" screen with pull-to-refresh.
 class ApiList extends StatefulWidget {
@@ -88,7 +89,11 @@ class NotificationsScreen extends StatelessWidget {
             leading: Icon(n['read'] == true ? Icons.notifications_none : Icons.notifications_active, color: Brand.teal),
             title: Text('${d['title']}', style: TextStyle(fontWeight: n['read'] == true ? FontWeight.normal : FontWeight.bold)),
             subtitle: Text('${d['body']}\n${ago(n['at'] as String?)}'), isThreeLine: true,
-            onTap: d['conversation_id'] == null ? null : () => Navigator.push(c, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: d['conversation_id'] as int, title: 'Chat'))),
+            onTap: d['conversation_id'] != null
+                ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: d['conversation_id'] as int, title: 'Chat')))
+                : d['property_id'] != null
+                    ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => ListingScreen(id: d['property_id'] as String)))
+                    : null,
           ));
         },
       );

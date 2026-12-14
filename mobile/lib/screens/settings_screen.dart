@@ -7,7 +7,7 @@ const _eventLabels = {
   'new_enquiry': 'New enquiry on my listing', 'new_message': 'New chat message', 'visit_request': 'Visit requested',
   'visit_confirmed': 'Visit confirmed', 'visit_rescheduled': 'Visit rescheduled', 'visit_cancelled': 'Visit cancelled',
   'connection_request': 'Roommate request', 'connection_accepted': 'Roommate request accepted',
-  'subscription_purchased': 'Plan activated', 'subscription_expiring': 'Plan expiring', 'availability_update': 'Saved PG has beds again', 'announcement': 'Announcements',
+  'subscription_purchased': 'Plan activated', 'subscription_expiring': 'Plan expiring', 'availability_update': 'Saved PG has beds again', 'listing_alert': 'New listings for my alerts', 'announcement': 'Announcements',
 };
 
 class SettingsScreen extends StatefulWidget {
