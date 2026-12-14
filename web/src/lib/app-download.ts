@@ -17,6 +17,8 @@ export type AppInfo = {
   sha256: string;
   updated: string;
   minAndroid: string;
+  /** Older app versions must update before they can be used (empty = none). */
+  minSupported: string;
 };
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -37,6 +39,7 @@ export async function getAppInfo(): Promise<AppInfo | null> {
       sha256: /^[0-9a-f]{64}$/.test(String(raw.sha256)) ? String(raw.sha256) : "",
       updated: String(raw.updated ?? ""),
       minAndroid: String(raw.min_android ?? "7.0"),
+      minSupported: VERSION.test(String(raw.min_supported ?? "")) ? String(raw.min_supported) : "",
     };
   } catch {
     return null;

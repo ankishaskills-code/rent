@@ -120,6 +120,10 @@ visitors, and links in the header, footer and homepage). These only appear once 
 - To publish an APK file you copied to the server yourself:
   `sudo bash /var/www/rentmyghar/app/deploy/publish-app.sh /root/RentMyGhar-1.0.1.apk`
 - No restart is needed: the website reads that folder on every request.
+- Update message in the app (1.0.10 and later): when the app opens it asks `rentmyghar.com/app/version` and, if a newer
+  version is published, shows "New version available" with **Update now** / **Later** (Later waits a day).
+- To force very old versions to update, add `"min_supported": "1.0.10"` to `app.json` on the `app-releases` branch
+  together with a new version. Apps older than that then show "Please update the app" with no Later button.
 
 ## Remove RentMyGhar from the server (if ever needed)
 

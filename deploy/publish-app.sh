@@ -41,6 +41,7 @@ if [ $# -ge 1 ]; then
   [ -n "$VER" ] || die "can't tell the version from the file name. Run: sudo bash publish-app.sh $SRC 1.0.1"
   cp "$SRC" "$TMP/app.apk"
   WANT_SHA=""
+  MIN_SUPPORTED=""
 else
   say "Checking the latest app in the repository"
   # The code folder belongs to the app user; tell git that root may read it (git's "dubious ownership" check).
@@ -52,6 +53,8 @@ else
   curl -fsSL --retry 3 "$RAW/app.json" -o "$TMP/app.json" || die "no app published in the repository yet"
   VER="$(json "$TMP/app.json" version)"
   WANT_SHA="$(json "$TMP/app.json" sha256)"
+  # Optional: app versions older than this must update before they can be used.
+  MIN_SUPPORTED="$(json "$TMP/app.json" min_supported)"
   [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "the repository's app.json has no valid version"
   if [ "$AUTO" = 1 ] && [ "$VER" = "$CURRENT" ]; then
     echo "    Android app $VER is already on the website"
@@ -68,11 +71,12 @@ SIZE="$(stat -c %s "$TMP/app.apk")"
 SHA="$(sha256sum "$TMP/app.apk" | cut -d' ' -f1)"
 if [ -n "$WANT_SHA" ] && [ "$SHA" != "$WANT_SHA" ]; then die "the downloaded file doesn't match its checksum — try again"; fi
 
+[[ "$MIN_SUPPORTED" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || MIN_SUPPORTED=""
 say "Publishing Android app $VER"
 FILE="RentMyGhar-$VER.apk"
 install -m 644 -o root -g root "$TMP/app.apk" "$DIR/$FILE"
 cat > "$TMP/app.json.new" <<EOF
-{"version": "$VER", "file": "$FILE", "sha256": "$SHA", "min_android": "7.0", "updated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
+{"version": "$VER", "file": "$FILE", "sha256": "$SHA", "min_android": "7.0", "min_supported": "$MIN_SUPPORTED", "updated": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"}
 EOF
 install -m 644 -o root -g root "$TMP/app.json.new" "$DIR/app.json.tmp"
 mv -f "$DIR/app.json.tmp" "$DIR/app.json"

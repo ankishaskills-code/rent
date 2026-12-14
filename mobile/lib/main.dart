@@ -4,13 +4,14 @@ import 'core/api.dart';
 import 'core/config.dart';
 import 'core/theme.dart';
 import 'screens/shell.dart';
+import 'services/app_update.dart';
 import 'services/phone_auth.dart';
 import 'services/push.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final state = AppState(Api());
+  final state = AppState(Api())..updateChecker = AppUpdateChecker();
   await state.init();
   await PushService.init(state); // no-op unless Firebase is configured
   if (PushService.enabled) state.phoneVerifier = FirebasePhoneVerifier(); // Firebase is initialised

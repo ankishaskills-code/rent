@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_update.dart';
 import '../state/app_state.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
@@ -20,6 +21,17 @@ class _ShellState extends State<Shell> {
   int _tab = 0;
   final _searchKey = GlobalKey<SearchScreenState>();
   void setTab(int i) => setState(() => _tab = i);
+
+  @override
+  void initState() {
+    super.initState();
+    // Offer a newer app version (the app is installed from the website, so nothing else tells users).
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final checker = AppScope.read(context).updateChecker;
+      final update = await checker?.check();
+      if (update != null && mounted) await AppUpdateChecker.show(context, update, checker!);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

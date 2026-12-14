@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../services/app_update.dart';
 import '../services/phone_auth.dart';
 
 /// App-wide session state: API client, signed-in user and badge counts.
@@ -22,6 +23,8 @@ class AppState extends ChangeNotifier {
   String phoneProvider = 'server';
   /// Firebase login in the app uses our "I'm not a robot" page (server setting APP_PHONE_CHECK).
   bool webPhoneCheck = true;
+  /// Set in main(); tests leave it null so no network check runs.
+  AppUpdateChecker? updateChecker;
   /// Tests replace the in-app web page (a WebView can't run in widget tests).
   Future<String?> Function(BuildContext context, String phone10)? openWebCheck;
   /// Set when Firebase is configured in this build (google-services.json present).
