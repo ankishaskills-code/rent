@@ -12,8 +12,8 @@ class PropertyDetailResource extends PropertyCardResource
         $owner = $this->owner;
 
         return parent::toArray($request) + [
-            'description' => $this->description,
-            'rules' => $this->rules,
+            'description' => $this->description === null ? null : \App\Support\ContactMasker::mask($this->description),
+            'rules' => $this->rules === null ? null : \App\Support\ContactMasker::mask($this->rules),
             'floor' => $this->floor,
             'total_floors' => $this->total_floors,
             'parking' => $this->parking,

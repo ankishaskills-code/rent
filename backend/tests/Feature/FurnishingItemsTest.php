@@ -155,4 +155,25 @@ class FurnishingItemsTest extends TestCase
         $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', $this->payload(['furnishing_other' => str_repeat('a', 201)]))
             ->assertUnprocessable()->assertJsonValidationErrors('furnishing_other');
     }
+
+    public function test_title_description_and_rules_reject_contact_details(): void
+    {
+        foreach (['title' => '2 BHK call 98390 12345', 'description' => 'Nice room near market. WhatsApp 9839012345 for details please.', 'rules' => 'Mail ram@gmail.com before visiting'] as $field => $text) {
+            $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', $this->payload([$field => $text]))
+                ->assertUnprocessable()->assertJsonValidationErrors($field);
+        }
+        // Rent and deposit amounts are not phone numbers.
+        $this->actingAs($this->owner)->postJson('/api/v1/owner/properties', $this->payload([
+            'description' => 'Rent 8500 per month, deposit 17000. Near the main market and bus stand.',
+        ]))->assertCreated();
+    }
+
+    public function test_old_listing_text_with_numbers_is_hidden_publicly(): void
+    {
+        $p = Property::factory()->create(['description' => 'Good room. Call 9839012345 anytime for a visit.', 'rules' => 'No smoking']);
+        $p->forceFill(['status' => Property::ACTIVE, 'published_at' => now(), 'expires_at' => now()->addDays(30)])->save();
+        $d = $this->getJson('/api/v1/properties/'.strtolower($p->public_id))->assertOk()->json('data');
+        $this->assertStringNotContainsString('9839012345', $d['description']);
+        $this->assertSame('No smoking', $d['rules']);
+    }
 }

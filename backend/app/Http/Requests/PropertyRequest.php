@@ -20,6 +20,12 @@ class PropertyRequest extends FormRequest
         $creating = $this->isMethod('post');
         $req = $creating ? 'required' : 'sometimes';
         $userId = $this->user()->id;
+        // No phone numbers, emails or links in listing text: tenants reach owners through chat or the contact unlock.
+        $noContact = function ($attr, $value, $fail) {
+            if (is_string($value) && ContactMasker::containsContact($value)) {
+                $fail('Please don\'t add phone numbers, emails or links here. Tenants contact you through the app.');
+            }
+        };
 
         return [
             'category_id' => [$req, 'integer', Rule::exists(PropertyCategory::class, 'id')->whereNotNull('parent_id')->where('is_active', true)],
@@ -30,8 +36,8 @@ class PropertyRequest extends FormRequest
                     $fail('Select a valid locality.');
                 }
             }],
-            'title' => [$req, 'string', 'min:10', 'max:150'],
-            'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'title' => [$req, 'string', 'min:10', 'max:150', $noContact],
+            'description' => ['sometimes', 'nullable', 'string', 'max:5000', $noContact],
             'address' => ['sometimes', 'nullable', 'string', 'max:500'],
             'lat' => ['sometimes', 'nullable', 'numeric', 'between:6,38', 'required_with:lng'],   // India bounding box
             'lng' => ['sometimes', 'nullable', 'numeric', 'between:68,98', 'required_with:lat'],
@@ -48,11 +54,7 @@ class PropertyRequest extends FormRequest
                 }
             }],
             // Items not in the checklist. No phone numbers / links: contact goes through the paid unlock.
-            'furnishing_other' => ['sometimes', 'nullable', 'string', 'max:200', function ($attr, $value, $fail) {
-                if (is_string($value) && ContactMasker::containsContact($value)) {
-                    $fail('Please don\'t add phone numbers, emails or links here. Tenants contact you through the app.');
-                }
-            }],
+            'furnishing_other' => ['sometimes', 'nullable', 'string', 'max:200', $noContact],
             'bedrooms' => ['sometimes', 'nullable', 'integer', 'between:0,20'],
             'bathrooms' => ['sometimes', 'nullable', 'integer', 'between:0,20'],
             'floor' => ['sometimes', 'nullable', 'integer', 'between:-2,100'],
@@ -65,7 +67,7 @@ class PropertyRequest extends FormRequest
             'gender_pref' => ['sometimes', Rule::in(['male', 'female', 'any'])],
             'tenant_pref' => ['sometimes', Rule::in(['family', 'bachelor', 'any'])],
             'food_available' => ['sometimes', 'boolean'],
-            'rules' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'rules' => ['sometimes', 'nullable', 'string', 'max:2000', $noContact],
             'contact_pref' => ['sometimes', Rule::in(['chat', 'call', 'whatsapp', 'all'])],
             'amenity_ids' => ['sometimes', 'array', 'max:40'],
             'amenity_ids.*' => ['integer', 'distinct', Rule::exists('amenities', 'id')->where('is_active', true)],

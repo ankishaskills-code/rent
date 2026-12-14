@@ -15,7 +15,7 @@ class PropertyCardResource extends JsonResource
     {
         return [
             'id' => strtolower($this->public_id),
-            'title' => $this->title,
+            'title' => \App\Support\ContactMasker::mask($this->title),
             'url_path' => $this->publicPath(),
             'category' => ['name' => $this->category->name, 'slug' => $this->category->slug, 'group' => $this->category->group],
             'locality' => ['name' => $this->locality->name, 'name_hi' => $this->locality->name_hi, 'slug' => $this->locality->slug],
