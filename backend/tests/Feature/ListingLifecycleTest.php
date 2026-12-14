@@ -36,7 +36,7 @@ class ListingLifecycleTest extends TestCase
             'rent' => 900000, 'deposit' => 1800000, 'maintenance' => 50000,
             'available_from' => now()->addDays(5)->toDateString(),
             'furnishing' => 'semi', 'bedrooms' => 2, 'bathrooms' => 2, 'floor' => 1, 'total_floors' => 2,
-            'tenant_pref' => 'family', 'amenity_ids' => [1, 2],
+            'tenant_pref' => 'family', 'amenity_ids' => \App\Models\Amenity::whereIn('slug', ['lift', 'power-backup'])->pluck('id')->all(),
         ], $over);
     }
 

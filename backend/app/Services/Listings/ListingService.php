@@ -2,6 +2,7 @@
 
 namespace App\Services\Listings;
 
+use App\Models\Amenity;
 use App\Models\Property;
 use App\Models\Setting;
 use App\Models\User;
@@ -36,6 +37,17 @@ class ListingService
             // Item details only make sense for semi / fully furnished; keep them clean and ordered.
             $property->advance_months = (int) ($property->advance_months ?? 0);
             $furnished = in_array($property->furnishing, ['semi', 'full'], true);
+            if ($furnished && $amenityIds !== null) {
+                // Furniture ticked as an amenity goes into the checklist instead (no "Bed" twice on the page).
+                $items = $property->furnishing_items ?? [];
+                foreach (Amenity::whereIn('id', $amenityIds)->pluck('slug', 'id') as $id => $slug) {
+                    if ($key = FurnishingItems::AMENITY_KEYS[$slug] ?? null) {
+                        $items[$key] = max(1, (int) ($items[$key] ?? 0));
+                        $amenityIds = array_values(array_diff($amenityIds, [$id]));
+                    }
+                }
+                $property->furnishing_items = $items;
+            }
             $property->furnishing_items = $furnished ? FurnishingItems::normalize($property->furnishing_items) : null;
             $other = $furnished ? trim(preg_replace('/\s+/u', ' ', (string) $property->furnishing_other)) : '';
             $property->furnishing_other = $other === '' ? null : $other;

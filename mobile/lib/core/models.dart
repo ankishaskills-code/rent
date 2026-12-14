@@ -179,7 +179,9 @@ class FurnishingEntry {
 }
 
 class Amenity {
-  Amenity.from(Map<String, dynamic> j) : id = _i(j['id'])!, name = j['name'] as String, slug = j['slug'] as String;
+  Amenity.from(Map<String, dynamic> j) : id = _i(j['id'])!, name = j['name'] as String, slug = j['slug'] as String, furnishingKey = j['furnishing_key'] as String?;
   final int id;
   final String name, slug;
+  /// Furniture covered by the furnishing checklist (hidden from amenities for furnished listings).
+  final String? furnishingKey;
 }

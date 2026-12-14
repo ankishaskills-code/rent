@@ -62,7 +62,11 @@ export type Paginated<T> = {
 export type City = { id: number; name: string; name_hi: string | null; slug: string; lat: number | null; lng: number | null; is_launched: boolean };
 export type Locality = { id: number; city_id: number; name: string; name_hi: string | null; slug: string; is_popular: boolean };
 export type Category = { id: number; group: string; name: string; name_hi: string | null; slug: string; icon: string | null; children?: Category[]; field_schema?: { required?: string[]; hidden?: string[]; has_rooms?: boolean } };
-export type Amenity = { id: number; name: string; name_hi: string | null; slug: string; icon: string | null; group: string };
+export type Amenity = {
+  id: number; name: string; name_hi: string | null; slug: string; icon: string | null; group: string;
+  /** Furniture covered by the furnishing checklist (hidden from amenities for furnished listings). */
+  furnishing_key?: string | null;
+};
 export type Plan = { code: string; name: string; scope: string; description: string | null; price: number; duration_days: number; max_active_listings: number | null; max_photos: number; allow_video: boolean; features: string[] | null; contact_credits?: number | null };
 
 export type Me = {

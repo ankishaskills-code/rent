@@ -91,5 +91,6 @@ class CatalogController extends Controller
     {
         Cache::forget('meta.categories');
         Cache::forget('meta.amenities');
+        Cache::forget('meta.amenities.v2');
     }
 }

@@ -35,6 +35,17 @@ final class FurnishingItems
         'inverter' => ['Inverter', 'इन्वर्टर', false],
     ];
 
+    /**
+     * Amenities that are really furniture or appliances (amenity slug => item key). For a semi / fully
+     * furnished listing these belong in the furnishing checklist, so the amenity pickers hide them.
+     */
+    public const AMENITY_KEYS = [
+        'bed' => 'bed', 'wardrobe' => 'wardrobe', 'study-table' => 'study_table', 'air-conditioner' => 'ac',
+        'cooler' => 'cooler', 'geyser' => 'geyser', 'tv' => 'tv', 'refrigerator' => 'fridge',
+        'microwave' => 'microwave', 'washing-machine' => 'washing_machine', 'ro-water' => 'water_purifier',
+        'modular-kitchen' => 'modular_kitchen', 'inverter' => 'inverter',
+    ];
+
     /** For /config: the list the website and app build the checklist from. */
     public static function catalog(): array
     {

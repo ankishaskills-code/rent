@@ -23,7 +23,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
   const [errors, setErrors] = useState<Record<string, string[]>>({});
 
   // Form state (rupees in the UI, paise in the API)
-  const [f, setF] = useState(() => ({
+  const [f, setF] = useState(() => absorbFurniture(amenities, {
     group: initial?.category.group ?? "", category_id: initial?.category_id ?? 0, title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
     rent: rupees(initial?.rent), deposit: rupees(initial?.deposit), advance_months: String(initial?.advance_months ?? 0), maintenance: rupees(initial?.maintenance),
     available_from: (() => { const today = new Date().toISOString().slice(0, 10); const d = initial?.available_from; return d && d > today ? d : today; })(),
@@ -38,7 +38,10 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     furnishing_items: { ...(initial?.furnishing_items ?? {}) } as Record<string, number>,
     furnishing_other: initial?.furnishing_other ?? "",
   }));
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => absorbFurniture(amenities, { ...x, [k]: v }));
+  const furnished = f.furnishing === "semi" || f.furnishing === "full";
+  // For a furnished listing, furniture (Bed, AC…) is in the checklist on step 2, not in amenities.
+  const amenityChoices = furnished ? amenities.filter((a) => !a.furnishing_key) : amenities;
 
   const group = categories.find((g) => g.slug === f.group);
   const sub = group?.children?.find((c) => c.id === f.category_id);
@@ -65,6 +68,8 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
     };
     if (s === 2) return {
       description: f.description || null, rules: f.rules || null, address: f.address || null, contact_pref: f.contact_pref, amenity_ids: f.amenity_ids,
+      // Furniture moved over from amenities must be saved with this step too.
+      ...(furnished ? { furnishing_items: f.furnishing_items } : {}),
       ...(f.lat && f.lng ? { lat: Number(f.lat), lng: Number(f.lng) } : {}),
     };
     return {};
@@ -181,12 +186,16 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
               <span className="text-xs text-ink-500">{f.description.length}/5000</span>
             </label>
             <fieldset>
-              <legend className="label">Amenities</legend>
+              <legend className="label">Amenities <span className="font-normal text-ink-500">(optional)</span></legend>
+              <p className="mb-2 text-xs text-ink-500">
+                Tap only the ones your place has.{furnished && " Furniture and appliances go in the furnishing list on step 2."}{" "}
+                <strong className="text-ink-700">{f.amenity_ids.filter((id) => amenityChoices.some((a) => a.id === id)).length} selected</strong>
+              </p>
               <div className="flex flex-wrap gap-1.5">
-                {amenities.map((a) => {
+                {amenityChoices.map((a) => {
                   const on = f.amenity_ids.includes(a.id);
                   return <button key={a.id} type="button" aria-pressed={on} onClick={() => set("amenity_ids", on ? f.amenity_ids.filter((x) => x !== a.id) : [...f.amenity_ids, a.id])}
-                    className={`chip ${on ? "bg-brand-600 text-white" : ""}`}>{on && "✓ "}{a.name}</button>;
+                    className={`chip ${on ? "border-brand-600 bg-brand-600 text-white" : ""}`}>{on ? "✓ " : "+ "}{a.name}</button>;
                 })}
               </div>
             </fieldset>
@@ -432,4 +441,17 @@ function FurnishingPicker({ items, value, onChange, other, onOther, otherError, 
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
     </fieldset>
   );
+}
+
+/**
+ * A furnished listing keeps furniture in the checklist: furniture picked as an amenity (older listings, or
+ * picked before choosing "furnished") moves into the checklist so nothing is lost or shown twice.
+ */
+function absorbFurniture<T extends { furnishing: string; amenity_ids: number[]; furnishing_items: Record<string, number> }>(amenities: Amenity[], s: T): T {
+  if (s.furnishing !== "semi" && s.furnishing !== "full") return s;
+  const moved = amenities.filter((a) => a.furnishing_key && s.amenity_ids.includes(a.id));
+  if (!moved.length) return s;
+  const items = { ...s.furnishing_items };
+  for (const a of moved) items[a.furnishing_key!] = Math.max(1, items[a.furnishing_key!] ?? 0);
+  return { ...s, furnishing_items: items, amenity_ids: s.amenity_ids.filter((id) => !moved.some((a) => a.id === id)) };
 }

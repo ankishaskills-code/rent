@@ -154,6 +154,17 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   final furnItems = <String, int>{}; // item key → count (semi / full furnished only)
   bool get furnished => furnishing == 'semi' || furnishing == 'full';
 
+  /// For a furnished listing, furniture picked as an amenity moves into the furnishing checklist.
+  void _absorbFurniture() {
+    if (!furnished) return;
+    for (final a in amenities.where((a) => a.furnishingKey != null && amenityIds.contains(a.id))) {
+      furnItems[a.furnishingKey!] = (furnItems[a.furnishingKey!] ?? 0) < 1 ? 1 : furnItems[a.furnishingKey!]!;
+      amenityIds.remove(a.id);
+    }
+  }
+
+  List<Amenity> get _amenityChoices => furnished ? amenities.where((a) => a.furnishingKey == null).toList() : amenities;
+
   Category? get grp => groups.where((g) => g.slug == group).firstOrNull;
   Category? get sub => grp?.children.where((c) => c.id == categoryId).firstOrNull;
   bool hidden(String f) => (sub ?? grp)?.hidden.contains(f) ?? false;
@@ -198,6 +209,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     furnOther.text = p['furnishing_other'] ?? '';
     furnItems..clear()..addAll(((p['furnishing_items'] as Map?) ?? {}).map((k, v) => MapEntry('$k', int.tryParse('$v') ?? 1)));
     amenityIds..clear()..addAll((p['amenity_ids'] as List).cast<int>());
+    _absorbFurniture();
   }
 
   int? _n(TextEditingController c) => c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
@@ -214,7 +226,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
             'floor': _n(floor), 'total_floors': _n(totalFloors), 'gender_pref': gender, if (!hidden('tenant_pref')) 'tenant_pref': tenant,
             'food_available': food, 'power_backup': power,
           },
-        2 => {'description': description.text.trim(), 'rules': rules.text.trim().isEmpty ? null : rules.text.trim(), 'address': address.text.trim().isEmpty ? null : address.text.trim(), 'contact_pref': contact, 'amenity_ids': amenityIds.toList()},
+        2 => {'description': description.text.trim(), 'rules': rules.text.trim().isEmpty ? null : rules.text.trim(), 'address': address.text.trim().isEmpty ? null : address.text.trim(), 'contact_pref': contact, 'amenity_ids': amenityIds.toList(), if (furnished) 'furnishing_items': furnItems},
         _ => {},
       };
 
@@ -352,7 +364,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
         if (!hidden('bedrooms')) num('Bedrooms', bedrooms, k: 'bedrooms'),
         num('Bathrooms', bathrooms, k: 'bathrooms'),
         Row(children: [Expanded(child: num('Floor (0 = ground)', floor, k: 'floor')), const SizedBox(width: 12), Expanded(child: num('Total floors', totalFloors, k: 'total_floors'))]),
-        choice('Furnishing${req('furnishing') ? ' *' : ''}', furnishing, const [('unfurnished', 'Unfurnished'), ('semi', 'Semi'), ('full', 'Full')], (v) => furnishing = v),
+        choice('Furnishing${req('furnishing') ? ' *' : ''}', furnishing, const [('unfurnished', 'Unfurnished'), ('semi', 'Semi'), ('full', 'Full')], (v) { furnishing = v; _absorbFurniture(); }),
         if (furnished && furnishingDefs.isNotEmpty) ..._furnishingPicker(),
         choice('Available for', gender, const [('any', 'Anyone'), ('male', 'Boys / men'), ('female', 'Girls / women')], (v) => gender = v),
         if (!hidden('tenant_pref')) choice('Preferred tenants', tenant, const [('any', 'Any'), ('family', 'Family'), ('bachelor', 'Bachelors')], (v) => tenant = v),
@@ -390,9 +402,16 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
 
   List<Widget> _description() => [
         TextField(controller: description, maxLines: 5, maxLength: 5000, decoration: InputDecoration(labelText: 'Description *', hintText: 'What\'s nearby, who it suits… (30+ characters)', errorText: err('description'))),
-        const Text('Amenities', style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [for (final a in amenities) FilterChip(label: Text(a.name), selected: amenityIds.contains(a.id), onSelected: (v) => setState(() => v ? amenityIds.add(a.id) : amenityIds.remove(a.id)))]),
+        const Text('Amenities (optional)', style: TextStyle(fontWeight: FontWeight.w600)),
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 6),
+          child: Text(
+            'Tap only the ones your place has.${furnished ? ' Furniture and appliances go in the furnishing list on step 2.' : ''} '
+            '${amenityIds.where((id) => _amenityChoices.any((a) => a.id == id)).length} selected',
+            style: const TextStyle(color: Brand.muted, fontSize: 12),
+          ),
+        ),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final a in _amenityChoices) FilterChip(label: Text(a.name), selected: amenityIds.contains(a.id), onSelected: (v) => setState(() => v ? amenityIds.add(a.id) : amenityIds.remove(a.id)))]),
         const SizedBox(height: 12),
         TextField(controller: rules, maxLines: 3, decoration: const InputDecoration(labelText: 'House rules (optional)')),
         const SizedBox(height: 12),

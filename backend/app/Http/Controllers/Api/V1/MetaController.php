@@ -66,8 +66,10 @@ class MetaController extends Controller
 
     public function amenities(): JsonResponse
     {
-        return response()->json(['data' => Cache::remember('meta.amenities', 600, fn () => Amenity::where('is_active', true)
-            ->orderBy('group')->orderBy('sort')->get(['id', 'name', 'name_hi', 'slug', 'icon', 'group'])->toArray())]);
+        // furnishing_key: this amenity is furniture covered by the furnishing checklist (hide it for furnished listings).
+        return response()->json(['data' => Cache::remember('meta.amenities.v2', 600, fn () => Amenity::where('is_active', true)
+            ->orderBy('group')->orderBy('sort')->get(['id', 'name', 'name_hi', 'slug', 'icon', 'group'])
+            ->map(fn ($a) => $a->toArray() + ['furnishing_key' => \App\Support\FurnishingItems::AMENITY_KEYS[$a->slug] ?? null])->all())]);
     }
 
     public function plans(): JsonResponse

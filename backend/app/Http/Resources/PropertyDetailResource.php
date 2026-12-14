@@ -27,7 +27,10 @@ class PropertyDetailResource extends PropertyCardResource
                 : null,
             'furnishing_items' => \App\Support\FurnishingItems::present($this->furnishing_items),
             'furnishing_other' => $this->furnishing_other,
-            'amenities' => $this->amenities->map->only(['name', 'name_hi', 'slug', 'icon', 'group'])->values(),
+            // Furnished listings show furniture in the checklist; older listings may also have it as amenities.
+            'amenities' => $this->amenities
+                ->reject(fn ($a) => in_array($this->furnishing, ['semi', 'full'], true) && isset(\App\Support\FurnishingItems::AMENITY_KEYS[$a->slug]))
+                ->map->only(['name', 'name_hi', 'slug', 'icon', 'group'])->values(),
             'media' => $this->media->where('status', 'ready')->map(fn ($m) => [
                 'id' => $m->id, 'type' => $m->type, 'urls' => $m->urls(), 'width' => $m->width, 'height' => $m->height,
             ])->values(),
