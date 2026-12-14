@@ -36,7 +36,7 @@ export async function Footer() {
           <ul className="mt-3 space-y-2 text-ink-700">
             <li><Link href="/info/safety" className="hover:text-brand-700">Safety tips</Link></li>
             <li><Link href="/owner/listings/new" className="hover:text-brand-700">List your property</Link></li>
-            <li><Link href="/info/contact" className="hover:text-brand-700">Contact us</Link></li>
+            <li><Link href="/contact" className="hover:text-brand-700">Contact us</Link></li>
             {app && <li><Link href="/app" className="hover:text-brand-700">{t.footer.app}</Link></li>}
           </ul>
         </div>

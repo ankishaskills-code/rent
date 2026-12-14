@@ -39,6 +39,7 @@ class StatsController extends Controller
                 ],
                 'reported_listings' => Report::where('reportable_type', (new Property)->getMorphClass())->whereIn('status', ['open', 'reviewing'])->distinct()->count('reportable_id'),
                 'open_reports' => Report::whereIn('status', ['open', 'reviewing'])->count(),
+                'new_contact_messages' => DB::table('contact_messages')->where('status', 'new')->count(),
                 'pending_verifications' => DB::table('verifications')->where('status', 'pending')->count(),
                 'pending_localities' => DB::table('localities')->where('source', 'user')->whereNull('approved_at')->where('is_active', false)->count(),
                 'enquiries' => ['total' => DB::table('enquiries')->count(), 'last_7_days' => DB::table('enquiries')->where('created_at', '>=', now()->subDays(7))->count()],

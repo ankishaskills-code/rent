@@ -14,6 +14,7 @@ class SettingSeeder extends Seeder
             ['general', 'site_name', config('rentmatch.brand'), true],
             ['general', 'support_email', null, true],
             ['general', 'support_phone', null, true],
+            ['general', 'support_whatsapp', '919839099630', true],
             ['general', 'default_city', 'lakhimpur-kheri', true],
             ['listings', 'listing_validity_days', 60, false],
             ['listings', 'require_approval', true, false],

@@ -9,6 +9,7 @@ import '../services/phone_auth.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../services/diagnostics.dart';
+import 'help_screen.dart';
 import 'web_login_screen.dart';
 
 /// OTP login / sign-up. Used inline (tabs) or pushed as a page; pops itself on success when pushed.
@@ -240,6 +241,10 @@ class _LoginScreenState extends State<LoginScreen> {
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Colors.red.shade700))),
         if (error != null && useFirebase)
           Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _copyDetails, icon: const Icon(Icons.copy, size: 18), label: const Text('Copy error details'))),
+        const SizedBox(height: 16),
+        Center(child: TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen())),
+          icon: const Icon(Icons.support_agent, size: 18), label: const Text('Trouble logging in? Get help'))),
       ]),
       ),
     );

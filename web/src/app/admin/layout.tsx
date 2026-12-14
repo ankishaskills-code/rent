@@ -9,6 +9,7 @@ const NAV: (NavItem & { perm: string })[] = [
   { href: "/admin", label: "Dashboard", icon: "grid", perm: "dashboard.view" },
   { href: "/admin/listings", label: "Listings", icon: "building", perm: "listings.approve" },
   { href: "/admin/reports", label: "Reports", icon: "flag", perm: "reports.view" },
+  { href: "/admin/help", label: "Help messages", icon: "chat", perm: "reports.view" },
   { href: "/admin/verifications", label: "Verification", icon: "shield", perm: "verifications.view" },
   { href: "/admin/users", label: "Users", icon: "users", perm: "users.view" },
   { href: "/admin/localities", label: "Localities", icon: "pin", perm: "locations.manage" },
@@ -29,7 +30,7 @@ const NAV: (NavItem & { perm: string })[] = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { can } = await requireStaff();
-  const s = (await apiGet<{ data: { properties: { pending_approval: number }; open_reports: number; pending_verifications: number; pending_localities: number } }>("admin/stats", { auth: true })).data;
-  const badges: Record<string, number> = { "/admin/listings": s.properties.pending_approval, "/admin/reports": s.open_reports, "/admin/verifications": s.pending_verifications, "/admin/localities": s.pending_localities };
+  const s = (await apiGet<{ data: { properties: { pending_approval: number }; open_reports: number; new_contact_messages?: number; pending_verifications: number; pending_localities: number } }>("admin/stats", { auth: true })).data;
+  const badges: Record<string, number> = { "/admin/listings": s.properties.pending_approval, "/admin/reports": s.open_reports, "/admin/help": s.new_contact_messages ?? 0, "/admin/verifications": s.pending_verifications, "/admin/localities": s.pending_localities };
   return <Shell title="Admin" nav={NAV.filter((n) => can(n.perm)).map(({ perm: _p, ...n }) => ({ ...n, badge: badges[n.href] }))}>{children}</Shell>;
 }

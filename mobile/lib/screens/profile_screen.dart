@@ -10,6 +10,7 @@ import 'login_screen.dart';
 import 'owner_screens.dart';
 import 'post_entry_screen.dart';
 import 'roommate_screen.dart';
+import 'help_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -61,6 +62,7 @@ class ProfileScreen extends StatelessWidget {
           ),
         const Divider(),
         item(Icons.settings_outlined, 'Settings & privacy', const SettingsScreen()),
+        item(Icons.support_agent, 'Help & contact us', const HelpScreen()),
         ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: const Text('Log out', style: TextStyle(color: Colors.red)), onTap: () => app.logout()),
       ]),
     );

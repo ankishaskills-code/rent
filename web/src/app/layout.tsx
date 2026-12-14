@@ -7,6 +7,8 @@ import { BRAND, SITE_URL } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
 import { getAppInfo } from "@/lib/app-download";
 import { AppBanner } from "@/components/AppBanner";
+import { WhatsAppHelp } from "@/components/WhatsAppHelp";
+import { getSupport, whatsappLink } from "@/lib/catalog";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#0f766e", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [{ locale, t }, app] = await Promise.all([getMessages(), getAppInfo()]);
+  const [{ locale, t }, app, support] = await Promise.all([getMessages(), getAppInfo(), getSupport()]);
   return (
     <html lang={locale === "hi" ? "hi-IN" : "en-IN"} className={jakarta.variable}>
       <body className="min-h-screen font-sans antialiased">
@@ -29,6 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        {support.whatsapp && <WhatsAppHelp href={whatsappLink(support.whatsapp)} />}
         {app && <AppBanner labels={{ title: t.app.bannerTitle, sub: t.app.bannerSub, cta: t.app.bannerCta, close: t.app.close }} />}
       </body>
     </html>

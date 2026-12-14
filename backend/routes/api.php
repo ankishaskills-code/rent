@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin;
+use App\Http\Controllers\Api\V1\Support;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\Billing\BillingController;
 use App\Http\Controllers\Api\V1\Billing\RazorpayWebhookController;
@@ -49,6 +50,10 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::get('pages/{slug}', [ContentController::class, 'page'])->where('slug', '[a-z0-9\-_]+');
     Route::get('banners', [ContentController::class, 'banners']);
     Route::get('seo', [ContentController::class, 'seo']);
+
+    // "Contact us" form (login optional)
+    Route::get('contact/topics', [Support\ContactMessageController::class, 'topics']);
+    Route::post('contact', [Support\ContactMessageController::class, 'store'])->middleware('throttle:engage');
 
     // Authentication
     Route::prefix('auth')->group(function () {
@@ -211,6 +216,8 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
             Route::get('reports', [Admin\ReportController::class, 'index'])->middleware('permission:reports.view');
             Route::get('reports/{report}', [Admin\ReportController::class, 'show'])->middleware('permission:reports.view');
             Route::post('reports/{report}/resolve', [Admin\ReportController::class, 'resolve'])->middleware('permission:reports.resolve');
+            Route::get('contact-messages', [Admin\ContactMessageAdminController::class, 'index'])->middleware('permission:reports.view');
+            Route::post('contact-messages/{message}/done', [Admin\ContactMessageAdminController::class, 'done'])->middleware('permission:reports.resolve');
 
             Route::get('roommates', [Admin\RoommateModerationController::class, 'index'])->middleware('permission:roommates.view');
             Route::post('roommates/{profile}/status', [Admin\RoommateModerationController::class, 'status'])->middleware('permission:roommates.moderate')->whereNumber('profile');
