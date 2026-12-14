@@ -271,7 +271,7 @@ class ContactUnlockTest extends TestCase
 
     public function test_masker(): void
     {
-        foreach (['98765 43210', '+91-98765-43210', '९८७६५४३२१०', 'a.b@gmail.com', 'ramesh (at) gmail (dot) com',
+        foreach (['98765 43210', '9876O4321O', '98765 432l0', '+91-98765-43210', '९८७६५४३२१०', 'a.b@gmail.com', 'ramesh (at) gmail (dot) com',
             'wa.me/919876543210', 'https://example.in/x', 'www.example.com', '@ramesh_rooms'] as $leak) {
             $this->assertStringNotContainsString($leak, ContactMasker::mask("see {$leak} ok"), $leak);
         }

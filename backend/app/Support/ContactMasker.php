@@ -34,7 +34,18 @@ class ContactMasker
             $text = preg_replace($re, self::MASK, $text) ?? $text;
         }
 
-        return self::maskSpelled(self::maskPhones($text));
+        return self::maskLookalikes(self::maskSpelled(self::maskPhones($text)));
+    }
+
+    /**
+     * Numbers with letters in place of digits: "9839O99630" (letter O for zero), "98390 996l0" (l for one).
+     * Needs at least 7 real digits, so words and prices are left alone.
+     */
+    private static function maskLookalikes(string $text): string
+    {
+        return preg_replace_callback('/(?<![\p{L}\d])[0-9oOIl](?:[\s.\-]{0,2}[0-9oOIl]){9,13}(?![\p{L}\d])/u', function ($m) {
+            return preg_match_all('/\d/', $m[0]) >= 7 ? self::MASK : $m[0];
+        }, $text) ?? $text;
     }
 
     /** Digit words: English, Hinglish (Roman Hindi) and Hindi. */
