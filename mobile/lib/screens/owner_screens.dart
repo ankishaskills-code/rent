@@ -136,6 +136,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   List<Locality> localities = [];
   List<Amenity> amenities = [];
   List<FurnishingItemDef> furnishingDefs = [];
+  List<PhotoLabelDef> photoLabels = [];
   bool busy = false;
   Map<String, List<String>> errors = {};
 
@@ -185,6 +186,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
       localities = (r[1]['data'] as List).map((e) => Locality.from(Map<String, dynamic>.from(e))).toList();
       amenities = (r[2]['data'] as List).map((e) => Amenity.from(Map<String, dynamic>.from(e))).toList();
       furnishingDefs = ((r[3]['data'] as Map)['furnishing_items'] as List? ?? []).map((e) => FurnishingItemDef.from(Map<String, dynamic>.from(e))).toList();
+      photoLabels = ((r[3]['data'] as Map)['photo_labels'] as List? ?? []).map((e) => PhotoLabelDef.from(Map<String, dynamic>.from(e))).toList();
       if (id != null) _fill(Map<String, dynamic>.from(r[4]['data']));
     });
   }
@@ -249,7 +251,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   }
 
   Future<void> addPhotos() async {
-    final files = await ImagePicker().pickMultiImage(imageQuality: 90, maxWidth: 2400);
+    // Made smaller on the phone first (long side 2000 px, 90% quality): looks the same, uploads much faster.
+    final files = await ImagePicker().pickMultiImage(imageQuality: 90, maxWidth: 2000, maxHeight: 2000);
     if (files.isEmpty || !mounted) return;
     final api = AppScope.read(context).api;
     setState(() => busy = true);
@@ -419,11 +422,56 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
         choice('How should tenants contact you?', contact, const [('chat', 'Chat only'), ('whatsapp', '+ WhatsApp'), ('call', '+ Call'), ('all', 'All')], (v) => contact = v),
       ];
 
+  String _labelText(Map m) {
+    final key = m['room_type'] as String?;
+    if (key == null) return '+ Add label';
+    if (key == 'other' && (m['caption'] as String?)?.isNotEmpty == true) return m['caption'] as String;
+    return photoLabels.where((l) => l.key == key).map((l) => l.name).firstOrNull ?? key;
+  }
+
+  /// "What's in this photo?" — saves straight away.
+  Future<void> _pickLabel(Map m) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text("What's in this photo?", style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+          for (final l in photoLabels)
+            ListTile(title: Text(l.name), trailing: m['room_type'] == l.key ? const Icon(Icons.check, color: Brand.teal) : null, onTap: () => Navigator.pop(ctx, l.key)),
+          if (m['room_type'] != null) ListTile(title: const Text('Remove label', style: TextStyle(color: Colors.red)), onTap: () => Navigator.pop(ctx, '')),
+        ]),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    String? caption;
+    if (choice == 'other') {
+      final ctrl = TextEditingController(text: m['caption'] as String? ?? '');
+      caption = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Name this photo'),
+          content: TextField(controller: ctrl, autofocus: true, maxLength: 30, decoration: const InputDecoration(hintText: 'e.g. Pooja room')),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Save'))],
+        ),
+      );
+      if (caption == null || !mounted) return;
+    }
+    try {
+      await AppScope.read(context).api.patch('owner/properties/$id/media/${m['id']}', {'room_type': choice.isEmpty ? null : choice, 'caption': caption});
+      await reload();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
   List<Widget> _photos() {
     final media = ((prop?['media'] as List?) ?? []).cast<Map>().where((m) => m['type'] == 'image').toList();
     final limits = (prop?['limits'] as Map?) ?? {};
     return [
       Text('${media.length} of ${limits['max_photos'] ?? 5} photos · bright, horizontal photos of each room work best', style: const TextStyle(color: Brand.muted)),
+      if (photoLabels.isNotEmpty && media.any((m) => m['room_type'] == null))
+        const Padding(padding: EdgeInsets.only(top: 6), child: Text('Tap "Add label" under a photo to say if it\'s the bedroom, kitchen, bathroom…', style: TextStyle(color: Brand.teal, fontSize: 12))),
       const SizedBox(height: 8),
       OutlinedButton.icon(onPressed: busy || media.length >= (limits['max_photos'] ?? 5) ? null : addPhotos, icon: const Icon(Icons.add_a_photo_outlined), label: Text(busy ? 'Uploading…' : 'Add photos')),
       const SizedBox(height: 12),
@@ -432,6 +480,22 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
           Stack(fit: StackFit.expand, children: [
             ClipRRect(borderRadius: BorderRadius.circular(8), child: m['status'] == 'ready' ? NetImage((m['urls'] as Map?)?['thumb'] as String?) : Container(color: const Color(0xFFF3F4F6), child: Center(child: Text(m['status'] == 'failed' ? 'Failed' : 'Processing…', style: const TextStyle(fontSize: 11))))),
             if (m['is_thumbnail'] == true) const Positioned(left: 4, top: 4, child: Pill('Cover', color: Brand.teal, textColor: Colors.white)),
+            if (photoLabels.isNotEmpty)
+              Positioned(
+                left: 0, right: 0, bottom: 0,
+                child: Material(
+                  color: m['room_type'] == null ? Brand.teal : Colors.black54,
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(8)),
+                  child: InkWell(
+                    onTap: () => _pickLabel(m),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                      child: Text(_labelText(m), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(right: 0, top: 0, child: IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close, size: 18), style: IconButton.styleFrom(backgroundColor: Colors.white70),
                 onPressed: () async { await AppScope.read(context).api.delete('owner/properties/$id/media/${m['id']}'); reload(); })),
           ]),

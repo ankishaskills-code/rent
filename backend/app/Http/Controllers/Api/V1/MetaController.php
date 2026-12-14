@@ -29,6 +29,7 @@ class MetaController extends Controller
             'otp_length' => config('rentmatch.otp.length'),
             'auth' => $this->authConfig(),
             'furnishing_items' => \App\Support\FurnishingItems::catalog(),
+            'photo_labels' => \App\Support\PhotoLabels::catalog(),
             'settings' => $public,
         ]]);
     }

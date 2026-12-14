@@ -29,7 +29,7 @@ class OwnerPropertyResource extends JsonResource
             'amenity_ids' => $this->amenities->pluck('id'),
             'media' => $this->media->map(fn ($m) => [
                 'id' => $m->id, 'type' => $m->type, 'status' => $m->status, 'is_thumbnail' => $m->is_thumbnail,
-                'sort' => $m->sort, 'urls' => $m->urls(),
+                'sort' => $m->sort, 'urls' => $m->urls(), 'room_type' => $m->room_type, 'caption' => $m->caption,
             ])->values(),
             'limits' => ['max_photos' => $ent->maxPhotos($this->resource), 'allow_video' => $ent->allowsVideo($this->resource)],
             'beds_total' => $this->beds_total,

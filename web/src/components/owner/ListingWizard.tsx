@@ -4,16 +4,17 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
 import type { OwnerProperty } from "@/lib/owner-types";
-import type { Amenity, Category, FurnishingItem, Locality } from "@/lib/types";
+import type { Amenity, Category, FurnishingItem, Locality, PhotoLabel } from "@/lib/types";
+import { shrinkImage } from "@/lib/shrink-image";
 import { Icon } from "../Icon";
 
-type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; citySlug: string; startStep?: number };
+type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number };
 
 const STEPS = ["Basics", "Details & rent", "Description", "Photos", "Review"];
 const rupees = (paise: number | null | undefined) => (paise ? String(Math.round(paise / 100)) : "");
 const paise = (r: string) => (r.trim() === "" ? null : Math.round(Number(r.replace(/[^\d.]/g, "")) * 100));
 
-export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, furnishingItems = [], citySlug, startStep = 0 }: Props) {
+export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0 }: Props) {
   const router = useRouter();
   const [step, setStep] = useState(initial ? Math.min(startStep, 4) : 0);
   const [p, setP] = useState<OwnerProperty | null>(initial);
@@ -214,7 +215,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
           </>
         )}
 
-        {step === 3 && p && <PhotoManager property={p} onChange={setP} />}
+        {step === 3 && p && <PhotoManager property={p} onChange={setP} labels={photoLabels} />}
 
         {step === 4 && p && <Review p={p} hasRooms={hasRooms} />}
 
@@ -285,7 +286,7 @@ function LocalityPicker({ citySlug, localities, value, onChange, onAdded, error 
   );
 }
 
-function PhotoManager({ property, onChange }: { property: OwnerProperty; onChange: (p: OwnerProperty) => void }) {
+function PhotoManager({ property, onChange, labels }: { property: OwnerProperty; onChange: (p: OwnerProperty) => void; labels: PhotoLabel[] }) {
   const [uploading, setUploading] = useState(0);
   const [msg, setMsg] = useState("");
   const images = useMemo(() => property.media.filter((m) => m.type === "image").sort((a, b) => a.sort - b.sort), [property.media]);
@@ -300,7 +301,12 @@ function PhotoManager({ property, onChange }: { property: OwnerProperty; onChang
     setMsg("");
     for (const file of Array.from(files)) {
       setUploading((n) => n + 1);
-      try { const fd = new FormData(); fd.append("file", file); fd.append("type", type); await api(`owner/properties/${property.id}/media`, { form: fd }); }
+      try {
+        // Photos are made smaller on the phone first (same look, much faster upload).
+        const body = type === "image" ? await shrinkImage(file) : file;
+        const fd = new FormData(); fd.append("file", body); fd.append("type", type);
+        await api(`owner/properties/${property.id}/media`, { form: fd });
+      }
       catch (e) { setMsg(`${file.name}: ${e instanceof ClientApiError ? e.message : "upload failed"}`); }
       finally { setUploading((n) => n - 1); }
     }
@@ -322,7 +328,10 @@ function PhotoManager({ property, onChange }: { property: OwnerProperty; onChang
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => { upload(e.target.files, "image"); e.target.value = ""; }} />
         </label>
       </div>
-      <p className="text-xs text-ink-500">JPG, PNG or WebP up to 8 MB, at least 400×300. Bright, horizontal photos of each room work best. Location data in photos is removed automatically.</p>
+      <p className="text-xs text-ink-500">JPG, PNG or WebP, at least 400×300. Photos are made smaller automatically before upload, without losing quality. Bright, horizontal photos of each room work best. Location data in photos is removed automatically.</p>
+      {labels.length > 0 && images.some((m) => !m.room_type) && (
+        <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">Tell tenants what each photo shows: pick <strong>Bedroom</strong>, <strong>Kitchen</strong>, <strong>Bathroom</strong>… under each photo.</p>
+      )}
       {uploading > 0 && <p className="text-sm text-brand-700">Uploading {uploading} file(s)…</p>}
       {msg && <p role="alert" className="text-sm text-red-700">{msg}</p>}
       {images.length === 0 ? <div className="grid place-items-center rounded-lg border-2 border-dashed border-ink-300 p-10 text-sm text-ink-500">Add at least one photo to submit your listing.</div> : (
@@ -334,6 +343,7 @@ function PhotoManager({ property, onChange }: { property: OwnerProperty; onChang
                   : <div className="grid h-full place-items-center text-xs text-ink-500">{m.status === "failed" ? "Couldn't process — delete and retry" : "Processing…"}</div>}
                 {m.is_thumbnail && <span className="absolute left-1 top-1 rounded bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">Cover</span>}
               </div>
+              {labels.length > 0 && <PhotoLabelPicker propertyId={property.id} media={m} labels={labels} onSaved={reload} />}
               <div className="flex flex-wrap gap-1 p-1.5 text-xs">
                 <button type="button" className="btn-ghost px-2 py-1" disabled={i === 0} onClick={() => move(m.id, -1)} aria-label="Move earlier">←</button>
                 <button type="button" className="btn-ghost px-2 py-1" disabled={i === images.length - 1} onClick={() => move(m.id, 1)} aria-label="Move later">→</button>
@@ -352,6 +362,38 @@ function PhotoManager({ property, onChange }: { property: OwnerProperty; onChang
           <label className="btn-outline mt-2 cursor-pointer">Upload video (MP4, up to 50 MB)<input type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => upload(e.target.files, "video")} /></label>
         ) : <p className="mt-1 text-sm text-ink-500">Available with <Link href={`/owner/plans?listing=${property.id}`} className="text-brand-700 underline">Premium</Link>.</p>}
       </div>
+    </div>
+  );
+}
+
+/** "What's in this photo?" — Bedroom / Kitchen / … or Other with a short caption. Saves as soon as it changes. */
+function PhotoLabelPicker({ propertyId, media, labels, onSaved }: { propertyId: string; media: OwnerProperty["media"][number]; labels: PhotoLabel[]; onSaved: () => Promise<void> }) {
+  const [room, setRoom] = useState(media.room_type ?? "");
+  const [caption, setCaption] = useState(media.caption ?? "");
+  const [err, setErr] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function save(nextRoom: string, nextCaption: string) {
+    setSaving(true); setErr("");
+    try {
+      await api(`owner/properties/${propertyId}/media/${media.id}`, { method: "PATCH", body: { room_type: nextRoom || null, caption: nextRoom === "other" ? nextCaption.trim() || null : null } });
+      await onSaved();
+    } catch (e) { setErr(e instanceof ClientApiError ? e.message : "Couldn't save."); }
+    finally { setSaving(false); }
+  }
+  return (
+    <div className="space-y-1 px-1.5 pt-1.5">
+      <label className="sr-only" htmlFor={`room-${media.id}`}>What&apos;s in this photo?</label>
+      <select id={`room-${media.id}`} className={`input py-1.5 text-sm ${room ? "" : "text-ink-500"}`} value={room} disabled={saving}
+        onChange={(e) => { setRoom(e.target.value); if (e.target.value !== "other") void save(e.target.value, ""); }}>
+        <option value="">What&apos;s in this photo?</option>
+        {labels.map((l) => <option key={l.key} value={l.key}>{l.name}</option>)}
+      </select>
+      {room === "other" && (
+        <input className="input py-1.5 text-sm" maxLength={30} placeholder="e.g. Pooja room" value={caption} disabled={saving}
+          onChange={(e) => setCaption(e.target.value)} onBlur={() => void save("other", caption)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save("other", caption); } }} />
+      )}
+      {err && <p role="alert" className="text-xs text-red-700">{err}</p>}
     </div>
   );
 }

@@ -48,7 +48,7 @@ export type PropertyDetail = PropertyCard & {
   furnishing_items?: { key: string; name: string; name_hi: string; count: number }[];
   furnishing_other?: string | null;
   amenities: { name: string; name_hi: string | null; slug: string; icon: string | null; group: string }[];
-  media: { id: number; type: "image" | "video"; urls: MediaUrls; width: number | null; height: number | null }[];
+  media: { id: number; type: "image" | "video"; urls: MediaUrls; width: number | null; height: number | null; room_type?: string | null; label?: string | null; label_hi?: string | null }[];
   owner: { display_name: string; type: string | null; business_name: string | null; verified: boolean; member_since: string | null };
   verification_note: string;
   expires_at: string | null;
@@ -78,3 +78,5 @@ export type Me = {
 
 /** Item an owner can tick for a semi / fully furnished listing (from /config). */
 export type FurnishingItem = { key: string; name: string; name_hi: string; countable: boolean };
+/** What a listing photo shows ("bedroom", "kitchen"…). */
+export type PhotoLabel = { key: string; name: string; name_hi: string };

@@ -31,9 +31,16 @@ class PropertyDetailResource extends PropertyCardResource
             'amenities' => $this->amenities
                 ->reject(fn ($a) => in_array($this->furnishing, ['semi', 'full'], true) && isset(\App\Support\FurnishingItems::AMENITY_KEYS[$a->slug]))
                 ->map->only(['name', 'name_hi', 'slug', 'icon', 'group'])->values(),
-            'media' => $this->media->where('status', 'ready')->map(fn ($m) => [
-                'id' => $m->id, 'type' => $m->type, 'urls' => $m->urls(), 'width' => $m->width, 'height' => $m->height,
-            ])->values(),
+            'media' => (function () {
+                $ready = $this->media->where('status', 'ready')->values();
+                $labels = \App\Support\PhotoLabels::labels($ready->where('type', 'image')->values());
+
+                return $ready->map(fn ($m) => [
+                    'id' => $m->id, 'type' => $m->type, 'urls' => $m->urls(), 'width' => $m->width, 'height' => $m->height,
+                    // "Bedroom 1", "Kitchen"… (null when the owner didn't label the photo)
+                    'room_type' => $m->room_type, 'label' => $labels[$m->id]['name'] ?? null, 'label_hi' => $labels[$m->id]['name_hi'] ?? null,
+                ])->values();
+            })(),
             'owner' => [
                 // First name + initial only; contact goes through enquiry/chat (Phase 5).
                 'display_name' => $owner->displayName(),

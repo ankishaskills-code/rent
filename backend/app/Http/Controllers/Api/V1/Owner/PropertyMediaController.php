@@ -7,6 +7,8 @@ use App\Jobs\ProcessPropertyImage;
 use App\Models\Property;
 use App\Models\PropertyMedia;
 use App\Services\Listings\Entitlements;
+use App\Support\ContactMasker;
+use App\Support\PhotoLabels;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -75,18 +77,41 @@ class PropertyMediaController extends Controller
         return response()->json(['data' => $this->present($media)], 201);
     }
 
-    /** PATCH /owner/properties/{property}/media/{media} — { is_thumbnail: true } */
+    /**
+     * PATCH /owner/properties/{property}/media/{media}
+     * { is_thumbnail: true } makes it the cover; { room_type, caption? } labels the photo ("bedroom", or "other" + caption).
+     */
     public function update(Request $request, Property $property, PropertyMedia $media): JsonResponse
     {
         $this->authorize('update', $property);
         abort_unless($media->property_id === $property->id, 404);
-        $request->validate(['is_thumbnail' => ['required', 'accepted']]);
-        abort_unless($media->type === 'image' && $media->status === 'ready', 422, 'Only a processed photo can be the cover.');
+        $data = $request->validate([
+            'is_thumbnail' => ['sometimes', 'accepted'],
+            'room_type' => ['sometimes', 'nullable', Rule::in(array_keys(PhotoLabels::ROOMS))],
+            'caption' => ['sometimes', 'nullable', 'string', 'max:'.PhotoLabels::CAPTION_MAX, function ($attr, $value, $fail) {
+                if (is_string($value) && ContactMasker::containsContact($value)) {
+                    $fail('Please don\'t add phone numbers, emails or links here.');
+                }
+            }],
+        ]);
+        abort_unless($request->has('is_thumbnail') || $request->exists('room_type'), 422, 'Send is_thumbnail or room_type.');
+        abort_unless($media->type === 'image', 422, 'Only photos can be changed this way.');
 
-        DB::transaction(function () use ($property, $media) {
-            $property->media()->update(['is_thumbnail' => false]);
-            $media->update(['is_thumbnail' => true]);
-        });
+        if (array_key_exists('room_type', $data)) {
+            $caption = trim(preg_replace('/\s+/u', ' ', (string) ($data['caption'] ?? '')));
+            $media->update([
+                'room_type' => $data['room_type'],
+                // A caption only goes with "Other"; the other labels have fixed names.
+                'caption' => $data['room_type'] === 'other' && $caption !== '' ? $caption : null,
+            ]);
+        }
+        if ($request->boolean('is_thumbnail')) {
+            abort_unless($media->status === 'ready', 422, 'Only a processed photo can be the cover.');
+            DB::transaction(function () use ($property, $media) {
+                $property->media()->update(['is_thumbnail' => false]);
+                $media->update(['is_thumbnail' => true]);
+            });
+        }
 
         return response()->json(['data' => $this->present($media->fresh())]);
     }
@@ -130,6 +155,7 @@ class PropertyMediaController extends Controller
 
     private function present(PropertyMedia $m): array
     {
-        return ['id' => $m->id, 'type' => $m->type, 'status' => $m->status, 'is_thumbnail' => $m->is_thumbnail, 'urls' => $m->urls()];
+        return ['id' => $m->id, 'type' => $m->type, 'status' => $m->status, 'is_thumbnail' => $m->is_thumbnail, 'urls' => $m->urls(),
+            'room_type' => $m->room_type, 'caption' => $m->caption];
     }
 }

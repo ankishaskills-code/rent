@@ -161,6 +161,7 @@ class _ListingScreenState extends State<ListingScreen> {
             background: p.images.isEmpty ? const NetImage(null) : Stack(fit: StackFit.expand, children: [
               PageView.builder(itemCount: p.images.length, onPageChanged: (i) => setState(() => photo = i), itemBuilder: (_, i) => NetImage(p.images[i].large ?? p.images[i].medium)),
               Positioned(right: 12, bottom: 12, child: Pill('${photo + 1} / ${p.images.length}', color: Colors.black54, textColor: Colors.white)),
+              if (p.images[photo].label != null) Positioned(left: 12, bottom: 12, child: Pill(p.images[photo].label!, color: Colors.black54, textColor: Colors.white)),
             ]),
           ),
         ),

@@ -12,7 +12,7 @@ export type OwnerProperty = {
   amenity_ids: number[];
   furnishing_items?: Record<string, number>;
   furnishing_other?: string | null;
-  media: { id: number; type: string; status: string; is_thumbnail: boolean; sort: number; urls: MediaUrls | null }[];
+  media: { id: number; type: string; status: string; is_thumbnail: boolean; sort: number; urls: MediaUrls | null; room_type?: string | null; caption?: string | null }[];
   limits: { max_photos: number; allow_video: boolean };
   beds_total: number | null; beds_available: number | null; is_premium: boolean; is_featured: boolean;
   flags: { possible_duplicate: boolean }; stats: { views: number; saves: number; enquiries: number };

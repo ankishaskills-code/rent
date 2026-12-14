@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale } from "@/lib/i18n";
 import { cache } from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function ListingPage({ params }: P) {
       {!r.meta.is_public && <p className="mb-4 rounded-lg bg-accent-500/10 p-3 text-sm">Preview — this listing isn&apos;t public right now.</p>}
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-6">
-          <Gallery items={p.media} title={p.title} />
+          <Gallery items={p.media} title={p.title} hindi={(await getLocale()) === "hi"} />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               {p.badges.featured && <span className="rounded-md bg-accent-500 px-2 py-0.5 text-xs font-bold">Featured</span>}

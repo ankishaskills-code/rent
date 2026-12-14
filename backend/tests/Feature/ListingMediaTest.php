@@ -101,6 +101,39 @@ class ListingMediaTest extends TestCase
         $this->assertTrue(PropertyMedia::find($a)->is_thumbnail); // cover moves to remaining photo
     }
 
+    public function test_photos_get_labels_with_numbers_on_the_public_page(): void
+    {
+        $base = "/api/v1/owner/properties/{$this->property->public_id}";
+        $ids = [];
+        foreach (['bedroom', 'kitchen', 'bedroom', 'other', null] as $i => $room) {
+            $ids[$i] = $this->upload(UploadedFile::fake()->image("p{$i}.jpg", 800, 600))->json('data.id');
+            if ($room) {
+                $this->actingAs($this->owner)->patchJson("{$base}/media/{$ids[$i]}", ['room_type' => $room, 'caption' => $room === 'other' ? '  Pooja   room ' : 'ignored'])
+                    ->assertOk()->assertJsonPath('data.room_type', $room);
+            }
+        }
+        $this->assertNull(PropertyMedia::find($ids[0])->caption, 'caption only goes with Other');
+        $this->assertSame('Pooja room', PropertyMedia::find($ids[3])->caption);
+
+        // Owner view has the raw label; config lists the choices.
+        $this->actingAs($this->owner)->getJson($base)->assertJsonPath('data.media.1.room_type', 'kitchen');
+        $this->assertSame('bedroom', $this->getJson('/api/v1/config')->json('data.photo_labels.0.key'));
+
+        $this->property->forceFill(['status' => Property::ACTIVE, 'published_at' => now(), 'expires_at' => now()->addDays(30)])->save();
+        $media = $this->getJson('/api/v1/properties/'.strtolower($this->property->public_id))->assertOk()->json('data.media');
+        $this->assertSame(['Bedroom 1', 'Kitchen', 'Bedroom 2', 'Pooja room', null], array_column($media, 'label'));
+        $this->assertSame('बेडरूम 1', $media[0]['label_hi']);
+
+        // Clearing a label, and bad input.
+        $this->actingAs($this->owner)->patchJson("{$base}/media/{$ids[1]}", ['room_type' => null])->assertOk();
+        $this->assertNull(PropertyMedia::find($ids[1])->room_type);
+        $this->actingAs($this->owner)->patchJson("{$base}/media/{$ids[1]}", ['room_type' => 'jacuzzi'])->assertUnprocessable();
+        $this->actingAs($this->owner)->patchJson("{$base}/media/{$ids[1]}", ['room_type' => 'other', 'caption' => 'call 9839012345'])->assertUnprocessable();
+        $this->actingAs($this->owner)->patchJson("{$base}/media/{$ids[1]}", ['room_type' => 'other', 'caption' => str_repeat('a', 31)])->assertUnprocessable();
+        // Labelling doesn't change the cover.
+        $this->assertTrue(PropertyMedia::find($ids[0])->is_thumbnail);
+    }
+
     public function test_cannot_manage_media_of_another_listing(): void
     {
         $other = Property::factory()->create();

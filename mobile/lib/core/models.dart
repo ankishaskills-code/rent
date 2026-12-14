@@ -5,12 +5,20 @@ Map<String, dynamic> _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : 
 List<Map<String, dynamic>> _l(dynamic v) => v is List ? v.map((e) => _m(e)).toList() : <Map<String, dynamic>>[];
 
 class Media {
-  Media(this.thumb, this.medium, this.large);
+  Media(this.thumb, this.medium, this.large, {this.label});
   final String? thumb, medium, large;
-  factory Media.from(dynamic j) {
+  /// What the photo shows, e.g. "Bedroom 1" (null if the owner didn't say).
+  final String? label;
+  factory Media.from(dynamic j, {String? label}) {
     final m = _m(j);
-    return Media(_s(m['thumb']), _s(m['medium']), _s(m['large']));
+    return Media(_s(m['thumb']), _s(m['medium']), _s(m['large']), label: label);
   }
+}
+
+/// A choice for "What's in this photo?" (from /config photo_labels).
+class PhotoLabelDef {
+  PhotoLabelDef.from(Map<String, dynamic> j) : key = j['key'] as String, name = j['name'] as String;
+  final String key, name;
 }
 
 class PropertyCard {
@@ -89,7 +97,7 @@ class PropertyDetail extends PropertyCard {
         furnishingItems = _l(j['furnishing_items']).map(FurnishingEntry.from).toList(),
         furnishingOther = _s(j['furnishing_other']),
         amenities = _l(j['amenities']).map((a) => a['name'] as String).toList(),
-        images = _l(j['media']).where((m) => m['type'] == 'image').map((m) => Media.from(m['urls'])).toList(),
+        images = _l(j['media']).where((m) => m['type'] == 'image').map((m) => Media.from(m['urls'], label: _s(m['label']))).toList(),
         ownerName = _m(j['owner'])['business_name'] as String? ?? _m(j['owner'])['display_name'] as String? ?? 'Owner',
         ownerVerified = _m(j['owner'])['verified'] == true,
         ownerType = _s(_m(j['owner'])['type']),

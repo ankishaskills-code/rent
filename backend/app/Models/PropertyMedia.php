@@ -11,7 +11,7 @@ class PropertyMedia extends Model
     protected $table = 'property_media';
 
     protected $fillable = ['property_id', 'type', 'status', 'disk', 'path', 'mime', 'width', 'height', 'variants',
-        'size_bytes', 'phash', 'duplicate_of_media_id', 'is_thumbnail', 'sort'];
+        'size_bytes', 'phash', 'duplicate_of_media_id', 'is_thumbnail', 'sort', 'room_type', 'caption'];
 
     protected function casts(): array
     {
