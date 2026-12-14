@@ -10,6 +10,14 @@ use Tests\TestCase;
 
 class AdvanceRentTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Review every listing (the first-3-free rule has its own tests).
+        \App\Models\Setting::where('key', 'listings_without_approval')->update(['value' => json_encode(0)]);
+        \Illuminate\Support\Facades\Cache::forget('settings.all');
+    }
+
     private function payload(array $over = []): array
     {
         return array_merge([

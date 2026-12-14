@@ -55,7 +55,7 @@ class ListingService
 
             // Material edits to a live listing go back to moderation.
             $needsReview = ! $isNew && $property->status === Property::ACTIVE
-                && $property->isDirty(Property::REVIEW_FIELDS) && $this->approvalRequired();
+                && $property->isDirty(Property::REVIEW_FIELDS) && $this->needsApproval($property);
             if ($needsReview) {
                 $property->status = Property::PENDING;
                 $property->submitted_at = now();
@@ -84,7 +84,7 @@ class ListingService
         $property->rejection_reason = null;
         $property->submitted_at = now();
 
-        if ($this->approvalRequired()) {
+        if ($this->needsApproval($property)) {
             $property->status = Property::PENDING;
             $property->save();
         } else {
@@ -289,6 +289,38 @@ class ListingService
     private function approvalRequired(): bool
     {
         return (bool) Setting::get('require_approval', true);
+    }
+
+    /**
+     * Each owner's first few listings (setting listings_without_approval, default 3) go live without review;
+     * later ones wait for an admin. Rejected listings and possible duplicates are always reviewed.
+     */
+    private function needsApproval(Property $property): bool
+    {
+        if (! $this->approvalRequired()) {
+            return false;
+        }
+        if ($property->status === Property::REJECTED || $property->duplicate_of_id) {
+            return true;
+        }
+
+        return ! $this->withinFreeApprovals($property);
+    }
+
+    /** Is this among the owner's first N listings ever published? Deleted listings count, so re-posting doesn't reset it. */
+    private function withinFreeApprovals(Property $property): bool
+    {
+        $free = (int) Setting::get('listings_without_approval', 3);
+        if ($free <= 0) {
+            return false;
+        }
+        $earlier = Property::withTrashed()->where('user_id', $property->user_id)->whereNotNull('published_at')->whereKeyNot($property->getKey());
+        if ($property->published_at) {
+            $earlier->where(fn ($q) => $q->where('published_at', '<', $property->published_at)
+                ->orWhere(fn ($q) => $q->where('published_at', $property->published_at)->where($property->getKeyName(), '<', $property->getKey())));
+        }
+
+        return $earlier->count() < $free;
     }
 
     private function validityDays(): int

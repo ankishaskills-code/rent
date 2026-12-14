@@ -17,6 +17,7 @@ class SettingSeeder extends Seeder
             ['general', 'default_city', 'lakhimpur-kheri', true],
             ['listings', 'listing_validity_days', 60, false],
             ['listings', 'require_approval', true, false],
+            ['listings', 'listings_without_approval', 3, false],
             ['listings', 'seo_min_listings_per_page', 3, false],
             ['billing', 'gst_percent', 18, true],
             ['billing', 'invoice_prefix', 'RM', false],

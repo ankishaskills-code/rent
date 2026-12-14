@@ -92,7 +92,8 @@ All tables have `id` (BIGINT), `created_at`, `updated_at`; ⓢ = soft deletes.
 
 ## 4. Key business rules
 
-- **Listing quota** enforced on API from active plan: Free = 1 active listing / 5 photos; Premium = 15 photos + video; Business = multiple listings. Prices come from `subscription_plans` (admin-editable).
+- **Approval**: each owner's first 3 listings (setting `listings_without_approval`) go live without review; later ones, rejected ones and possible duplicates wait for an admin. `require_approval` off = no review at all.
+- **Listing quota** enforced on API from active plan: Free = 3 active listings / 5 photos; Premium = 15 photos + video; Business = multiple listings. Prices come from `subscription_plans` (admin-editable).
 - **Paid activation only via verified Razorpay webhook** (`payment.captured` / `order.paid`, HMAC‑SHA256 with webhook secret) — frontend callback only shows "processing". Idempotent via `webhook_events.event_id`.
 - **Search ranking:** featured (active) → premium → recency, with filters on indexed columns; MySQL FULLTEXT for keyword; Meilisearch can be added later without API change.
 - **Roommate score (0–100), rule-based:** budget overlap 30, locality overlap 20, move-in within ±15 days 15, sharing pref 10, lifestyle (food, smoking, sleep, cleanliness, guests) 25. Shown as score + reasons ("Budget overlaps ₹6k–8k", "Both vegetarian"). Disclaimer: not a guarantee of compatibility or safety. Hard filters: same city, gender preference respected, blocked users excluded.

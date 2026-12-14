@@ -22,6 +22,9 @@ class ListingLifecycleTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         $this->owner = User::factory()->withRole('owner')->create(['name' => 'Ramesh Kumar Gupta']);
+        // These tests cover the "review every listing" mode; the first-3-free rule has its own tests.
+        \App\Models\Setting::where('key', 'listings_without_approval')->update(['value' => json_encode(0)]);
+        \Illuminate\Support\Facades\Cache::forget('settings.all');
     }
 
     private function payload(array $over = []): array
@@ -153,9 +156,9 @@ class ListingLifecycleTest extends TestCase
         $this->actingAs($this->owner)->postJson("{$url}/renew")->assertJsonPath('data.status', 'pending');
     }
 
-    public function test_free_plan_allows_one_active_listing_business_plan_more(): void
+    public function test_free_plan_allows_three_active_listings_business_plan_more(): void
     {
-        Property::factory()->active()->create(['user_id' => $this->owner->id]);
+        Property::factory()->active()->count(3)->create(['user_id' => $this->owner->id]);
         $id = $this->createDraft(['address' => 'Plot 99, Bahadur Nagar main road', 'locality_id' => Locality::where('slug', 'bahadur-nagar')->value('id')]);
         $this->addPhoto($id);
 
@@ -173,7 +176,7 @@ class ListingLifecycleTest extends TestCase
             'status' => 'active', 'starts_at' => now()->subDays(40), 'ends_at' => now()->subDays(10)]);
         Property::factory()->active()->create(['user_id' => $this->owner->id]);
         $this->actingAs($this->owner)->getJson('/api/v1/owner/properties')
-            ->assertJsonPath('meta.plan', 'free')->assertJsonPath('meta.active_listings_limit', 1);
+            ->assertJsonPath('meta.plan', 'free')->assertJsonPath('meta.active_listings_limit', 3);
     }
 
     public function test_category_rules_enforced(): void

@@ -12,8 +12,8 @@ class PlanSeeder extends Seeder
     {
         $plans = [
             ['code' => 'free', 'name' => 'Free', 'scope' => 'account', 'price' => 0, 'duration_days' => 30,
-                'max_active_listings' => 1, 'max_photos' => 5, 'sort' => 0,
-                'features' => ['1 active listing', 'Up to 5 photos', 'Standard visibility', 'Receive enquiries']],
+                'max_active_listings' => 3, 'max_photos' => 5, 'sort' => 0,
+                'features' => ['3 active listings', 'Up to 5 photos', 'Standard visibility', 'Receive enquiries']],
             ['code' => 'premium_listing', 'name' => 'Premium Listing', 'scope' => 'listing', 'price' => 19900, 'duration_days' => 30,
                 'max_photos' => 15, 'allow_video' => true, 'is_premium_badge' => true, 'priority_weight' => 10, 'has_analytics' => true, 'sort' => 1,
                 'features' => ['Up to 15 photos', 'Video upload', 'Priority visibility', 'Premium badge', 'Listing analytics']],

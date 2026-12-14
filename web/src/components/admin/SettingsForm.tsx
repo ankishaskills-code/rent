@@ -7,7 +7,8 @@ type S = { key: string; value: unknown; is_public: boolean };
 
 const HELP: Record<string, string> = {
   seller_gstin: "Set only if GST-registered — GST is added to plan prices once this is filled.",
-  require_approval: "Turn off to publish listings without review (not recommended).",
+  require_approval: "Turn off to publish all listings without review.",
+  listings_without_approval: "Each owner's first this-many listings go live without review; later ones wait for approval (needs Require approval on). 0 = review all.",
   listing_validity_days: "How long a listing stays live before it must be renewed.",
   maintenance_mode: "Shows a maintenance notice in the app.",
 };
