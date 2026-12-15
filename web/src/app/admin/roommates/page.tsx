@@ -4,8 +4,13 @@ import { relativeTime } from "@/lib/format";
 import { Action } from "@/components/dash/Action";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dash/Shell";
 import { Tabs } from "@/components/admin/Tabs";
+import { BackgroundLines } from "@/components/roommate/MatchCard";
+import { MOVE_IN, label } from "@/lib/roommate-labels";
+import type { RoommateProfile } from "@/lib/roommate-types";
 
-type R = { id: number; display_name: string; intro: string | null; gender: string; age: number; photo_url: string | null; status: string; moderation_reason: string | null; city: string; user: { id: number; name: string; phone: string; status: string } | null; updated_at: string };
+type R = { id: number; display_name: string; intro: string | null; gender: string; age: number; photo_url: string | null; status: string; moderation_reason: string | null; city: string; user: { id: number; name: string; phone: string; status: string } | null; updated_at: string;
+  move_in: string; occupation: string | null; qualification: string | null; qualification_subject: string | null; activities: string[]; course: string | null; college: string | null;
+  exams: string[]; exam_other: string | null; coaching: string | null; home_state: string | null; home_district: string | null; home_village: string | null };
 
 export default async function AdminRoommates({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { can } = await requireStaff("roommates.view");
@@ -24,6 +29,8 @@ export default async function AdminRoommates({ searchParams }: { searchParams: P
                 <div><p className="font-semibold">{p.display_name} <span className="text-sm font-normal text-ink-500">· {p.age} · {p.gender} · {p.city}</span></p><p className="text-xs text-ink-500">{p.user?.name} +{p.user?.phone} · {relativeTime(p.updated_at)}</p></div>
                 <span className="ml-auto"><StatusBadge status={p.status} /></span>
               </div>
+              <p className="mt-1 text-xs text-ink-500">Move in: {label(MOVE_IN, p.move_in, false)}{p.coaching ? ` · Coaching: ${p.coaching}` : ""}</p>
+              <BackgroundLines p={p as unknown as RoommateProfile} />
               {p.intro && <p className="mt-2 text-sm text-ink-700">{p.intro}</p>}
               {p.moderation_reason && <p className="mt-1 text-sm text-red-700">{p.moderation_reason}</p>}
               {can("roommates.moderate") && <div className="mt-3 flex flex-wrap gap-2">

@@ -231,6 +231,11 @@ class RoommateTest extends TestCase
         $this->actingAs($b)->getJson('/api/v1/roommate/profiles/'.$a->roommateProfile->id)->assertJsonPath('data.home_village', 'Mahmudabad');
         $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.home', 'Mahmudabad, Sitapur, Uttar Pradesh');
 
+        // Staff see the full background for moderation.
+        $admin = User::factory()->withRole('super_admin')->create();
+        $row = collect($this->actingAs($admin)->getJson('/api/v1/admin/roommates')->assertOk()->json('data'))->firstWhere('id', $a->roommateProfile->id);
+        $this->assertSame(['Mahmudabad', ['ssc', 'up_police'], 'next_month'], [$row['home_village'], $row['exams'], $row['move_in']]);
+
         // Someone with no shared exam drops out of the same-exam filter.
         $this->actingAs($b)->putJson('/api/v1/roommate/profile', $payload(['move_in_when' => 'now', 'exams' => ['neet']]))->assertOk();
         $this->actingAs($b)->getJson('/api/v1/roommate/matches?same_exam=1')->assertJsonCount(0, 'data');

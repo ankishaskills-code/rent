@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/config.dart';
 import '../core/format.dart';
 import '../core/roommate_labels.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
+import 'listing_screen.dart';
 import 'login_screen.dart';
 
 class RoommateScreen extends StatefulWidget {
@@ -19,9 +21,10 @@ class RoommateScreen extends StatefulWidget {
 
 class _RoommateScreenState extends State<RoommateScreen> {
   Map<String, dynamic>? mine;
-  List<Map<String, dynamic>> matches = [], requests = [], connected = [];
+  List<Map<String, dynamic>> matches = [], requests = [], sent = [], connected = [];
   String? disclaimer;
-  bool loading = true;
+  bool loading = true, loadingMore = false, sameExam = false;
+  int minScore = 0, page = 1, lastPage = 1, total = 0;
 
   @override
   void initState() {
@@ -36,6 +39,9 @@ class _RoommateScreenState extends State<RoommateScreen> {
     });
   }
 
+  List<Map<String, dynamic>> _list(dynamic r) => (r['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
+  Map<String, dynamic> get _matchQuery => {'min_score': minScore, 'page': page, if (sameExam) 'same_exam': 1};
+
   Future<void> load() async {
     final api = AppScope.read(context).api;
     setState(() => loading = true);
@@ -43,11 +49,16 @@ class _RoommateScreenState extends State<RoommateScreen> {
       final p = await api.get('roommate/profile');
       mine = p['data'] == null ? null : Map<String, dynamic>.from(p['data']);
       if (mine != null) {
-        final r = await Future.wait([api.get('roommate/matches'), api.get('roommate/connections', {'type': 'received'}), api.get('roommate/connections', {'type': 'accepted'})]);
-        matches = (r[0]['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
+        page = 1;
+        final r = await Future.wait([api.get('roommate/matches', _matchQuery), api.get('roommate/connections', {'type': 'received'}),
+          api.get('roommate/connections', {'type': 'sent'}), api.get('roommate/connections', {'type': 'accepted'})]);
+        matches = _list(r[0]);
         disclaimer = r[0]['meta']['disclaimer'] as String?;
-        requests = (r[1]['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
-        connected = (r[2]['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
+        lastPage = r[0]['meta']['last_page'] as int? ?? 1;
+        total = r[0]['meta']['total'] as int? ?? matches.length;
+        requests = _list(r[1]);
+        sent = _list(r[2]);
+        connected = _list(r[3]);
       }
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -56,7 +67,20 @@ class _RoommateScreenState extends State<RoommateScreen> {
     }
   }
 
-  /// A connection both people accepted: their number (call / WhatsApp) and the chat.
+  Future<void> loadMore() async {
+    setState(() { loadingMore = true; page++; });
+    try {
+      final r = await AppScope.read(context).api.get('roommate/matches', _matchQuery);
+      matches.addAll(_list(r));
+    } catch (e) {
+      page--;
+      if (mounted) toast(context, errText(e), error: true);
+    } finally {
+      if (mounted) setState(() => loadingMore = false);
+    }
+  }
+
+  /// A connection both people accepted: their number (call / WhatsApp), home town and the chat.
   Widget _connectedCard(Map c) {
     final w = c['with'] as Map;
     final phone = w['phone'] as String?;
@@ -77,9 +101,38 @@ class _RoommateScreenState extends State<RoommateScreen> {
     ));
   }
 
-  Future<void> connect(int profileId) async {
-    try { await AppScope.read(context).api.post('roommate/connections', {'profile_id': profileId}); if (mounted) toast(context, 'Request sent. Your number stays hidden; it is shared only if they accept.'); load(); }
-    catch (e) { if (mounted) toast(context, errText(e), error: true); }
+  Future<void> connect(Map m) async {
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+      title: Text('Connect with ${m['display_name']}?'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: note, maxLength: 300, maxLines: 3, decoration: const InputDecoration(hintText: 'Say hi (optional) / नमस्ते लिखें')),
+        const Text('Your mobile number stays hidden. It is shared only if they accept.\nआपका नंबर छिपा रहेगा, स्वीकार करने पर ही दिखेगा।', style: TextStyle(fontSize: 12, color: Brand.muted)),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Send request'))],
+    ));
+    if (ok != true || !mounted) return;
+    try {
+      await AppScope.read(context).api.post('roommate/connections', {'profile_id': m['id'], if (note.text.trim().isNotEmpty) 'message': note.text.trim()});
+      if (mounted) toast(context, 'Request sent. If they accept, you will both see each other\'s number and can chat.');
+      load();
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
+  }
+
+  Future<void> report(Map m) async {
+    final ctrl = TextEditingController();
+    final d = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: const Text('Report profile'),
+        content: TextField(controller: ctrl, maxLength: 500, decoration: const InputDecoration(hintText: "What's wrong with this profile?")),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Report'))]));
+    if (d == null || d.isEmpty || !mounted) return;
+    try {
+      await AppScope.read(context).api.post('reports', {'type': 'roommate_profile', 'id': '${m['id']}', 'reason': 'other', 'details': d});
+      if (mounted) toast(context, 'Reported. Thank you.');
+    } catch (e) {
+      if (mounted) toast(context, errText(e), error: true);
+    }
   }
 
   Future<void> respond(int id, String action, {String? name}) async {
@@ -96,33 +149,52 @@ class _RoommateScreenState extends State<RoommateScreen> {
     catch (e) { if (mounted) toast(context, errText(e), error: true); }
   }
 
+  Widget _filters() => Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Text('$total ${total == 1 ? 'person' : 'people'}', style: const TextStyle(color: Brand.muted)),
+        for (final (v, l) in const [(0, 'All'), (50, '50+'), (75, '75+')])
+          ChoiceChip(label: Text(l), selected: minScore == v, onSelected: (_) { minScore = v; load(); }),
+        if (((mine?['exams'] as List?) ?? []).isNotEmpty)
+          FilterChip(label: const Text('📚 Same exam / एक ही परीक्षा'), selected: sameExam, onSelected: (v) { sameExam = v; load(); }),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     if (loading && mine == null) return Scaffold(appBar: AppBar(title: const Text('Roommates')), body: const Center(child: CircularProgressIndicator()));
     if (mine == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Roommates')), body: EmptyState(icon: Icons.person_add_alt, title: 'Create your roommate profile', text: 'Tell us your budget, mohallas, move-in date and habits.',
+      return Scaffold(appBar: AppBar(title: const Text('Roommates')), body: EmptyState(icon: Icons.person_add_alt, title: 'Create your roommate profile', text: 'Tell us your budget, mohallas, move-in time and habits.',
           action: FilledButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateProfileForm())); load(); }, child: const Text('Create profile'))));
     }
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(title: const Text('Roommates'), actions: [IconButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => RoommateProfileForm(initial: mine))); load(); }, icon: const Icon(Icons.edit_outlined), tooltip: 'Edit profile')],
-            bottom: TabBar(tabs: [Tab(text: 'Matches (${matches.length})'), Tab(text: 'Requests (${requests.length})'), Tab(text: 'Connected (${connected.length})')])),
+            bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: 'Matches ($total)'), Tab(text: 'Requests (${requests.length})'), Tab(text: 'Sent (${sent.length})'), Tab(text: 'Connected (${connected.length})')])),
         body: TabBarView(children: [
           RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
-            if (matches.isEmpty) const EmptyState(icon: Icons.people_outline, title: 'No matches yet', text: 'Try widening your budget or move-in window.'),
+            Text('Your profile: ${mine!['display_name']} · ${mine!['is_visible'] == false ? 'hidden' : 'visible'}', style: const TextStyle(color: Brand.muted, fontSize: 12)),
+            const SizedBox(height: 6),
+            _filters(),
+            const SizedBox(height: 8),
+            if (loading) const LinearProgressIndicator(),
+            if (matches.isEmpty && !loading) const EmptyState(icon: Icons.people_outline, title: 'No matches yet', text: 'Try widening your budget, move-in time or localities. New people join every day.'),
             for (final m in matches) _matchCard(m),
+            if (page < lastPage) Center(child: OutlinedButton(onPressed: loadingMore ? null : loadMore, child: Text(loadingMore ? 'Loading…' : 'Show more'))),
             if (disclaimer != null) Padding(padding: const EdgeInsets.all(8), child: Text(disclaimer!, style: const TextStyle(fontSize: 12, color: Brand.muted))),
           ])),
-          ListView(padding: const EdgeInsets.all(12), children: [
+          RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
             if (requests.isEmpty) const EmptyState(icon: Icons.inbox_outlined, title: 'No requests'),
             for (final r in requests) Card(child: ListTile(title: Text('${(r['with'] as Map)['display_name']}'), subtitle: Text('${r['message'] ?? ''}'),
                 trailing: Wrap(spacing: 4, children: [IconButton.filled(onPressed: () => respond(r['id'] as int, 'accept', name: '${(r['with'] as Map)['display_name']}'), icon: const Icon(Icons.check), tooltip: 'Accept'), IconButton.outlined(onPressed: () => respond(r['id'] as int, 'reject'), icon: const Icon(Icons.close), tooltip: 'Decline')]))),
-          ]),
-          ListView(padding: const EdgeInsets.all(12), children: [
+          ])),
+          RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
+            if (sent.isEmpty) const EmptyState(icon: Icons.send_outlined, title: 'No requests sent'),
+            for (final r in sent) Card(child: ListTile(title: Text('${(r['with'] as Map)['display_name']}'), subtitle: Text(r['message'] == null ? 'Waiting for reply' : '“${r['message']}” · waiting for reply'),
+                trailing: TextButton(onPressed: () => respond(r['id'] as int, 'cancel'), child: const Text('Cancel')))),
+          ])),
+          RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
             if (connected.isEmpty) const EmptyState(icon: Icons.chat_bubble_outline, title: 'No connections yet'),
             for (final c in connected) _connectedCard(c),
-          ]),
+          ])),
         ]),
       ),
     );
@@ -130,9 +202,21 @@ class _RoommateScreenState extends State<RoommateScreen> {
 
   Widget _matchCard(Map<String, dynamic> m) {
     final match = m['match'] as Map; final score = match['score'] as int; final conn = m['connection'] as Map?;
+    final l = (m['lifestyle'] as Map?) ?? {};
+    final link = m['linked_listing'] as Map?;
+    final chips = <String>[
+      for (final x in ((m['localities'] as List?) ?? []).take(3)) '${(x as Map)['name']}',
+      if (l['food'] != null && l['food'] != 'any') switch (l['food']) { 'veg' => 'Veg', 'nonveg' => 'Non-veg', _ => 'Eggetarian' },
+      if (l['smoking'] == 'no') 'Non-smoker',
+      if (l['sleep_schedule'] == 'early') 'Early sleeper' else if (l['sleep_schedule'] == 'late') 'Night owl',
+      if (l['study_hours'] != null) 'Studies/works: ${rmLabel(rmStudyHours, l['study_hours'] as String)}',
+      if (((l['languages'] as List?) ?? []).isNotEmpty) ((l['languages'] as List).take(3).map((x) => rmLabel(rmLanguages, '$x')).join(', ')),
+      if (m['has_room'] == true) 'Has a place',
+    ];
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        CircleAvatar(backgroundColor: Brand.tealLight, child: Text('${m['display_name']}'.characters.first, style: const TextStyle(color: Brand.teal))),
+        CircleAvatar(backgroundColor: Brand.tealLight, backgroundImage: m['photo_url'] != null ? NetworkImage(m['photo_url'] as String) : null,
+            child: m['photo_url'] == null ? Text('${m['display_name']}'.characters.first, style: const TextStyle(color: Brand.teal)) : null),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${m['display_name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -147,9 +231,13 @@ class _RoommateScreenState extends State<RoommateScreen> {
       const SizedBox(height: 6),
       for (final r in (match['reasons'] as List).take(4)) Text('✓ $r', style: const TextStyle(color: Brand.teal)),
       for (final c in (match['cautions'] as List).take(2)) Text('! $c', style: const TextStyle(color: Color(0xFFD97706))),
+      if (chips.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 6, runSpacing: 6, children: [for (final c in chips) Pill(c)])),
+      if (link != null) TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ListingScreen(id: '${link['id']}'))),
+          child: Text('See their room: ${link['title']}', overflow: TextOverflow.ellipsis)),
       const SizedBox(height: 8),
-      if (conn == null) FilledButton(onPressed: () => connect(m['id'] as int), child: const Text('Connect'))
-      else Text(switch (conn['status']) { 'accepted' => 'Connected — number in Connected tab', 'pending_sent' => 'Request sent', 'pending_received' => 'They want to connect — see Requests', _ => 'Not available' }, style: const TextStyle(color: Brand.muted)),
+      if (conn == null) SizedBox(width: double.infinity, child: FilledButton(onPressed: () => connect(m), child: const Text('Connect')))
+      else Text(switch (conn['status']) { 'accepted' => 'Connected — number in Connected tab', 'pending_sent' => 'Request sent · waiting for reply', 'pending_received' => 'They want to connect — see Requests', _ => 'Not available' }, style: const TextStyle(color: Brand.muted)),
+      Center(child: TextButton(onPressed: () => report(m), child: const Text('Report profile', style: TextStyle(fontSize: 12, color: Brand.muted)))),
     ])));
   }
 }
@@ -170,7 +258,23 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
   late final bmax = TextEditingController(text: i['budget_max'] == null ? '6000' : '${(i['budget_max'] as int) ~/ 100}');
   late final intro = TextEditingController(text: i['intro'] ?? '');
   late String gender = i['gender'] ?? 'male', looking = i['looking_for_gender'] ?? 'any', occ = i['occupation_type'] ?? 'working', sharing = i['sharing_pref'] ?? 'any';
-  late String food = l['food'] ?? 'any', smoking = l['smoking'] ?? 'no', sleep = l['sleep_schedule'] ?? 'flexible';
+  late String food = l['food'] ?? 'any', smoking = l['smoking'] ?? 'no', sleep = l['sleep_schedule'] ?? 'flexible',
+      drinking = l['drinking'] ?? 'no', guests = l['guests'] ?? 'sometimes';
+  late int cleanliness = (l['cleanliness'] as int?) ?? 3;
+  late bool petsOk = l['pets_ok'] == true, hasRoom = i['has_room'] == true, visible = i['is_visible'] != false;
+  late final Set<int> localityIds = {...((i['localities'] as List?) ?? []).map((x) => (x as Map)['id'] as int)};
+  List<Map<String, dynamic>> localities = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final r = await AppScope.read(context).api.get('cities/${AppConfig.defaultCity}/localities');
+        if (mounted) setState(() => localities = (r['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList());
+      } catch (_) {/* mohallas just won't show; the rest of the form still works */}
+    });
+  }
   late String? moveIn = (i['move_in_when'] ?? i['move_in']) as String?;
   late String? qualification = i['qualification'] as String?, studyHours = l['study_hours'] as String?;
   late final Set<String> activities = {...((i['activities'] as List?) ?? []).cast<String>()};
@@ -214,7 +318,9 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
         'home_state': _t(homeState), 'home_district': _t(homeDistrict), 'home_village': _t(homeVillage),
         'city_id': (i['city'] as Map?)?['id'] ?? 1, 'budget_min': (int.tryParse(bmin.text) ?? 0) * 100, 'budget_max': (int.tryParse(bmax.text) ?? 0) * 100,
         'move_in_when': moveIn, 'sharing_pref': sharing, 'intro': intro.text.trim().isEmpty ? null : intro.text.trim(),
-        'lifestyle': {'food': food, 'smoking': smoking, 'sleep_schedule': sleep, 'study_hours': studyHours, 'languages': languages.toList()},
+        'has_room': hasRoom, 'is_visible': visible, 'locality_ids': localityIds.toList(),
+        'lifestyle': {'food': food, 'smoking': smoking, 'drinking': drinking, 'sleep_schedule': sleep, 'study_hours': studyHours, 'languages': languages.toList(),
+          'guests': guests, 'cleanliness': cleanliness, 'pets_ok': petsOk},
       });
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -261,14 +367,29 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
           Row(children: [Expanded(child: TextField(controller: bmin, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Budget from ₹'))), const SizedBox(width: 12), Expanded(child: TextField(controller: bmax, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Budget up to ₹')))]),
           choice('When do you want to move in? / कब शिफ़्ट होना है?', moveIn ?? '', [for (final x in rmMoveIn) (x.$1, '${x.$2} / ${x.$3}')], (v) => moveIn = v),
           choice('Room', sharing, const [('any', 'Either'), ('shared', 'Shared OK'), ('private', 'Private only')], (v) => sharing = v),
+          if (localities.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Preferred localities (up to 5 — leave empty for any)\nपसंदीदा मोहल्ले (5 तक — कोई भी चलेगा तो खाली छोड़ें)', style: TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 6, runSpacing: 6, children: [for (final x in localities) FilterChip(label: Text('${x['name']}'), selected: localityIds.contains(x['id']),
+                onSelected: (v) => setState(() { if (!v) { localityIds.remove(x['id']); } else if (localityIds.length < 5) { localityIds.add(x['id'] as int); } }))]),
+          ])),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: hasRoom, onChanged: (v) => setState(() => hasRoom = v == true),
+              title: const Text('I already have a place and need a flatmate'), subtitle: const Text('मेरे पास जगह है, मुझे साथी चाहिए')),
+          const _Section('Lifestyle / रहन-सहन'),
           choice('Food', food, const [('veg', 'Veg'), ('eggetarian', 'Eggetarian'), ('nonveg', 'Non-veg'), ('any', 'No preference')], (v) => food = v),
           choice('Smoking', smoking, const [('no', 'Non-smoker'), ('outside', 'Outside only'), ('yes', 'Smoker')], (v) => smoking = v),
+          choice('Drinking', drinking, const [('no', "Don't drink"), ('socially', 'Socially'), ('yes', 'Regularly')], (v) => drinking = v),
           choice('Sleep', sleep, const [('early', 'Early'), ('late', 'Night owl'), ('flexible', 'Flexible')], (v) => sleep = v),
           choice('Study / work hours / पढ़ाई-काम का समय', studyHours ?? '', [for (final x in rmStudyHours) (x.$1, '${x.$2} / ${x.$3}')], (v) => studyHours = v),
+          choice('Guests over', guests, const [('rarely', 'Rarely'), ('sometimes', 'Sometimes'), ('often', 'Often')], (v) => guests = v),
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text('Cleanliness: ${const ['', 'Relaxed', 'Easy-going', 'Average', 'Tidy', 'Very tidy'][cleanliness]}', style: const TextStyle(fontWeight: FontWeight.w600))),
+          Slider(value: cleanliness.toDouble(), min: 1, max: 5, divisions: 4, label: '$cleanliness', onChanged: (v) => setState(() => cleanliness = v.round())),
           multi('Languages you speak / भाषाएँ', languages, rmLanguages, max: 5),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: petsOk, onChanged: (v) => setState(() => petsOk = v), title: const Text('Okay with pets / पालतू जानवर चलेंगे')),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: visible, onChanged: (v) => setState(() => visible = v),
+              title: const Text('Show my profile to others'), subtitle: const Text('मेरी प्रोफ़ाइल दूसरों को दिखाएँ')),
           const SizedBox(height: 12),
           TextField(controller: intro, maxLines: 3, maxLength: 600, decoration: const InputDecoration(labelText: 'Short intro')),
-          const Text('Preferred localities, drinking, guests and cleanliness can be set on the website.', style: TextStyle(color: Brand.muted, fontSize: 12)),
         ]),
         bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: busy ? null : save, child: Text(busy ? 'Saving…' : 'Save & see matches')))),
       );

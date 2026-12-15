@@ -14,7 +14,9 @@ void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   testWidgets('Roommate form sends move-in choice, exams and home town', (t) async {
-    final be = FakeBackend()..on('PUT roommate/profile', (_) => (201, {'data': {}}));
+    final be = FakeBackend()
+      ..on('PUT roommate/profile', (_) => (201, {'data': {}}))
+      ..on('GET cities/lakhimpur-kheri/localities', (_) => (200, {'data': [{'id': 4, 'name': 'Kashi Nagar', 'slug': 'kashi-nagar'}]}));
     t.view.physicalSize = const Size(1080, 15000); // tall enough for the whole form, no scrolling
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -43,6 +45,9 @@ void main() {
     await tapText('Next month / अगले महीने');
     await tapText('Night / रात में');
     await tapText('Awadhi / अवधी');
+    await tapText('Kashi Nagar');
+    await tapText("Don't drink");
+    await tapText('I already have a place and need a flatmate');
     await t.tap(find.text('Save & see matches'));
     await t.pumpAndSettle();
 
@@ -56,11 +61,64 @@ void main() {
     expect(body['home_district'], 'Sitapur');
     expect(body['lifestyle']['study_hours'], 'night');
     expect(body['lifestyle']['languages'], ['awadhi']);
+    expect(body['locality_ids'], [4]);
+    expect(body['has_room'], isTrue);
+    expect(body['is_visible'], isTrue);
+    expect(body['lifestyle']['drinking'], 'no');
+    expect(body['lifestyle']['cleanliness'], 3);
   });
 
   test('Card lines show studies, exams and home town', () {
     expect(backgroundLines({'qualification': 'graduate', 'qualification_subject': 'BSc Maths', 'activities': ['preparing'], 'exams': ['ssc'],
       'home_district': 'Sitapur', 'home_state': 'Uttar Pradesh'}), ['🎓 Graduate · BSc Maths', '📚 Preparing for SSC', '🏠 From: Sitapur, Uttar Pradesh']);
     expect(backgroundLines({}), isEmpty);
+  });
+
+  testWidgets('Roommate screen: same-exam filter, sent tab and connect with a note', (t) async {
+    final profile = {'id': 1, 'display_name': 'Rahul', 'is_visible': true, 'exams': ['ssc']};
+    final amit = {'id': 2, 'display_name': 'Amit', 'age_band': '22–25', 'gender': 'male', 'occupation_type': 'student', 'budget_min': 250000, 'budget_max': 500000,
+      'move_in': 'now', 'activities': ['preparing'], 'exams': ['ssc'], 'home_district': 'Bahraich', 'home_state': 'Uttar Pradesh', 'has_room': true,
+      'localities': [{'id': 4, 'name': 'Kashi Nagar'}], 'lifestyle': {'food': 'veg', 'smoking': 'no', 'study_hours': 'night'},
+      'match': {'score': 78, 'reasons': ['Both preparing for SSC'], 'cautions': []}, 'connection': null};
+    final be = FakeBackend()
+      ..on('GET roommate/profile', (_) => (200, {'data': profile}))
+      ..on('GET roommate/matches', (_) => (200, {'data': [amit], 'meta': {'total': 1, 'current_page': 1, 'last_page': 1, 'disclaimer': 'Scores compare stated preferences only.'}}))
+      ..on('GET roommate/connections', (r) => (200, {'data': r.url.queryParameters['type'] == 'sent'
+          ? [{'id': 9, 'status': 'pending', 'direction': 'sent', 'message': 'Hi', 'with': {'user_id': 5, 'display_name': 'Vikas'}}] : []}))
+      ..on('POST roommate/connections', (_) => (201, {'data': {}}))
+      ..on('PATCH roommate/connections/9', (_) => (200, {'data': {}}))
+      ..on('GET me', (_) => (200, {'data': {'id': 1, 'name': 'Rahul', 'phone': '919800000001', 'email': null, 'roles': ['tenant'], 'owner_profile': null}}))
+      ..on('GET dashboard', (_) => (200, {'data': {'unread_messages': 0, 'unread_notifications': 0}}));
+    t.view.physicalSize = const Size(1080, 6000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final state = AppState(Api(client: be.client));
+    await state.api.setToken('1|tok');
+    await state.refreshMe();
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const RoommateScreen())));
+    await t.pumpAndSettle();
+
+    expect(find.text('Move in: Right away / तुरंत'), findsOneWidget);
+    expect(find.text('📚 Preparing for SSC'), findsOneWidget);
+    expect(find.text('Has a place'), findsOneWidget);
+    await t.tap(find.text('📚 Same exam / एक ही परीक्षा'));
+    await t.pumpAndSettle();
+    expect(be.requests.lastWhere((r) => r.url.path.endsWith('roommate/matches')).url.queryParameters['same_exam'], '1');
+
+    await t.tap(find.text('Connect'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Namaste');
+    await t.tap(find.text('Send request'));
+    await t.pumpAndSettle();
+    final post = be.requests.firstWhere((r) => r.method == 'POST');
+    expect(jsonDecode(post.body), {'profile_id': 2, 'message': 'Namaste'});
+
+    await t.ensureVisible(find.text('Sent (1)')); // tabs scroll sideways on a narrow phone
+    await t.pumpAndSettle();
+    await t.tap(find.text('Sent (1)'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+    expect(jsonDecode(be.requests.firstWhere((r) => r.method == 'PATCH').body), {'action': 'cancel'});
   });
 }
