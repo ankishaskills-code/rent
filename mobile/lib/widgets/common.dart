@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/format.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../state/app_state.dart';
 
 void toast(BuildContext context, String msg, {bool error = false}) {
   ScaffoldMessenger.of(context)
@@ -12,7 +13,7 @@ void toast(BuildContext context, String msg, {bool error = false}) {
     ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: error ? Colors.red.shade700 : null, behavior: SnackBarBehavior.floating));
 }
 
-String errText(Object e) => e is ApiException ? e.message : 'Something went wrong. Please try again.';
+String errText(Object e, {bool hi = false}) => e is ApiException ? e.message : (hi ? 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।' : 'Something went wrong. Please try again.');
 
 class NetImage extends StatelessWidget {
   const NetImage(this.url, {super.key, this.fit = BoxFit.cover});
@@ -59,11 +60,11 @@ class Pill extends StatelessWidget {
       );
 }
 
-List<String> facts(PropertyCard p) => [
-      if (p.bedrooms != null) '${p.bedrooms} BHK' else p.categoryName,
-      if (p.isPg) (p.bedsAvailable ?? 0) > 0 ? '${p.bedsAvailable} beds free' : 'Full',
-      if (p.furnishing != null) furnishingLabel[p.furnishing] ?? p.furnishing!,
-      if (p.genderPref != 'any') p.genderPref == 'male' ? 'Boys' : 'Girls',
+List<String> facts(PropertyCard p, {bool hi = false}) => [
+      if (p.bedrooms != null) '${p.bedrooms} BHK' else (hi ? p.categoryNameHi ?? p.categoryName : p.categoryName),
+      if (p.isPg) (p.bedsAvailable ?? 0) > 0 ? (hi ? '${p.bedsAvailable} बेड खाली' : '${p.bedsAvailable} beds free') : (hi ? 'भरा हुआ' : 'Full'),
+      if (p.furnishing != null) furnishingText(p.furnishing, hi),
+      if (p.genderPref != 'any') p.genderPref == 'male' ? (hi ? 'लड़के' : 'Boys') : (hi ? 'लड़कियाँ' : 'Girls'),
     ];
 
 class PropertyTile extends StatelessWidget {
@@ -82,9 +83,9 @@ class PropertyTile extends StatelessWidget {
             child: Stack(fit: StackFit.expand, children: [
               NetImage(p.thumbnail?.medium ?? p.thumbnail?.thumb),
               Positioned(left: 8, top: 8, child: Row(children: [
-                if (p.featured) const Pill('Featured', color: Brand.amber, textColor: Brand.ink),
-                if (!p.featured && p.premium) const Pill('Premium', color: Colors.black87, textColor: Colors.white),
-                if (p.isPg && (p.bedsAvailable ?? 0) == 0) const Padding(padding: EdgeInsets.only(left: 4), child: Pill('Full', color: Colors.red, textColor: Colors.white)),
+                if (p.featured) Pill(context.t('Featured', 'फ़ीचर्ड'), color: Brand.amber, textColor: Brand.ink),
+                if (!p.featured && p.premium) Pill(context.t('Premium', 'प्रीमियम'), color: Colors.black87, textColor: Colors.white),
+                if (p.isPg && (p.bedsAvailable ?? 0) == 0) Padding(padding: const EdgeInsets.only(left: 4), child: Pill(context.t('Full', 'भरा हुआ'), color: Colors.red, textColor: Colors.white)),
               ])),
             ]),
           ),
@@ -93,19 +94,19 @@ class PropertyTile extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Text.rich(TextSpan(children: [
-                  if (p.isPg) const TextSpan(text: 'from ', style: TextStyle(fontSize: 12, color: Brand.muted)),
+                  if (p.isPg) TextSpan(text: context.t('from ', 'शुरुआत '), style: const TextStyle(fontSize: 12, color: Brand.muted)),
                   TextSpan(text: inr(p.rent), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  TextSpan(text: p.isPg ? '/bed' : '/mo', style: const TextStyle(fontSize: 12, color: Brand.muted)),
+                  TextSpan(text: p.isPg ? context.t('/bed', '/बेड') : context.t('/mo', '/महीना'), style: const TextStyle(fontSize: 12, color: Brand.muted)),
                 ])),
                 const Spacer(),
-                if (p.verifiedOwner) const Row(children: [Icon(Icons.verified_user_outlined, size: 14, color: Brand.teal), SizedBox(width: 2), Text('Verified', style: TextStyle(fontSize: 12, color: Brand.teal, fontWeight: FontWeight.w600))]),
+                if (p.verifiedOwner) Row(children: [const Icon(Icons.verified_user_outlined, size: 14, color: Brand.teal), const SizedBox(width: 2), Text(context.t('Verified', 'सत्यापित'), style: const TextStyle(fontSize: 12, color: Brand.teal, fontWeight: FontWeight.w600))]),
               ]),
               const SizedBox(height: 2),
               Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Row(children: [const Icon(Icons.place_outlined, size: 14, color: Brand.muted), const SizedBox(width: 2), Expanded(child: Text('${p.locality}, ${p.city}', style: const TextStyle(color: Brand.muted, fontSize: 13), overflow: TextOverflow.ellipsis))]),
+              Row(children: [const Icon(Icons.place_outlined, size: 14, color: Brand.muted), const SizedBox(width: 2), Expanded(child: Text('${context.nm(p.locality, p.localityHi)}, ${context.nm(p.city, p.cityHi)}', style: const TextStyle(color: Brand.muted, fontSize: 13), overflow: TextOverflow.ellipsis))]),
               const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 6, children: facts(p).take(4).map((f) => Pill(f)).toList()),
+              Wrap(spacing: 6, runSpacing: 6, children: facts(p, hi: context.hi).take(4).map((f) => Pill(f)).toList()),
             ]),
           ),
         ]),
@@ -114,6 +115,13 @@ class PropertyTile extends StatelessWidget {
   }
 }
 
+const statusHi = {
+  'active': 'सक्रिय', 'confirmed': 'पक्का', 'captured': 'भुगतान हुआ', 'accepted': 'स्वीकार', 'verified': 'सत्यापित', 'responded': 'जवाब मिला', 'ready': 'तैयार', 'completed': 'पूरा',
+  'pending': 'बाकी', 'requested': 'अनुरोध भेजा', 'new': 'नया', 'rescheduled': 'समय बदला', 'processing': 'प्रक्रिया में', 'created': 'बनाया गया', 'open': 'खुला', 'draft': 'ड्राफ़्ट',
+  'rejected': 'अस्वीकार', 'suspended': 'निलंबित', 'failed': 'असफल', 'spam': 'स्पैम', 'cancelled': 'रद्द', 'expired': 'समाप्त',
+  'paused': 'रुका हुआ', 'rented': 'किराये पर गई', 'closed': 'बंद', 'declined': 'मना किया', 'sold_out': 'भरा हुआ',
+};
+
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
   final String status;
@@ -121,8 +129,41 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final good = {'active', 'confirmed', 'captured', 'accepted', 'verified', 'responded', 'completed'}.contains(status);
     final bad = {'rejected', 'suspended', 'failed', 'spam', 'cancelled', 'expired'}.contains(status);
-    return Pill(status.replaceAll('_', ' '),
+    return Pill(context.hi ? (statusHi[status] ?? status.replaceAll('_', ' ')) : status.replaceAll('_', ' '),
         color: good ? const Color(0xFFDCFCE7) : bad ? const Color(0xFFFEE2E2) : const Color(0xFFFEF3C7),
         textColor: good ? const Color(0xFF166534) : bad ? const Color(0xFF991B1B) : const Color(0xFF92400E));
   }
+}
+
+/// English | हिंदी switch (saved on the phone; the whole app changes at once).
+class LanguageSwitch extends StatelessWidget {
+  const LanguageSwitch({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: const [ButtonSegment(value: false, label: Text('English')), ButtonSegment(value: true, label: Text('हिंदी'))],
+      selected: {app.hindi},
+      onSelectionChanged: (v) => app.setHindi(v.first),
+    );
+  }
+}
+
+/// Asked once, on first launch: which language should the app use?
+Future<void> askLanguage(BuildContext context) async {
+  final app = AppScope.read(context);
+  final hi = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (d) => AlertDialog(
+      title: const Text('Choose language / भाषा चुनें'),
+      content: const Text('You can change it later in Profile → Settings.\nबाद में प्रोफ़ाइल → सेटिंग्स में बदल सकते हैं।'),
+      actions: [
+        OutlinedButton(onPressed: () => Navigator.pop(d, false), child: const Text('English')),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('हिंदी')),
+      ],
+    ),
+  );
+  await app.setHindi(hi ?? false);
 }

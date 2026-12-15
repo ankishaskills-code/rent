@@ -30,7 +30,7 @@ class _RoommateScreenState extends State<RoommateScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!await LoginScreen.require(context, reason: 'Log in to find a roommate.')) { if (mounted) Navigator.pop(context); return; }
+      if (!await LoginScreen.require(context, reason: context.t('Log in to find a roommate.', 'रूममेट ढूँढने के लिए लॉग इन करें।'))) { if (mounted) Navigator.pop(context); return; }
       await load();
       if (widget.openForm && mounted && mine == null) {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateProfileForm()));
@@ -93,9 +93,9 @@ class _RoommateScreenState extends State<RoommateScreen> {
         if (phone != null) Text(phone, style: const TextStyle(color: Brand.muted)),
         if (w['home'] != null) Text('🏠 ${w['home']}', style: const TextStyle(color: Brand.muted)),
         Wrap(spacing: 8, children: [
-          if (phone != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse('tel:$phone')), icon: const Icon(Icons.call, size: 18), label: const Text('Call')),
+          if (phone != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse('tel:$phone')), icon: const Icon(Icons.call, size: 18), label: Text(context.t('Call', 'कॉल'))),
           if (wa != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse(wa), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat, size: 18), label: const Text('WhatsApp')),
-          if (c['conversation_id'] != null) TextButton.icon(onPressed: openChat, icon: const Icon(Icons.chat_bubble_outline, size: 18), label: const Text('Chat')),
+          if (c['conversation_id'] != null) TextButton.icon(onPressed: openChat, icon: const Icon(Icons.chat_bubble_outline, size: 18), label: Text(context.t('Chat', 'चैट'))),
         ]),
       ]),
     ));
@@ -104,17 +104,17 @@ class _RoommateScreenState extends State<RoommateScreen> {
   Future<void> connect(Map m) async {
     final note = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
-      title: Text('Connect with ${m['display_name']}?'),
+      title: Text(context.t('Connect with ${m['display_name']}?', '${m['display_name']} से जुड़ें?')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: note, maxLength: 300, maxLines: 3, decoration: const InputDecoration(hintText: 'Say hi (optional) / नमस्ते लिखें')),
-        const Text('Your mobile number stays hidden. It is shared only if they accept.\nआपका नंबर छिपा रहेगा, स्वीकार करने पर ही दिखेगा।', style: TextStyle(fontSize: 12, color: Brand.muted)),
+        TextField(controller: note, maxLength: 300, maxLines: 3, decoration: InputDecoration(hintText: context.t('Say hi (optional)', 'नमस्ते लिखें (ज़रूरी नहीं)'))),
+        Text(context.t('Your mobile number stays hidden. It is shared only if they accept.', 'आपका नंबर छिपा रहेगा, स्वीकार करने पर ही दिखेगा।'), style: const TextStyle(fontSize: 12, color: Brand.muted)),
       ]),
-      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Send request'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(context.t('Send request', 'अनुरोध भेजें')))],
     ));
     if (ok != true || !mounted) return;
     try {
       await AppScope.read(context).api.post('roommate/connections', {'profile_id': m['id'], if (note.text.trim().isNotEmpty) 'message': note.text.trim()});
-      if (mounted) toast(context, 'Request sent. If they accept, you will both see each other\'s number and can chat.');
+      if (mounted) toast(context, context.t('Request sent. If they accept, you will both see each other\'s number and can chat.', 'अनुरोध भेज दिया। स्वीकार होने पर आप दोनों एक-दूसरे का नंबर देख पाएँगे और चैट कर पाएँगे।'));
       load();
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
@@ -123,13 +123,13 @@ class _RoommateScreenState extends State<RoommateScreen> {
 
   Future<void> report(Map m) async {
     final ctrl = TextEditingController();
-    final d = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: const Text('Report profile'),
-        content: TextField(controller: ctrl, maxLength: 500, decoration: const InputDecoration(hintText: "What's wrong with this profile?")),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Report'))]));
+    final d = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: Text(context.t('Report profile', 'प्रोफ़ाइल की शिकायत करें')),
+        content: TextField(controller: ctrl, maxLength: 500, decoration: InputDecoration(hintText: context.t("What's wrong with this profile?", 'इस प्रोफ़ाइल में क्या गलत है?'))),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: Text(context.t('Report', 'शिकायत करें')))]));
     if (d == null || d.isEmpty || !mounted) return;
     try {
       await AppScope.read(context).api.post('reports', {'type': 'roommate_profile', 'id': '${m['id']}', 'reason': 'other', 'details': d});
-      if (mounted) toast(context, 'Reported. Thank you.');
+      if (mounted) toast(context, context.t('Reported. Thank you.', 'शिकायत भेज दी गई। धन्यवाद।'));
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
@@ -138,9 +138,9 @@ class _RoommateScreenState extends State<RoommateScreen> {
   Future<void> respond(int id, String action, {String? name}) async {
     if (action == 'accept') {
       final ok = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
-        title: const Text('Accept request?'),
-        content: Text('${name ?? 'They'} and you will see each other\'s mobile number and can chat. Accept only if you are comfortable.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Accept'))],
+        title: Text(context.t('Accept request?', 'अनुरोध स्वीकार करें?')),
+        content: Text(context.t('${name ?? 'They'} and you will see each other\'s mobile number and can chat. Accept only if you are comfortable.', 'आप और ${name ?? 'वे'} एक-दूसरे का मोबाइल नंबर देख पाएँगे और चैट कर पाएँगे। तभी स्वीकार करें जब आप सहज हों।')),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(context.t('Accept', 'स्वीकार करें')))],
       ));
       if (ok != true) return;
     }
@@ -150,49 +150,49 @@ class _RoommateScreenState extends State<RoommateScreen> {
   }
 
   Widget _filters() => Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('$total ${total == 1 ? 'person' : 'people'}', style: const TextStyle(color: Brand.muted)),
-        for (final (v, l) in const [(0, 'All'), (50, '50+'), (75, '75+')])
+        Text(context.t('$total ${total == 1 ? 'person' : 'people'}', '$total लोग'), style: const TextStyle(color: Brand.muted)),
+        for (final (v, l) in [(0, context.t('All', 'सभी')), (50, '50+'), (75, '75+')])
           ChoiceChip(label: Text(l), selected: minScore == v, onSelected: (_) { minScore = v; load(); }),
         if (((mine?['exams'] as List?) ?? []).isNotEmpty)
-          FilterChip(label: const Text('📚 Same exam / एक ही परीक्षा'), selected: sameExam, onSelected: (v) { sameExam = v; load(); }),
+          FilterChip(label: Text(context.t('📚 Same exam', '📚 एक ही परीक्षा')), selected: sameExam, onSelected: (v) { sameExam = v; load(); }),
       ]);
 
   @override
   Widget build(BuildContext context) {
-    if (loading && mine == null) return Scaffold(appBar: AppBar(title: const Text('Roommates')), body: const Center(child: CircularProgressIndicator()));
+    if (loading && mine == null) return Scaffold(appBar: AppBar(title: Text(context.t('Roommates', 'रूममेट'))), body: const Center(child: CircularProgressIndicator()));
     if (mine == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Roommates')), body: EmptyState(icon: Icons.person_add_alt, title: 'Create your roommate profile', text: 'Tell us your budget, mohallas, move-in time and habits.',
-          action: FilledButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateProfileForm())); load(); }, child: const Text('Create profile'))));
+      return Scaffold(appBar: AppBar(title: Text(context.t('Roommates', 'रूममेट'))), body: EmptyState(icon: Icons.person_add_alt, title: context.t('Create your roommate profile', 'अपनी रूममेट प्रोफ़ाइल बनाएँ'), text: context.t('Tell us your budget, mohallas, move-in time and habits.', 'अपना बजट, मोहल्ले, शिफ़्ट होने का समय और आदतें बताएँ।'),
+          action: FilledButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateProfileForm())); load(); }, child: Text(context.t('Create profile', 'प्रोफ़ाइल बनाएँ')))));
     }
     return DefaultTabController(
       length: 4,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Roommates'), actions: [IconButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => RoommateProfileForm(initial: mine))); load(); }, icon: const Icon(Icons.edit_outlined), tooltip: 'Edit profile')],
-            bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: 'Matches ($total)'), Tab(text: 'Requests (${requests.length})'), Tab(text: 'Sent (${sent.length})'), Tab(text: 'Connected (${connected.length})')])),
+        appBar: AppBar(title: Text(context.t('Roommates', 'रूममेट')), actions: [IconButton(onPressed: () async { await Navigator.push(context, MaterialPageRoute(builder: (_) => RoommateProfileForm(initial: mine))); load(); }, icon: const Icon(Icons.edit_outlined), tooltip: context.t('Edit profile', 'प्रोफ़ाइल बदलें'))],
+            bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: context.t('Matches ($total)', 'मैच ($total)')), Tab(text: context.t('Requests (${requests.length})', 'अनुरोध (${requests.length})')), Tab(text: context.t('Sent (${sent.length})', 'भेजे गए (${sent.length})')), Tab(text: context.t('Connected (${connected.length})', 'जुड़े हुए (${connected.length})'))])),
         body: TabBarView(children: [
           RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
-            Text('Your profile: ${mine!['display_name']} · ${mine!['is_visible'] == false ? 'hidden' : 'visible'}', style: const TextStyle(color: Brand.muted, fontSize: 12)),
+            Text(context.t('Your profile: ${mine!['display_name']} · ${mine!['is_visible'] == false ? 'hidden' : 'visible'}', 'आपकी प्रोफ़ाइल: ${mine!['display_name']} · ${mine!['is_visible'] == false ? 'छिपी हुई' : 'दिख रही है'}'), style: const TextStyle(color: Brand.muted, fontSize: 12)),
             const SizedBox(height: 6),
             _filters(),
             const SizedBox(height: 8),
             if (loading) const LinearProgressIndicator(),
-            if (matches.isEmpty && !loading) const EmptyState(icon: Icons.people_outline, title: 'No matches yet', text: 'Try widening your budget, move-in time or localities. New people join every day.'),
+            if (matches.isEmpty && !loading) EmptyState(icon: Icons.people_outline, title: context.t('No matches yet', 'अभी कोई मैच नहीं'), text: context.t('Try widening your budget, move-in time or localities. New people join every day.', 'बजट, शिफ़्ट होने का समय या मोहल्ले थोड़े बढ़ाकर देखें। रोज़ नए लोग जुड़ते हैं।')),
             for (final m in matches) _matchCard(m),
-            if (page < lastPage) Center(child: OutlinedButton(onPressed: loadingMore ? null : loadMore, child: Text(loadingMore ? 'Loading…' : 'Show more'))),
+            if (page < lastPage) Center(child: OutlinedButton(onPressed: loadingMore ? null : loadMore, child: Text(loadingMore ? context.t('Loading…', 'लोड हो रहा है…') : context.t('Show more', 'और देखें')))),
             if (disclaimer != null) Padding(padding: const EdgeInsets.all(8), child: Text(disclaimer!, style: const TextStyle(fontSize: 12, color: Brand.muted))),
           ])),
           RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
-            if (requests.isEmpty) const EmptyState(icon: Icons.inbox_outlined, title: 'No requests'),
+            if (requests.isEmpty) EmptyState(icon: Icons.inbox_outlined, title: context.t('No requests', 'कोई अनुरोध नहीं')),
             for (final r in requests) Card(child: ListTile(title: Text('${(r['with'] as Map)['display_name']}'), subtitle: Text('${r['message'] ?? ''}'),
-                trailing: Wrap(spacing: 4, children: [IconButton.filled(onPressed: () => respond(r['id'] as int, 'accept', name: '${(r['with'] as Map)['display_name']}'), icon: const Icon(Icons.check), tooltip: 'Accept'), IconButton.outlined(onPressed: () => respond(r['id'] as int, 'reject'), icon: const Icon(Icons.close), tooltip: 'Decline')]))),
+                trailing: Wrap(spacing: 4, children: [IconButton.filled(onPressed: () => respond(r['id'] as int, 'accept', name: '${(r['with'] as Map)['display_name']}'), icon: const Icon(Icons.check), tooltip: context.t('Accept', 'स्वीकार करें')), IconButton.outlined(onPressed: () => respond(r['id'] as int, 'reject'), icon: const Icon(Icons.close), tooltip: context.t('Decline', 'मना करें'))]))),
           ])),
           RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
-            if (sent.isEmpty) const EmptyState(icon: Icons.send_outlined, title: 'No requests sent'),
-            for (final r in sent) Card(child: ListTile(title: Text('${(r['with'] as Map)['display_name']}'), subtitle: Text(r['message'] == null ? 'Waiting for reply' : '“${r['message']}” · waiting for reply'),
-                trailing: TextButton(onPressed: () => respond(r['id'] as int, 'cancel'), child: const Text('Cancel')))),
+            if (sent.isEmpty) EmptyState(icon: Icons.send_outlined, title: context.t('No requests sent', 'कोई अनुरोध नहीं भेजा')),
+            for (final r in sent) Card(child: ListTile(title: Text('${(r['with'] as Map)['display_name']}'), subtitle: Text(r['message'] == null ? context.t('Waiting for reply', 'जवाब का इंतज़ार') : '“${r['message']}” · ${context.t('waiting for reply', 'जवाब का इंतज़ार')}'),
+                trailing: TextButton(onPressed: () => respond(r['id'] as int, 'cancel'), child: Text(context.t('Cancel', 'रद्द करें'))))),
           ])),
           RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(12), children: [
-            if (connected.isEmpty) const EmptyState(icon: Icons.chat_bubble_outline, title: 'No connections yet'),
+            if (connected.isEmpty) EmptyState(icon: Icons.chat_bubble_outline, title: context.t('No connections yet', 'अभी कोई जुड़ाव नहीं')),
             for (final c in connected) _connectedCard(c),
           ])),
         ]),
@@ -204,14 +204,15 @@ class _RoommateScreenState extends State<RoommateScreen> {
     final match = m['match'] as Map; final score = match['score'] as int; final conn = m['connection'] as Map?;
     final l = (m['lifestyle'] as Map?) ?? {};
     final link = m['linked_listing'] as Map?;
+    final hi = context.hi;
     final chips = <String>[
-      for (final x in ((m['localities'] as List?) ?? []).take(3)) '${(x as Map)['name']}',
-      if (l['food'] != null && l['food'] != 'any') switch (l['food']) { 'veg' => 'Veg', 'nonveg' => 'Non-veg', _ => 'Eggetarian' },
-      if (l['smoking'] == 'no') 'Non-smoker',
-      if (l['sleep_schedule'] == 'early') 'Early sleeper' else if (l['sleep_schedule'] == 'late') 'Night owl',
-      if (l['study_hours'] != null) 'Studies/works: ${rmLabel(rmStudyHours, l['study_hours'] as String)}',
-      if (((l['languages'] as List?) ?? []).isNotEmpty) ((l['languages'] as List).take(3).map((x) => rmLabel(rmLanguages, '$x')).join(', ')),
-      if (m['has_room'] == true) 'Has a place',
+      for (final x in ((m['localities'] as List?) ?? []).take(3)) context.nm('${(x as Map)['name']}', x['name_hi'] as String?),
+      if (l['food'] != null && l['food'] != 'any') switch (l['food']) { 'veg' => context.t('Veg', 'शाकाहारी'), 'nonveg' => context.t('Non-veg', 'मांसाहारी'), _ => context.t('Eggetarian', 'अंडा खाते हैं') },
+      if (l['smoking'] == 'no') context.t('Non-smoker', 'धूम्रपान नहीं'),
+      if (l['sleep_schedule'] == 'early') context.t('Early sleeper', 'जल्दी सोते हैं') else if (l['sleep_schedule'] == 'late') context.t('Night owl', 'देर रात तक जागते हैं'),
+      if (l['study_hours'] != null) '${context.t('Studies/works', 'पढ़ाई/काम')}: ${rmLabelIn(rmStudyHours, l['study_hours'] as String, hi)}',
+      if (((l['languages'] as List?) ?? []).isNotEmpty) ((l['languages'] as List).take(3).map((x) => rmLabelIn(rmLanguages, '$x', hi)).join(', ')),
+      if (m['has_room'] == true) context.t('Has a place', 'जगह है'),
     ];
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
@@ -220,24 +221,24 @@ class _RoommateScreenState extends State<RoommateScreen> {
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${m['display_name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-          Text('${m['age_band']} · ${m['gender']} · ${m['occupation_type']} · ${inr(m['budget_min'] as int)}–${inr(m['budget_max'] as int)}', style: const TextStyle(color: Brand.muted, fontSize: 12)),
+          Text('${m['age_band']} · ${switch (m['gender']) { 'male' => context.t('Male', 'पुरुष'), 'female' => context.t('Female', 'महिला'), _ => context.t('Other', 'अन्य') }} · ${hi ? (_occHi[m['occupation_type']] ?? m['occupation_type']) : m['occupation_type']} · ${inr(m['budget_min'] as int)}–${inr(m['budget_max'] as int)}', style: const TextStyle(color: Brand.muted, fontSize: 12)),
         ])),
         Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: score >= 75 ? Brand.tealLight : const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)),
             child: Text('$score', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: score >= 75 ? Brand.teal : const Color(0xFFD97706)))),
       ]),
-      Padding(padding: const EdgeInsets.only(top: 4), child: Text('Move in: ${m['move_in'] != null ? rmLabel(rmMoveIn, m['move_in'] as String, both: true) : m['move_in_month']}', style: const TextStyle(color: Brand.muted, fontSize: 12))),
-      ...backgroundLines(m).map((t) => Padding(padding: const EdgeInsets.only(top: 4), child: Text(t))),
+      Padding(padding: const EdgeInsets.only(top: 4), child: Text('${context.t('Move in', 'शिफ़्ट होने का समय')}: ${m['move_in'] != null ? rmLabelIn(rmMoveIn, m['move_in'] as String, hi) : m['move_in_month']}', style: const TextStyle(color: Brand.muted, fontSize: 12))),
+      ...backgroundLines(m, hi: hi).map((t) => Padding(padding: const EdgeInsets.only(top: 4), child: Text(t))),
       if (m['intro'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${m['intro']}')),
       const SizedBox(height: 6),
-      for (final r in (match['reasons'] as List).take(4)) Text('✓ $r', style: const TextStyle(color: Brand.teal)),
-      for (final c in (match['cautions'] as List).take(2)) Text('! $c', style: const TextStyle(color: Color(0xFFD97706))),
+      for (final r in (match['reasons'] as List).take(4)) Text('✓ ${rmReason('$r', hi)}', style: const TextStyle(color: Brand.teal)),
+      for (final c in (match['cautions'] as List).take(2)) Text('! ${rmReason('$c', hi)}', style: const TextStyle(color: Color(0xFFD97706))),
       if (chips.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 6, runSpacing: 6, children: [for (final c in chips) Pill(c)])),
       if (link != null) TextButton(style: TextButton.styleFrom(padding: EdgeInsets.zero), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ListingScreen(id: '${link['id']}'))),
-          child: Text('See their room: ${link['title']}', overflow: TextOverflow.ellipsis)),
+          child: Text('${context.t('See their room', 'उनका कमरा देखें')}: ${link['title']}', overflow: TextOverflow.ellipsis)),
       const SizedBox(height: 8),
-      if (conn == null) SizedBox(width: double.infinity, child: FilledButton(onPressed: () => connect(m), child: const Text('Connect')))
-      else Text(switch (conn['status']) { 'accepted' => 'Connected — number in Connected tab', 'pending_sent' => 'Request sent · waiting for reply', 'pending_received' => 'They want to connect — see Requests', _ => 'Not available' }, style: const TextStyle(color: Brand.muted)),
-      Center(child: TextButton(onPressed: () => report(m), child: const Text('Report profile', style: TextStyle(fontSize: 12, color: Brand.muted)))),
+      if (conn == null) SizedBox(width: double.infinity, child: FilledButton(onPressed: () => connect(m), child: Text(context.t('Connect', 'जुड़ें'))))
+      else Text(switch (conn['status']) { 'accepted' => context.t('Connected — number in Connected tab', 'जुड़ गए — नंबर "जुड़े हुए" टैब में'), 'pending_sent' => context.t('Request sent · waiting for reply', 'अनुरोध भेजा · जवाब का इंतज़ार'), 'pending_received' => context.t('They want to connect — see Requests', 'वे जुड़ना चाहते हैं — "अनुरोध" टैब देखें'), _ => context.t('Not available', 'उपलब्ध नहीं') }, style: const TextStyle(color: Brand.muted)),
+      Center(child: TextButton(onPressed: () => report(m), child: Text(context.t('Report profile', 'प्रोफ़ाइल की शिकायत करें'), style: const TextStyle(fontSize: 12, color: Brand.muted)))),
     ])));
   }
 }
@@ -298,14 +299,14 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
 
   Widget multi(String label, Set<String> on, List<(String, String, String)> o, {bool both = true, int max = 5}) => Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [for (final x in o) FilterChip(label: Text(both ? '${x.$2} / ${x.$3}' : x.$2), selected: on.contains(x.$1),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final x in o) FilterChip(label: Text(context.hi && both ? x.$3 : x.$2), selected: on.contains(x.$1),
             onSelected: (v) => setState(() { if (!v) { on.remove(x.$1); } else if (on.length < max) { on.add(x.$1); } }))]),
       ]));
 
   String? _t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> save() async {
-    if (moveIn == null) { toast(context, 'Please choose when you want to move in. / कृपया शिफ़्ट होने का समय चुनें।', error: true); return; }
+    if (moveIn == null) { toast(context, context.t('Please choose when you want to move in.', 'कृपया शिफ़्ट होने का समय चुनें।'), error: true); return; }
     final working = activities.contains('working') || activities.isEmpty, preparing = activities.contains('preparing'), studying = activities.contains('studying');
     final occType = activities.contains('working') ? 'working' : (studying || preparing) ? 'student' : activities.isNotEmpty ? 'other' : occ;
     setState(() => busy = true);
@@ -332,66 +333,66 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.initial == null ? 'Create profile' : 'Edit profile')),
+        appBar: AppBar(title: Text(widget.initial == null ? context.t('Create profile', 'प्रोफ़ाइल बनाएँ') : context.t('Edit profile', 'प्रोफ़ाइल बदलें'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Display name')),
+          TextField(controller: name, decoration: InputDecoration(labelText: context.t('Display name', 'दिखने वाला नाम'))),
           const SizedBox(height: 8),
-          TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Age', helperText: 'Others see an age band only')),
-          choice('Gender', gender, const [('male', 'Male'), ('female', 'Female'), ('other', 'Other')], (v) => gender = v),
-          choice('Live with', looking, const [('any', 'Anyone'), ('male', 'Male only'), ('female', 'Female only')], (v) => looking = v),
-          const _Section('Studies & work / पढ़ाई और काम', optional: true),
-          DropdownButtonFormField<String>(initialValue: qualification, isExpanded: true, decoration: const InputDecoration(labelText: 'Highest qualification / सबसे ऊँची पढ़ाई'),
-              items: [for (final q in rmQualifications) DropdownMenuItem(value: q.$1, child: Text('${q.$2} / ${q.$3}', overflow: TextOverflow.ellipsis))], onChanged: (v) => setState(() => qualification = v)),
-          TextField(controller: subject, maxLength: 80, decoration: const InputDecoration(labelText: 'Subject / stream (e.g. BSc Maths)')),
-          const Padding(padding: EdgeInsets.only(top: 12), child: Text('What are you doing now? (tick all that apply)\nअभी क्या कर रहे हैं? (जितने लागू हों, सब चुनें)', style: TextStyle(fontWeight: FontWeight.w600))),
+          TextField(controller: age, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Age', 'उम्र'), helperText: context.t('Others see an age band only', 'दूसरों को सिर्फ़ उम्र का दायरा (जैसे 21-25) दिखेगा'))),
+          choice(context.t('Gender', 'लिंग'), gender, [('male', context.t('Male', 'पुरुष')), ('female', context.t('Female', 'महिला')), ('other', context.t('Other', 'अन्य'))], (v) => gender = v),
+          choice(context.t('Live with', 'किसके साथ रहना है'), looking, [('any', context.t('Anyone', 'कोई भी')), ('male', context.t('Male only', 'सिर्फ़ पुरुष')), ('female', context.t('Female only', 'सिर्फ़ महिला'))], (v) => looking = v),
+          _Section(context.t('Studies & work', 'पढ़ाई और काम'), optional: true),
+          DropdownButtonFormField<String>(initialValue: qualification, isExpanded: true, decoration: InputDecoration(labelText: context.t('Highest qualification', 'सबसे ऊँची पढ़ाई')),
+              items: [for (final q in rmQualifications) DropdownMenuItem(value: q.$1, child: Text(context.hi ? q.$3 : q.$2, overflow: TextOverflow.ellipsis))], onChanged: (v) => setState(() => qualification = v)),
+          TextField(controller: subject, maxLength: 80, decoration: InputDecoration(labelText: context.t('Subject / stream (e.g. BSc Maths)', 'विषय / स्ट्रीम (जैसे BSc गणित)'))),
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text(context.t('What are you doing now? (tick all that apply)', 'अभी क्या कर रहे हैं? (जितने लागू हों, सब चुनें)'), style: const TextStyle(fontWeight: FontWeight.w600))),
           for (final a in rmActivities) CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
-              title: Text(a.$2), subtitle: Text(a.$3), value: activities.contains(a.$1),
+              title: Text(context.hi ? a.$3 : a.$2), value: activities.contains(a.$1),
               onChanged: (v) => setState(() => v == true ? activities.add(a.$1) : activities.remove(a.$1))),
           if (activities.contains('studying')) ...[
-            TextField(controller: course, maxLength: 80, decoration: const InputDecoration(labelText: 'Course (e.g. BA 2nd year)')),
-            TextField(controller: college, maxLength: 120, decoration: const InputDecoration(labelText: 'College')),
+            TextField(controller: course, maxLength: 80, decoration: InputDecoration(labelText: context.t('Course (e.g. BA 2nd year)', 'कोर्स (जैसे BA द्वितीय वर्ष)'))),
+            TextField(controller: college, maxLength: 120, decoration: InputDecoration(labelText: context.t('College', 'कॉलेज'))),
           ],
           if (activities.contains('preparing')) ...[
-            multi('Which exam? (up to 5) / कौन सी परीक्षा?', exams, rmExams, both: false),
-            if (exams.contains('other')) TextField(controller: examOther, maxLength: 60, decoration: const InputDecoration(labelText: 'Other exam')),
-            TextField(controller: coaching, maxLength: 120, decoration: const InputDecoration(labelText: 'Coaching (optional)')),
+            multi(context.t('Which exam? (up to 5)', 'कौन सी परीक्षा? (5 तक)'), exams, rmExams),
+            if (exams.contains('other')) TextField(controller: examOther, maxLength: 60, decoration: InputDecoration(labelText: context.t('Other exam', 'दूसरी परीक्षा'))),
+            TextField(controller: coaching, maxLength: 120, decoration: InputDecoration(labelText: context.t('Coaching (optional)', 'कोचिंग (ज़रूरी नहीं)'))),
           ],
-          if (activities.contains('working') || activities.isEmpty) TextField(controller: occupation, maxLength: 100, decoration: const InputDecoration(labelText: 'Job / business (optional)')),
-          const _Section('Home town / आप कहाँ के रहने वाले हैं', optional: true),
-          TextField(controller: homeState, maxLength: 60, decoration: const InputDecoration(labelText: 'State / राज्य')),
-          TextField(controller: homeDistrict, maxLength: 80, decoration: const InputDecoration(labelText: 'District / ज़िला (e.g. Sitapur)')),
-          TextField(controller: homeVillage, maxLength: 80, decoration: const InputDecoration(labelText: 'Village / town / गाँव या कस्बा')),
-          const Text('🔒 Others see only your district and state. Your village shows only after you both accept the connection.\n🔒 दूसरों को सिर्फ़ ज़िला और राज्य दिखेगा। गाँव का नाम तभी दिखेगा जब आप दोनों जुड़ना स्वीकार करें।', style: TextStyle(color: Brand.muted, fontSize: 12)),
-          const _Section('What you are looking for / आपको क्या चाहिए'),
+          if (activities.contains('working') || activities.isEmpty) TextField(controller: occupation, maxLength: 100, decoration: InputDecoration(labelText: context.t('Job / business (optional)', 'नौकरी / व्यापार (ज़रूरी नहीं)'))),
+          _Section(context.t('Home town', 'आप कहाँ के रहने वाले हैं'), optional: true),
+          TextField(controller: homeState, maxLength: 60, decoration: InputDecoration(labelText: context.t('State', 'राज्य'))),
+          TextField(controller: homeDistrict, maxLength: 80, decoration: InputDecoration(labelText: context.t('District (e.g. Sitapur)', 'ज़िला (जैसे सीतापुर)'))),
+          TextField(controller: homeVillage, maxLength: 80, decoration: InputDecoration(labelText: context.t('Village / town', 'गाँव या कस्बा'))),
+          Text(context.t('🔒 Others see only your district and state. Your village shows only after you both accept the connection.', '🔒 दूसरों को सिर्फ़ ज़िला और राज्य दिखेगा। गाँव का नाम तभी दिखेगा जब आप दोनों जुड़ना स्वीकार करें।'), style: const TextStyle(color: Brand.muted, fontSize: 12)),
+          _Section(context.t('What you are looking for', 'आपको क्या चाहिए')),
           const SizedBox(height: 12),
-          Row(children: [Expanded(child: TextField(controller: bmin, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Budget from ₹'))), const SizedBox(width: 12), Expanded(child: TextField(controller: bmax, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Budget up to ₹')))]),
-          choice('When do you want to move in? / कब शिफ़्ट होना है?', moveIn ?? '', [for (final x in rmMoveIn) (x.$1, '${x.$2} / ${x.$3}')], (v) => moveIn = v),
-          choice('Room', sharing, const [('any', 'Either'), ('shared', 'Shared OK'), ('private', 'Private only')], (v) => sharing = v),
+          Row(children: [Expanded(child: TextField(controller: bmin, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Budget from ₹', 'बजट कम से कम ₹')))), const SizedBox(width: 12), Expanded(child: TextField(controller: bmax, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Budget up to ₹', 'बजट ज़्यादा से ज़्यादा ₹'))))]),
+          choice(context.t('When do you want to move in?', 'कब शिफ़्ट होना है?'), moveIn ?? '', [for (final x in rmMoveIn) (x.$1, context.hi ? x.$3 : x.$2)], (v) => moveIn = v),
+          choice(context.t('Room', 'कमरा'), sharing, [('any', context.t('Either', 'कोई भी')), ('shared', context.t('Shared OK', 'साझा चलेगा')), ('private', context.t('Private only', 'सिर्फ़ अलग कमरा'))], (v) => sharing = v),
           if (localities.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Preferred localities (up to 5 — leave empty for any)\nपसंदीदा मोहल्ले (5 तक — कोई भी चलेगा तो खाली छोड़ें)', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text(context.t('Preferred localities (up to 5 — leave empty for any)', 'पसंदीदा मोहल्ले (5 तक — कोई भी चलेगा तो खाली छोड़ें)'), style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
-            Wrap(spacing: 6, runSpacing: 6, children: [for (final x in localities) FilterChip(label: Text('${x['name']}'), selected: localityIds.contains(x['id']),
+            Wrap(spacing: 6, runSpacing: 6, children: [for (final x in localities) FilterChip(label: Text(context.nm('${x['name']}', x['name_hi'] as String?)), selected: localityIds.contains(x['id']),
                 onSelected: (v) => setState(() { if (!v) { localityIds.remove(x['id']); } else if (localityIds.length < 5) { localityIds.add(x['id'] as int); } }))]),
           ])),
           CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, value: hasRoom, onChanged: (v) => setState(() => hasRoom = v == true),
-              title: const Text('I already have a place and need a flatmate'), subtitle: const Text('मेरे पास जगह है, मुझे साथी चाहिए')),
-          const _Section('Lifestyle / रहन-सहन'),
-          choice('Food', food, const [('veg', 'Veg'), ('eggetarian', 'Eggetarian'), ('nonveg', 'Non-veg'), ('any', 'No preference')], (v) => food = v),
-          choice('Smoking', smoking, const [('no', 'Non-smoker'), ('outside', 'Outside only'), ('yes', 'Smoker')], (v) => smoking = v),
-          choice('Drinking', drinking, const [('no', "Don't drink"), ('socially', 'Socially'), ('yes', 'Regularly')], (v) => drinking = v),
-          choice('Sleep', sleep, const [('early', 'Early'), ('late', 'Night owl'), ('flexible', 'Flexible')], (v) => sleep = v),
-          choice('Study / work hours / पढ़ाई-काम का समय', studyHours ?? '', [for (final x in rmStudyHours) (x.$1, '${x.$2} / ${x.$3}')], (v) => studyHours = v),
-          choice('Guests over', guests, const [('rarely', 'Rarely'), ('sometimes', 'Sometimes'), ('often', 'Often')], (v) => guests = v),
-          Padding(padding: const EdgeInsets.only(top: 12), child: Text('Cleanliness: ${const ['', 'Relaxed', 'Easy-going', 'Average', 'Tidy', 'Very tidy'][cleanliness]}', style: const TextStyle(fontWeight: FontWeight.w600))),
+              title: Text(context.t('I already have a place and need a flatmate', 'मेरे पास जगह है, मुझे साथी चाहिए'))),
+          _Section(context.t('Lifestyle', 'रहन-सहन')),
+          choice(context.t('Food', 'खाना'), food, [('veg', context.t('Veg', 'शाकाहारी')), ('eggetarian', context.t('Eggetarian', 'अंडा चलेगा')), ('nonveg', context.t('Non-veg', 'मांसाहारी')), ('any', context.t('No preference', 'कुछ भी'))], (v) => food = v),
+          choice(context.t('Smoking', 'धूम्रपान'), smoking, [('no', context.t('Non-smoker', 'नहीं करते')), ('outside', context.t('Outside only', 'सिर्फ़ बाहर')), ('yes', context.t('Smoker', 'करते हैं'))], (v) => smoking = v),
+          choice(context.t('Drinking', 'शराब'), drinking, [('no', context.t("Don't drink", 'नहीं पीते')), ('socially', context.t('Socially', 'कभी-कभी')), ('yes', context.t('Regularly', 'नियमित'))], (v) => drinking = v),
+          choice(context.t('Sleep', 'सोने का समय'), sleep, [('early', context.t('Early', 'जल्दी')), ('late', context.t('Night owl', 'देर रात')), ('flexible', context.t('Flexible', 'कोई भी'))], (v) => sleep = v),
+          choice(context.t('Study / work hours', 'पढ़ाई-काम का समय'), studyHours ?? '', [for (final x in rmStudyHours) (x.$1, context.hi ? x.$3 : x.$2)], (v) => studyHours = v),
+          choice(context.t('Guests over', 'मेहमान आना'), guests, [('rarely', context.t('Rarely', 'बहुत कम')), ('sometimes', context.t('Sometimes', 'कभी-कभी')), ('often', context.t('Often', 'अक्सर'))], (v) => guests = v),
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text(context.hi ? 'साफ़-सफ़ाई: ${const ['', 'आराम से', 'थोड़ा ध्यान', 'सामान्य', 'साफ़-सुथरे', 'बहुत साफ़-सुथरे'][cleanliness]}' : 'Cleanliness: ${const ['', 'Relaxed', 'Easy-going', 'Average', 'Tidy', 'Very tidy'][cleanliness]}', style: const TextStyle(fontWeight: FontWeight.w600))),
           Slider(value: cleanliness.toDouble(), min: 1, max: 5, divisions: 4, label: '$cleanliness', onChanged: (v) => setState(() => cleanliness = v.round())),
-          multi('Languages you speak / भाषाएँ', languages, rmLanguages, max: 5),
-          SwitchListTile(contentPadding: EdgeInsets.zero, value: petsOk, onChanged: (v) => setState(() => petsOk = v), title: const Text('Okay with pets / पालतू जानवर चलेंगे')),
+          multi(context.t('Languages you speak', 'आप कौन सी भाषाएँ बोलते हैं'), languages, rmLanguages, max: 5),
+          SwitchListTile(contentPadding: EdgeInsets.zero, value: petsOk, onChanged: (v) => setState(() => petsOk = v), title: Text(context.t('Okay with pets', 'पालतू जानवर चलेंगे'))),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: visible, onChanged: (v) => setState(() => visible = v),
-              title: const Text('Show my profile to others'), subtitle: const Text('मेरी प्रोफ़ाइल दूसरों को दिखाएँ')),
+              title: Text(context.t('Show my profile to others', 'मेरी प्रोफ़ाइल दूसरों को दिखाएँ'))),
           const SizedBox(height: 12),
-          TextField(controller: intro, maxLines: 3, maxLength: 600, decoration: const InputDecoration(labelText: 'Short intro')),
+          TextField(controller: intro, maxLines: 3, maxLength: 600, decoration: InputDecoration(labelText: context.t('Short intro', 'अपने बारे में थोड़ा'))),
         ]),
-        bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: busy ? null : save, child: Text(busy ? 'Saving…' : 'Save & see matches')))),
+        bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: busy ? null : save, child: Text(busy ? context.t('Saving…', 'सेव हो रहा है…') : context.t('Save & see matches', 'सेव करें और मैच देखें'))))),
       );
 }
 
@@ -403,23 +404,26 @@ class _Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 4),
         child: Text.rich(TextSpan(text: title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16), children: [
-          if (optional) const TextSpan(text: '  (optional / ज़रूरी नहीं)', style: TextStyle(fontWeight: FontWeight.w400, fontSize: 12, color: Brand.muted)),
+          if (optional) TextSpan(text: context.t('  (optional)', '  (ज़रूरी नहीं)'), style: const TextStyle(fontWeight: FontWeight.w400, fontSize: 12, color: Brand.muted)),
         ])),
       );
 }
 
+const _occHi = {'student': 'विद्यार्थी', 'working': 'नौकरी/काम', 'other': 'अन्य'};
+
 /// Studies, exam preparation and home town — one short line each, only what they filled in.
-List<String> backgroundLines(Map m) {
+List<String> backgroundLines(Map m, {bool hi = false}) {
   final acts = ((m['activities'] as List?) ?? []).cast<String>();
-  final q = m['qualification'] == null ? null : rmLabel(rmQualifications, m['qualification'] as String).replaceAll(RegExp(r' \(.*\)$'), '');
+  final q = m['qualification'] == null ? null : rmLabelIn(rmQualifications, m['qualification'] as String, hi).replaceAll(RegExp(r' \(.*\)$'), '');
   final study = [q, m['qualification_subject']].whereType<String>().join(' · ');
-  final exams = ((m['exams'] as List?) ?? []).cast<String>().map((e) => e == 'other' ? (m['exam_other'] as String? ?? 'Other') : rmLabel(rmExams, e)).join(', ');
+  final exams = ((m['exams'] as List?) ?? []).cast<String>().map((e) => e == 'other' ? (m['exam_other'] as String? ?? (hi ? 'अन्य' : 'Other')) : rmLabelIn(rmExams, e, hi)).join(', ');
+  final place = [m['course'], m['college']].whereType<String>().join(', ');
   final now = [
-    if (acts.contains('studying')) [m['course'], m['college']].whereType<String>().join(', ').isEmpty ? 'Studying in college' : [m['course'], m['college']].whereType<String>().join(', '),
-    if (acts.contains('preparing')) exams.isEmpty ? 'Preparing for a competitive exam' : 'Preparing for $exams',
-    if (acts.contains('working')) (m['occupation'] as String?) ?? 'Working',
-    if (acts.contains('job_seeking')) 'Looking for a job',
+    if (acts.contains('studying')) place.isEmpty ? (hi ? 'कॉलेज में पढ़ाई' : 'Studying in college') : place,
+    if (acts.contains('preparing')) exams.isEmpty ? (hi ? 'प्रतियोगी परीक्षा की तैयारी' : 'Preparing for a competitive exam') : (hi ? '$exams की तैयारी' : 'Preparing for $exams'),
+    if (acts.contains('working')) (m['occupation'] as String?) ?? (hi ? 'नौकरी/काम' : 'Working'),
+    if (acts.contains('job_seeking')) hi ? 'नौकरी की तलाश' : 'Looking for a job',
   ].join(' · ');
   final home = [m['home_village'], m['home_district'], m['home_state']].whereType<String>().join(', ');
-  return [if (study.isNotEmpty) '🎓 $study', if (now.isNotEmpty) '📚 $now', if (home.isNotEmpty) '🏠 From: $home'];
+  return [if (study.isNotEmpty) '🎓 $study', if (now.isNotEmpty) '📚 $now', if (home.isNotEmpty) '🏠 ${hi ? 'कहाँ से' : 'From'}: $home'];
 }

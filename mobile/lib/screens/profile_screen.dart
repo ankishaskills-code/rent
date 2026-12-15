@@ -5,6 +5,7 @@ import '../core/config.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
+import '../widgets/common.dart';
 import 'activity_screens.dart';
 import 'alerts_screen.dart';
 import 'login_screen.dart';
@@ -19,7 +20,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    if (!app.signedIn) return const LoginScreen(reason: 'Log in to chat with owners, save places and manage listings.');
+    if (!app.signedIn) return LoginScreen(reason: context.t('Log in to chat with owners, save places and manage listings.', 'मालिकों से चैट, जगहें सेव करने और लिस्टिंग संभालने के लिए लॉग इन करें।'));
     final me = app.me!;
     void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w)).then((_) => app.refreshCounts());
     Widget item(IconData i, String t, Widget page, {int badge = 0}) => ListTile(
@@ -27,32 +28,33 @@ class ProfileScreen extends StatelessWidget {
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [if (badge > 0) Badge(label: Text('$badge')), const Icon(Icons.chevron_right)]),
           onTap: () => go(page));
     return Scaffold(
-      appBar: AppBar(title: const Text('My account')),
+      appBar: AppBar(title: Text(context.t('My account', 'मेरा खाता'))),
       body: ListView(children: [
         ListTile(
           leading: CircleAvatar(radius: 24, backgroundColor: Brand.tealLight, child: Text((me.name ?? 'U').characters.first, style: const TextStyle(color: Brand.teal, fontWeight: FontWeight.bold))),
-          title: Text(me.name ?? 'User', style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text('+${me.phone} · ${me.rolesLabel}${me.verificationStatus == 'verified' ? ' · verified' : ''}'),
+          title: Text(me.name ?? context.t('User', 'उपयोगकर्ता'), style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text('+${me.phone} · ${me.rolesText(context.hi)}${me.verificationStatus == 'verified' ? context.t(' · verified', ' · सत्यापित') : ''}'),
         ),
+        ListTile(leading: const Icon(Icons.translate, color: Brand.teal), title: Text(context.t('Language', 'भाषा')), trailing: const LanguageSwitch()),
         const Divider(),
-        item(Icons.chat_bubble_outline, 'Messages', const MessagesScreen(), badge: app.unreadMessages),
-        item(Icons.notifications_none, 'Notifications', const NotificationsScreen(), badge: app.unreadNotifications),
-        item(Icons.notifications_active_outlined, 'My alerts', const AlertsScreen()),
-        item(Icons.event_outlined, 'My visits', const VisitsScreen(owner: false)),
+        item(Icons.chat_bubble_outline, context.t('Messages', 'संदेश'), const MessagesScreen(), badge: app.unreadMessages),
+        item(Icons.notifications_none, context.t('Notifications', 'सूचनाएँ'), const NotificationsScreen(), badge: app.unreadNotifications),
+        item(Icons.notifications_active_outlined, context.t('My alerts', 'मेरे अलर्ट'), const AlertsScreen()),
+        item(Icons.event_outlined, context.t('My visits', 'मेरी विज़िट'), const VisitsScreen(owner: false)),
         // Owners (including renters who later listed a property) don't see roommate matching: keeps the menu simple.
-        if (!me.isOwner) item(Icons.person_add_alt, 'Roommates', const RoommateScreen()),
+        if (!me.isOwner) item(Icons.person_add_alt, context.t('Roommates', 'रूममेट'), const RoommateScreen()),
         if (me.isOwner) ...[
-          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('OWNER', style: TextStyle(color: Brand.muted, fontWeight: FontWeight.bold, fontSize: 12))),
-          item(Icons.apartment, 'My listings', const OwnerListingsScreen()),
-          item(Icons.question_answer_outlined, 'Enquiries', const OwnerEnquiriesScreen()),
-          item(Icons.event_available_outlined, 'Visit requests', const VisitsScreen(owner: true)),
+          Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text(context.t('OWNER', 'मालिक'), style: TextStyle(color: Brand.muted, fontWeight: FontWeight.bold, fontSize: 12))),
+          item(Icons.apartment, context.t('My listings', 'मेरी लिस्टिंग'), const OwnerListingsScreen()),
+          item(Icons.question_answer_outlined, context.t('Enquiries', 'पूछताछ'), const OwnerEnquiriesScreen()),
+          item(Icons.event_available_outlined, context.t('Visit requests', 'विज़िट अनुरोध'), const VisitsScreen(owner: true)),
         ],
         if (me.isAdmin) ...[
-          const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('ADMIN', style: TextStyle(color: Brand.muted, fontWeight: FontWeight.bold, fontSize: 12))),
+          Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text(context.t('ADMIN', 'एडमिन'), style: TextStyle(color: Brand.muted, fontWeight: FontWeight.bold, fontSize: 12))),
           ListTile(
             leading: const Icon(Icons.admin_panel_settings_outlined, color: Brand.teal),
-            title: const Text('Admin panel'),
-            subtitle: const Text('Opens on the website. Log in there with this number.'),
+            title: Text(context.t('Admin panel', 'एडमिन पैनल')),
+            subtitle: Text(context.t('Opens on the website. Log in there with this number.', 'वेबसाइट पर खुलेगा। वहाँ इसी नंबर से लॉग इन करें।')),
             trailing: const Icon(Icons.open_in_new),
             onTap: () => launchUrl(Uri.parse('${AppConfig.siteUrl}/admin'), mode: LaunchMode.externalApplication),
           ),
@@ -60,13 +62,13 @@ class ProfileScreen extends StatelessWidget {
         if (!me.isOwner)
           ListTile(
             leading: const Icon(Icons.add_home_outlined, color: Brand.muted),
-            title: const Text('Own a place too? List it free', style: TextStyle(color: Brand.muted)),
+            title: Text(context.t('Own a place too? List it free', 'आपकी भी कोई जगह है? मुफ़्त में लिस्ट करें'), style: TextStyle(color: Brand.muted)),
             onTap: () => go(const PostEntryScreen()),
           ),
         const Divider(),
-        item(Icons.settings_outlined, 'Settings & privacy', const SettingsScreen()),
-        item(Icons.support_agent, 'Help & contact us', const HelpScreen()),
-        ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: const Text('Log out', style: TextStyle(color: Colors.red)), onTap: () => app.logout()),
+        item(Icons.settings_outlined, context.t('Settings & privacy', 'सेटिंग्स और प्राइवेसी'), const SettingsScreen()),
+        item(Icons.support_agent, context.t('Help & contact us', 'मदद और संपर्क'), const HelpScreen()),
+        ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: Text(context.t('Log out', 'लॉग आउट'), style: TextStyle(color: Colors.red)), onTap: () => app.logout()),
       ]),
     );
   }

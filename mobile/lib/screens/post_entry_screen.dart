@@ -12,7 +12,7 @@ class PostEntryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    if (!app.signedIn) return const LoginScreen(reason: 'Log in to list your room, flat or PG — it\'s free.', ownerIntent: true);
+    if (!app.signedIn) return LoginScreen(reason: context.t('Log in to list your room, flat or PG — it\'s free.', 'अपना कमरा, फ़्लैट या पीजी लिस्ट करने के लिए लॉग इन करें — यह मुफ़्त है।'), ownerIntent: true);
     if (!app.me!.isOwner) {
       Future<void> become(String role) async {
         try {
@@ -23,20 +23,20 @@ class PostEntryScreen extends StatelessWidget {
         }
       }
       return Scaffold(
-        appBar: AppBar(title: const Text('List your property')),
+        appBar: AppBar(title: Text(context.t('List your property', 'अपनी प्रॉपर्टी लिस्ट करें'))),
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Icon(Icons.add_home_outlined, size: 56, color: Brand.teal),
             const SizedBox(height: 12),
-            const Text('List free in minutes', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            Text(context.t('List free in minutes', 'मिनटों में मुफ़्त लिस्ट करें'), textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('Get enquiries on chat, WhatsApp or call — your number stays private unless you choose.', textAlign: TextAlign.center, style: TextStyle(color: Brand.muted)),
+            Text(context.t('Get enquiries on chat, WhatsApp or call — your number stays private unless you choose.', 'चैट, WhatsApp या कॉल पर पूछताछ पाएँ — आपका नंबर तब तक छिपा रहता है जब तक आप न चाहें।'), textAlign: TextAlign.center, style: TextStyle(color: Brand.muted)),
             const SizedBox(height: 24),
-            FilledButton(onPressed: () => become('owner'), child: const Text('I own a home / flat / room')),
+            FilledButton(onPressed: () => become('owner'), child: Text(context.t('I own a home / flat / room', 'मेरा घर / फ़्लैट / कमरा है'))),
             const SizedBox(height: 8),
-            OutlinedButton(onPressed: () => become('pg_owner'), child: const Text('I run a PG / hostel')),
-            TextButton(onPressed: () => become('agent'), child: const Text('I\'m an agent')),
+            OutlinedButton(onPressed: () => become('pg_owner'), child: Text(context.t('I run a PG / hostel', 'मैं पीजी / हॉस्टल चलाता हूँ'))),
+            TextButton(onPressed: () => become('agent'), child: Text(context.t('I\'m an agent', 'मैं एजेंट हूँ'))),
           ]),
         ),
       );

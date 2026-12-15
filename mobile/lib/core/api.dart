@@ -40,6 +40,10 @@ class Api {
     }
   }
   bool get hasToken => _token != null;
+
+  /// Small saved settings (e.g. the app language), kept with the token in the keystore.
+  Future<String?> pref(String key) => _storage.read(key: key);
+  Future<void> setPref(String key, String? v) => v == null ? _storage.delete(key: key) : _storage.write(key: key, value: v);
   Future<void> setToken(String? t) async {
     _token = t;
     t == null ? await _storage.delete(key: _tokenKey) : await _storage.write(key: _tokenKey, value: t);

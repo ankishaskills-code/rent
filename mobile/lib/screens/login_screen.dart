@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Copies this app's recent log (Firebase's own messages) so the user can send it to support.
   Future<void> _copyDetails() async {
     await Clipboard.setData(ClipboardData(text: await Diagnostics.report(error)));
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in your message to RentMyGhar support.')));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('Copied. Paste it in your message to RentMyGhar support.', 'कॉपी हो गया। इसे RentMyGhar सहायता को भेजे संदेश में पेस्ट करें।'))));
   }
 
   /// Stops waiting for the current send (Cancel button or the phone's Back button) and goes back to the number box.
@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _sendFirebase(int id) async {
     final verifier = AppScope.read(context).phoneVerifier;
     try {
-      if (verifier == null) throw PhoneAuthError('Login is not set up in this version of the app. Please update the app.');
+      if (verifier == null) throw PhoneAuthError(context.t('Login is not set up in this version of the app. Please update the app.', 'ऐप के इस वर्ज़न में लॉग इन चालू नहीं है। कृपया ऐप अपडेट करें।'));
       // Google's invisible check fails for apps installed from the website and opens a plain browser page,
       // so by default the app goes straight to our own tick-box page.
       if (AppScope.read(context).webPhoneCheck) return await _webCheck(id);
@@ -116,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on PhoneAuthError catch (e) {
       if (mounted && id == _sendId) setState(() => error = e.message);
     } catch (e) {
-      if (mounted && id == _sendId) setState(() => error = 'Something went wrong. Please try again. (${e.runtimeType})');
+      if (mounted && id == _sendId) setState(() => error = context.t('Something went wrong. Please try again. (${e.runtimeType})', 'कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें। (${e.runtimeType})'));
     } finally {
       if (mounted && id == _sendId) setState(() => busy = false);
     }
@@ -128,7 +128,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final token = await (AppScope.read(context).openWebCheck ?? WebLoginScreen.open)(context, _phone.text);
     if (!mounted || id != _sendId) return;
     if (token == null) {
-      setState(() { busy = false; error = 'Login was not finished. Tap Send code to try again.'; });
+      setState(() { busy = false; error = context.t('Login was not finished. Tap Send code to try again.', 'लॉग इन पूरा नहीं हुआ। फिर से कोशिश करने के लिए \'कोड भेजें\' दबाएँ।'); });
       return;
     }
     setState(() => otpSent = true);
@@ -179,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Please check before you continue'),
+        title: Text(context.t('Please check before you continue', 'आगे बढ़ने से पहले जाँच लें')),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           block(info.title, info.points),
           const SizedBox(height: 12),
@@ -241,30 +241,30 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 16),
         const CircleAvatar(radius: 28, backgroundColor: Brand.tealLight, child: Icon(Icons.lock_outline, color: Brand.teal)),
         const SizedBox(height: 16),
-        Text(otpSent ? (isNew ? 'Create your account' : 'Enter the code') : 'Log in or sign up', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        Text(otpSent ? (isNew ? context.t('Create your account', 'अपना खाता बनाएँ') : context.t('Enter the code', 'कोड डालें')) : context.t('Log in or sign up', 'लॉग इन करें या नया खाता बनाएँ'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         if (widget.reason != null && !otpSent) Padding(padding: const EdgeInsets.only(top: 6), child: Text(widget.reason!, style: const TextStyle(color: Brand.muted))),
         const SizedBox(height: 24),
         if (!otpSent) ...[
           TextField(
             controller: _phone, keyboardType: TextInputType.phone, maxLength: 10, autofillHints: const [AutofillHints.telephoneNumberNational],
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 ', counterText: '', helperText: 'We\'ll send a 6-digit code by SMS. Your number is never shown publicly.'),
+            decoration: InputDecoration(labelText: context.t('Mobile number', 'मोबाइल नंबर'), prefixText: '+91 ', counterText: '', helperText: context.t('We\'ll send a 6-digit code by SMS. Your number is never shown publicly.', 'हम SMS से 6 अंकों का कोड भेजेंगे। आपका नंबर कभी सार्वजनिक नहीं दिखता।')),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: busy || _phone.text.length != 10 || cooldown > 0 ? null : send, child: Text(busy ? 'Sending… ${waited}s' : cooldown > 0 ? 'Try again in ${cooldown}s' : 'Send code')),
+          FilledButton(onPressed: busy || _phone.text.length != 10 || cooldown > 0 ? null : send, child: Text(busy ? context.t('Sending… ${waited}s', 'भेज रहे हैं… $waited सेकंड') : cooldown > 0 ? context.t('Try again in ${cooldown}s', '$cooldown सेकंड बाद फिर कोशिश करें') : context.t('Send code', 'कोड भेजें'))),
           if (sending) ...[
             const SizedBox(height: 8),
-            const Text('Google is checking this phone before sending the SMS. If a browser page opens, finish the check there.',
+            Text(context.t('Google is checking this phone before sending the SMS. If a browser page opens, finish the check there.', 'SMS भेजने से पहले Google इस फ़ोन की जाँच कर रहा है। अगर ब्राउज़र पेज खुले, तो वहाँ जाँच पूरी करें।'),
                 textAlign: TextAlign.center, style: TextStyle(color: Brand.muted, fontSize: 13)),
-            TextButton(onPressed: _cancelSend, child: const Text('Cancel')),
+            TextButton(onPressed: _cancelSend, child: Text(context.t('Cancel', 'रद्द करें'))),
           ],
         ] else ...[
-          if (idToken != null) Text('+91 ${_phone.text} is verified. Tell us a little about you.')
+          if (idToken != null) Text(context.t('+91 ${_phone.text} is verified. Tell us a little about you.', '+91 ${_phone.text} सत्यापित हो गया। अपने बारे में थोड़ा बताएँ।'))
           else ...[
-          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text('Sent to +91 ${_phone.text}'), TextButton(onPressed: _changeNumber, child: const Text('Change'))]),
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [Text(context.t('Sent to +91 ${_phone.text}', '+91 ${_phone.text} पर भेजा गया')), TextButton(onPressed: _changeNumber, child: Text(context.t('Change', 'बदलें')))]),
           TextField(controller: _code, keyboardType: TextInputType.number, maxLength: 6, autofillHints: const [AutofillHints.oneTimeCode], inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, letterSpacing: 8), decoration: const InputDecoration(labelText: '6-digit code', counterText: ''), onChanged: (v) {
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, letterSpacing: 8), decoration: InputDecoration(labelText: context.t('6-digit code', '6 अंकों का कोड'), counterText: ''), onChanged: (v) {
                 setState(() {});
                 // Code typed, pasted or filled from the SMS suggestion: log in straight away.
                 if (v.length == 6 && !busy && !isNew && idToken == null) verify();
@@ -272,29 +272,29 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
           if (isNew) ...[
             const SizedBox(height: 12),
-            TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Your name')),
+            TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: context.t('Your name', 'आपका नाम'))),
             const SizedBox(height: 16),
-            const Text('What brings you here?', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text(context.t('What brings you here?', 'आप यहाँ किसलिए आए हैं?'), style: TextStyle(fontWeight: FontWeight.w600)),
             RadioGroup<String>(
               groupValue: role,
               onChanged: (v) => setState(() => role = v!),
               child: Column(children: [
-                for (final r in const [('tenant', 'I\'m looking for a place'), ('roommate', 'I\'m looking for a roommate'), ('owner', 'I\'m a property owner'), ('pg_owner', 'I run a PG / hostel'), ('agent', 'I\'m an agent')])
+                for (final r in [('tenant', context.t('I\'m looking for a place', 'मुझे रहने की जगह चाहिए')), ('roommate', context.t('I\'m looking for a roommate', 'मुझे रूममेट चाहिए')), ('owner', context.t('I\'m a property owner', 'मैं प्रॉपर्टी मालिक हूँ')), ('pg_owner', context.t('I run a PG / hostel', 'मैं पीजी / हॉस्टल चलाता हूँ')), ('agent', context.t('I\'m an agent', 'मैं एजेंट हूँ'))])
                   RadioListTile<String>(contentPadding: EdgeInsets.zero, value: r.$1, title: Text(r.$2)),
               ]),
             ),
           ],
           const SizedBox(height: 8),
-          FilledButton(onPressed: busy || (idToken == null && _code.text.length != 6) || (isNew && _name.text.trim().length < 2) ? null : (isNew ? _confirmAndCreate : verify), child: Text(busy ? 'Verifying…' : isNew ? 'Create account' : 'Log in')),
-          if (idToken == null) TextButton(onPressed: cooldown > 0 || busy ? null : send, child: Text(cooldown > 0 ? 'Resend code in ${cooldown}s' : 'Resend code')),
+          FilledButton(onPressed: busy || (idToken == null && _code.text.length != 6) || (isNew && _name.text.trim().length < 2) ? null : (isNew ? _confirmAndCreate : verify), child: Text(busy ? context.t('Verifying…', 'जाँच रहे हैं…') : isNew ? context.t('Create account', 'खाता बनाएँ') : context.t('Log in', 'लॉग इन करें'))),
+          if (idToken == null) TextButton(onPressed: cooldown > 0 || busy ? null : send, child: Text(cooldown > 0 ? context.t('Resend code in ${cooldown}s', '$cooldown सेकंड में कोड दोबारा भेजें') : context.t('Resend code', 'कोड दोबारा भेजें'))),
         ],
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Colors.red.shade700))),
         if (error != null && useFirebase)
-          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _copyDetails, icon: const Icon(Icons.copy, size: 18), label: const Text('Copy error details'))),
+          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _copyDetails, icon: const Icon(Icons.copy, size: 18), label: Text(context.t('Copy error details', 'गड़बड़ी का विवरण कॉपी करें')))),
         const SizedBox(height: 16),
         Center(child: TextButton.icon(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen())),
-          icon: const Icon(Icons.support_agent, size: 18), label: const Text('Trouble logging in? Get help'))),
+          icon: const Icon(Icons.support_agent, size: 18), label: Text(context.t('Trouble logging in? Get help', 'लॉग इन में दिक़्क़त? मदद लें')))),
       ]),
       ),
     );

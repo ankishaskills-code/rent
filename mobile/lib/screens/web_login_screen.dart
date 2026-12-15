@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../state/app_state.dart';
 import '../core/config.dart';
 import '../services/diagnostics.dart';
 
@@ -49,7 +50,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
             if (e.isForMainFrame == true && mounted) {
               setState(() {
                 loading = false;
-                error = 'The page could not load. Please check your internet and try again.';
+                error = context.t('The page could not load. Please check your internet and try again.', 'पेज लोड नहीं हो सका। इंटरनेट जाँचें और फिर कोशिश करें।');
               });
             }
           },
@@ -89,14 +90,14 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Verify your number'),
+        title: Text(context.t('Verify your number', 'अपना नंबर सत्यापित करें')),
         actions: [
           IconButton(
-            tooltip: 'Copy error details',
+            tooltip: context.t('Copy error details', 'गड़बड़ी का विवरण कॉपी करें'),
             icon: const Icon(Icons.copy_all_outlined),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: await Diagnostics.report(null)));
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copied. Paste it in your message to RentMyGhar support.')));
+              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.t('Copied. Paste it in your message to RentMyGhar support.', 'कॉपी हो गया। इसे RentMyGhar सहायता को भेजे संदेश में पेस्ट करें।'))));
             },
           ),
         ],
@@ -118,7 +119,7 @@ class _WebLoginScreenState extends State<WebLoginScreen> {
                       });
                       _web.reload();
                     },
-                    child: const Text('Try again'),
+                    child: Text(context.t('Try again', 'फिर कोशिश करें')),
                   ),
                 ],
               ),

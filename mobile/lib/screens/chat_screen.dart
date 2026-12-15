@@ -74,12 +74,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> report(int id) async {
     final ctrl = TextEditingController();
-    final d = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: const Text('Report message'), content: TextField(controller: ctrl, decoration: const InputDecoration(hintText: 'e.g. asked for advance payment')),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('Report'))]));
+    final d = await showDialog<String>(context: context, builder: (c) => AlertDialog(title: Text(context.t('Report message', 'संदेश की शिकायत करें')), content: TextField(controller: ctrl, decoration: InputDecoration(hintText: context.t('e.g. asked for advance payment', 'जैसे: एडवांस पैसे माँगे'))),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text(context.t('Report', 'शिकायत करें')))]));
     if (d == null || d.isEmpty || !mounted) return;
     try {
       await AppScope.read(context).api.post('reports', {'type': 'message', 'id': '$id', 'reason': 'other', 'details': d});
-      if (mounted) toast(context, 'Reported. Thank you.');
+      if (mounted) toast(context, context.t('Reported. Thank you.', 'शिकायत भेज दी। धन्यवाद।'));
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
@@ -87,12 +87,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> block() async {
     if (widget.otherUserId == null) return;
-    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: const Text('Block this user?'), content: const Text('They won\'t be able to message or contact you.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Block'))]));
+    final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(context.t('Block this user?', 'इस व्यक्ति को ब्लॉक करें?')), content: Text(context.t('They won\'t be able to message or contact you.', 'वे आपको संदेश या संपर्क नहीं कर पाएँगे।')),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(context.t('Block', 'ब्लॉक करें')))]));
     if (ok != true || !mounted) return;
     try {
       await AppScope.read(context).api.post('blocks', {'user_id': widget.otherUserId});
-      if (mounted) toast(context, 'User blocked');
+      if (mounted) toast(context, context.t('User blocked', 'ब्लॉक कर दिया'));
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     }
@@ -103,11 +103,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.title), if (widget.subtitle != null) Text(widget.subtitle!, style: const TextStyle(fontSize: 12, color: Brand.teal))]),
-        actions: [if (widget.otherUserId != null) PopupMenuButton(itemBuilder: (_) => [PopupMenuItem(onTap: block, child: const Text('Block user'))])],
+        actions: [if (widget.otherUserId != null) PopupMenuButton(itemBuilder: (_) => [PopupMenuItem(onTap: block, child: Text(context.t('Block user', 'ब्लॉक करें')))])],
       ),
       body: Column(children: [
         if (maskingNote != null) Container(width: double.infinity, color: const Color(0xFFE0F2FE), padding: const EdgeInsets.all(8), child: Text(maskingNote!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12))),
-        Container(width: double.infinity, color: const Color(0xFFFEF3C7), padding: const EdgeInsets.all(8), child: const Text('Never pay a token or deposit before visiting the property.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
+        Container(width: double.infinity, color: const Color(0xFFFEF3C7), padding: const EdgeInsets.all(8), child: Text(context.t('Never pay a token or deposit before visiting the property.', 'प्रॉपर्टी देखे बिना कभी टोकन या डिपॉज़िट न दें।'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
         Expanded(
           child: ListView.builder(
             controller: _scroll, padding: const EdgeInsets.all(12), itemCount: msgs.length,
@@ -126,7 +126,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     decoration: BoxDecoration(color: mine ? Brand.teal : Colors.white, borderRadius: BorderRadius.circular(16), border: mine ? null : Border.all(color: Brand.line)),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text('${m['body']}', style: TextStyle(color: mine ? Colors.white : Brand.ink)),
-                      Text('${at == null ? '' : TimeOfDay.fromDateTime(at).format(context)}${mine ? (m['seen'] == true ? ' · Seen' : ' · Sent') : ''}', style: TextStyle(fontSize: 10, color: mine ? const Color(0xFFD5F2EE) : Brand.muted)),
+                      Text('${at == null ? '' : TimeOfDay.fromDateTime(at).format(context)}${mine ? (m['seen'] == true ? context.t(' · Seen', ' · देखा गया') : context.t(' · Sent', ' · भेजा गया')) : ''}', style: TextStyle(fontSize: 10, color: mine ? const Color(0xFFD5F2EE) : Brand.muted)),
                     ]),
                   ),
                 ),
@@ -138,9 +138,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Row(children: [
-              Expanded(child: TextField(controller: _text, minLines: 1, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(hintText: 'Type a message…', counterText: ''), onSubmitted: (_) => send())),
+              Expanded(child: TextField(controller: _text, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: context.t('Type a message…', 'संदेश लिखें…'), counterText: ''), onSubmitted: (_) => send())),
               const SizedBox(width: 8),
-              IconButton.filled(onPressed: sending ? null : send, icon: const Icon(Icons.send), tooltip: 'Send'),
+              IconButton.filled(onPressed: sending ? null : send, icon: const Icon(Icons.send), tooltip: context.t('Send', 'भेजें')),
             ]),
           ),
         ),

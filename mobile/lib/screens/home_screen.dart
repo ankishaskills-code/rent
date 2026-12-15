@@ -22,8 +22,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool loading = true;
   String? error;
 
-  static const _types = [('home', 'Home', Icons.home_outlined), ('flat', 'Flat', Icons.apartment), ('room', 'Room', Icons.bed_outlined), ('pg', 'PG', Icons.business_outlined),
-    ('hostel', 'Hostel', Icons.house_siding), ('coliving', 'Co-living', Icons.groups_outlined)];
+  static const _types = [('home', 'Home', Icons.home_outlined, 'मकान'), ('flat', 'Flat', Icons.apartment, 'फ़्लैट'), ('room', 'Room', Icons.bed_outlined, 'कमरा'), ('pg', 'PG', Icons.business_outlined, 'पीजी'),
+    ('hostel', 'Hostel', Icons.house_siding, 'हॉस्टल'), ('coliving', 'Co-living', Icons.groups_outlined, 'को-लिविंग')];
 
   @override
   void initState() {
@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 20, 8, 8),
-        child: Row(children: [Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))), TextButton(onPressed: () => widget.onSearch(filters), child: const Text('View all'))]),
+        child: Row(children: [Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))), TextButton(onPressed: () => widget.onSearch(filters), child: Text(context.t('View all', 'सब देखें')))]),
       ),
       SizedBox(
         height: 330,
@@ -87,37 +87,47 @@ class _HomeScreenState extends State<HomeScreen> {
             color: Brand.tealLight,
             padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 16, 16, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const BrandLogo(),
+              Row(children: [
+                const BrandLogo(),
+                const Spacer(),
+                // One tap to switch the whole app between English and Hindi.
+                OutlinedButton.icon(
+                  onPressed: () => AppScope.read(context).setHindi(!context.hi),
+                  icon: const Icon(Icons.translate, size: 18),
+                  label: Text(context.hi ? 'English' : 'हिंदी'),
+                  style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, backgroundColor: Colors.white),
+                ),
+              ]),
               const SizedBox(height: 14),
-              const Text('Find a home, PG or roommate in Lakhimpur Kheri', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
+              Text(context.t('Find a home, PG or roommate in Lakhimpur Kheri', 'लखीमपुर खीरी में मकान, पीजी या रूममेट खोजें'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),
               const SizedBox(height: 6),
-              const Text('Verified owners · No brokerage · Private chat', style: TextStyle(color: Brand.muted)),
+              Text(context.t('Verified owners · No brokerage · Private chat', 'सत्यापित मालिक · कोई दलाली नहीं · प्राइवेट चैट'), style: TextStyle(color: Brand.muted)),
               const SizedBox(height: 14),
               GestureDetector(
                 onTap: () => widget.onSearch({}),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Brand.line)),
-                  child: const Row(children: [Icon(Icons.search, color: Brand.muted), SizedBox(width: 8), Text('Search locality, e.g. Kashi Nagar', style: TextStyle(color: Brand.muted))]),
+                  child: Row(children: [Icon(Icons.search, color: Brand.muted), SizedBox(width: 8), Text(context.t('Search locality, e.g. Kashi Nagar', 'मोहल्ला खोजें, जैसे काशी नगर'), style: TextStyle(color: Brand.muted))]),
                 ),
               ),
             ]),
           ),
-          if (error != null) Padding(padding: const EdgeInsets.all(16), child: EmptyState(icon: Icons.wifi_off, title: 'Couldn\'t load', text: error, action: OutlinedButton(onPressed: load, child: const Text('Retry')))),
+          if (error != null) Padding(padding: const EdgeInsets.all(16), child: EmptyState(icon: Icons.wifi_off, title: context.t('Couldn\'t load', 'लोड नहीं हो सका'), text: error, action: OutlinedButton(onPressed: load, child: Text(context.t('Retry', 'फिर कोशिश करें'))))),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: GridView.count(
               crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.25,
               children: [
                 for (final t in _types)
-                  Card(child: InkWell(onTap: () => widget.onSearch({'category': t.$1}), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(t.$3, color: Brand.teal), const SizedBox(height: 6), Text(t.$2, style: const TextStyle(fontWeight: FontWeight.w600))]))),
+                  Card(child: InkWell(onTap: () => widget.onSearch({'category': t.$1}), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(t.$3, color: Brand.teal), const SizedBox(height: 6), Text(context.t(t.$2, t.$4), style: const TextStyle(fontWeight: FontWeight.w600))]))),
               ],
             ),
           ),
           if (loading) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-          strip('Featured', featured, {'sort': 'featured'}),
-          strip('Just listed', latest, {'sort': 'latest'}),
-          strip('PGs with beds free', pgs, {'category': 'pg', 'beds_available': 1}),
+          strip(context.t('Featured', 'फ़ीचर्ड'), featured, {'sort': 'featured'}),
+          strip(context.t('Just listed', 'अभी-अभी जुड़ीं'), latest, {'sort': 'latest'}),
+          strip(context.t('PGs with beds free', 'जिन पीजी में बेड खाली हैं'), pgs, {'category': 'pg', 'beds_available': 1}),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Card(
@@ -125,25 +135,25 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Looking for a roommate?', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text(context.t('Looking for a roommate?', 'रूममेट ढूँढ रहे हैं?'), style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  const Text('See who matches your budget, locality and lifestyle — with the reasons behind every score.', style: TextStyle(color: Color(0xFFAAE4DC))),
+                  Text(context.t('See who matches your budget, locality and lifestyle — with the reasons behind every score.', 'देखें कौन आपके बजट, मोहल्ले और रहन-सहन से मेल खाता है — हर स्कोर की वजह के साथ।'), style: TextStyle(color: Color(0xFFAAE4DC))),
                   const SizedBox(height: 12),
-                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Brand.amber, foregroundColor: Brand.ink), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateScreen())), icon: const Icon(Icons.person_add_alt), label: const Text('Find a roommate')),
+                  FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: Brand.amber, foregroundColor: Brand.ink), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateScreen())), icon: const Icon(Icons.person_add_alt), label: Text(context.t('Find a roommate', 'रूममेट खोजें'))),
                 ]),
               ),
             ),
           ),
           if (popular.isNotEmpty) ...[
-            const Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text('Popular localities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+            Padding(padding: EdgeInsets.fromLTRB(16, 4, 16, 8), child: Text(context.t('Popular localities', 'लोकप्रिय मोहल्ले'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(spacing: 8, runSpacing: 8, children: popular.map((l) => ActionChip(avatar: const Icon(Icons.place_outlined, size: 16), label: Text(l.name), onPressed: () => widget.onSearch({'locality': [l.slug]}))).toList()),
+              child: Wrap(spacing: 8, runSpacing: 8, children: popular.map((l) => ActionChip(avatar: const Icon(Icons.place_outlined, size: 16), label: Text(context.nm(l.name, l.nameHi)), onPressed: () => widget.onSearch({'locality': [l.slug]}))).toList()),
             ),
           ],
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(16),
-            child: Card(child: Padding(padding: EdgeInsets.all(16), child: Text('🛡️  Never pay a token or deposit before visiting and meeting the owner. A Verified badge confirms identity only.', style: TextStyle(color: Color(0xFF374151))))),
+            child: Card(child: Padding(padding: EdgeInsets.all(16), child: Text(context.t('🛡️  Never pay a token or deposit before visiting and meeting the owner. A Verified badge confirms identity only.', '🛡️  जगह देखे और मालिक से मिले बिना कभी टोकन या डिपॉज़िट न दें। \'सत्यापित\' बैज सिर्फ़ पहचान की पुष्टि करता है।'), style: TextStyle(color: Color(0xFF374151))))),
           ),
         ]),
       ),

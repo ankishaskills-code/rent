@@ -63,3 +63,43 @@ String rmLabel(List<(String, String, String)> list, String? v, {bool both = fals
   }
   return v ?? '';
 }
+
+/// Label in the chosen language only (Hindi when [hi], else English).
+String rmLabelIn(List<(String, String, String)> list, String? v, bool hi) {
+  for (final o in list) {
+    if (o.$1 == v) return hi ? o.$3 : o.$2;
+  }
+  return v ?? '';
+}
+
+/// Match reasons/cautions come from the server in English; same table as the website.
+final _reasonsHi = <(RegExp, String)>[
+  (RegExp(r"^Budgets overlap \((.+)\)$"), r'बजट मेल खाता है ($1)'),
+  (RegExp(r"^Budgets are close but don't overlap$"), 'बजट क़रीब है पर मेल नहीं खाता'),
+  (RegExp(r'^Budgets are far apart$'), 'बजट में बहुत फ़र्क़ है'),
+  (RegExp(r'^Open to any locality$'), 'कोई भी मोहल्ला चलेगा'),
+  (RegExp(r'^Both prefer (.+)$'), r'दोनों को $1 पसंद है'),
+  (RegExp(r'^Different preferred localities$'), 'पसंदीदा मोहल्ले अलग हैं'),
+  (RegExp(r'^Flexible on move-in time$'), 'शिफ़्ट होने का समय तय नहीं, लचीला है'),
+  (RegExp(r'^Move-in dates match$'), 'शिफ़्ट होने का समय मेल खाता है'),
+  (RegExp(r'^Move-in dates within a month$'), 'शिफ़्ट होने का समय एक महीने के अंदर'),
+  (RegExp(r'^Move-in dates are (\d+) months apart$'), r'शिफ़्ट होने के समय में $1 महीने का फ़र्क़'),
+  (RegExp(r'^One prefers a private room, the other is fine sharing$'), 'एक को अलग कमरा चाहिए, दूसरे को साझा चलेगा'),
+  (RegExp(r'^Both vegetarian$'), 'दोनों शाकाहारी'),
+  (RegExp(r'^Different food habits$'), 'खान-पान अलग है'),
+  (RegExp(r'^Both non-smokers$'), 'दोनों धूम्रपान नहीं करते'),
+  (RegExp(r'^Smoking habits differ$'), 'धूम्रपान की आदत अलग है'),
+  (RegExp(r'^Similar sleep schedule$'), 'सोने का समय मिलता-जुलता है'),
+  (RegExp(r'^Different sleep schedules$'), 'सोने का समय अलग है'),
+  (RegExp(r'^Different cleanliness standards$'), 'साफ़-सफ़ाई की आदत अलग है'),
+  (RegExp(r'^Both preparing for (.+)$'), r'दोनों $1 की तैयारी कर रहे हैं'),
+];
+
+String rmReason(String r, bool hi) {
+  if (!hi) return r;
+  for (final (re, h) in _reasonsHi) {
+    final m = re.firstMatch(r);
+    if (m != null) return h.replaceAllMapped(RegExp(r'\$(\d)'), (x) => m.group(int.parse(x.group(1)!)) ?? '');
+  }
+  return r;
+}

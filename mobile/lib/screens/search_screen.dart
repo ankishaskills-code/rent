@@ -87,20 +87,20 @@ class SearchScreenState extends State<SearchScreen> {
       appBar: AppBar(
         title: TextField(
           controller: _q,
-          decoration: const InputDecoration(hintText: 'Search keyword or locality', prefixIcon: Icon(Icons.search), border: InputBorder.none, enabledBorder: InputBorder.none, filled: false),
+          decoration: InputDecoration(hintText: context.t('Search keyword or locality', 'शब्द या मोहल्ला खोजें'), prefixIcon: Icon(Icons.search), border: InputBorder.none, enabledBorder: InputBorder.none, filled: false),
           textInputAction: TextInputAction.search,
           onChanged: (v) { _debounce?.cancel(); _debounce = Timer(const Duration(milliseconds: 500), () => apply({...filters, 'q': v.trim()})); },
         ),
         actions: [
-          IconButton(onPressed: () => saveSearchAlert(context, filters, AppConfig.defaultCity), icon: const Icon(Icons.notifications_active_outlined), tooltip: 'Notify me about new listings'),
-          IconButton(onPressed: openFilters, icon: Badge(isLabelVisible: activeCount > 0, label: Text('$activeCount'), child: const Icon(Icons.tune)), tooltip: 'Filters'),
+          IconButton(onPressed: () => saveSearchAlert(context, filters, AppConfig.defaultCity), icon: const Icon(Icons.notifications_active_outlined), tooltip: context.t('Notify me about new listings', 'नई लिस्टिंग की सूचना पाएँ')),
+          IconButton(onPressed: openFilters, icon: Badge(isLabelVisible: activeCount > 0, label: Text('$activeCount'), child: const Icon(Icons.tune)), tooltip: context.t('Filters', 'फ़िल्टर')),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.sort), tooltip: 'Sort',
+            icon: const Icon(Icons.sort), tooltip: context.t('Sort', 'क्रम'),
             initialValue: filters['sort'] as String? ?? 'relevance',
             onSelected: (s) => apply({...filters, 'sort': s}),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'relevance', child: Text('Recommended')), PopupMenuItem(value: 'latest', child: Text('Newest')),
-              PopupMenuItem(value: 'rent_asc', child: Text('Rent: low to high')), PopupMenuItem(value: 'rent_desc', child: Text('Rent: high to low')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'relevance', child: Text(context.t('Recommended', 'सुझाए गए'))), PopupMenuItem(value: 'latest', child: Text(context.t('Newest', 'सबसे नए'))),
+              PopupMenuItem(value: 'rent_asc', child: Text(context.t('Rent: low to high', 'किराया: कम से ज़्यादा'))), PopupMenuItem(value: 'rent_desc', child: Text(context.t('Rent: high to low', 'किराया: ज़्यादा से कम'))),
             ],
           ),
         ],
@@ -109,12 +109,12 @@ class SearchScreenState extends State<SearchScreen> {
         onRefresh: () => fetch(),
         child: CustomScrollView(controller: _scroll, slivers: [
           SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 4, 8, 0), child: Row(children: [
-            Expanded(child: Text(loading && items.isEmpty ? 'Searching…' : '$total listings', style: const TextStyle(color: Brand.muted))),
-            TextButton.icon(onPressed: () => saveSearchAlert(context, filters, AppConfig.defaultCity), icon: const Icon(Icons.notifications_active_outlined, size: 18), label: const Text('Notify me')),
+            Expanded(child: Text(loading && items.isEmpty ? context.t('Searching…', 'खोज रहे हैं…') : context.t('$total listings', '$total लिस्टिंग'), style: const TextStyle(color: Brand.muted))),
+            TextButton.icon(onPressed: () => saveSearchAlert(context, filters, AppConfig.defaultCity), icon: const Icon(Icons.notifications_active_outlined, size: 18), label: Text(context.t('Notify me', 'सूचना दें'))),
           ]))),
-          if (error != null) SliverFillRemaining(child: EmptyState(icon: Icons.wifi_off, title: 'Couldn\'t load listings', text: error, action: OutlinedButton(onPressed: fetch, child: const Text('Retry')))),
+          if (error != null) SliverFillRemaining(child: EmptyState(icon: Icons.wifi_off, title: context.t('Couldn\'t load listings', 'लिस्टिंग लोड नहीं हो सकीं'), text: error, action: OutlinedButton(onPressed: fetch, child: Text(context.t('Retry', 'फिर कोशिश करें'))))),
           if (!loading && error == null && items.isEmpty)
-            SliverFillRemaining(child: EmptyState(icon: Icons.search_off, title: 'No listings match', text: 'Try a wider budget or fewer filters.', action: OutlinedButton(onPressed: () => apply({}), child: const Text('Clear filters')))),
+            SliverFillRemaining(child: EmptyState(icon: Icons.search_off, title: context.t('No listings match', 'कोई लिस्टिंग मेल नहीं खाती'), text: context.t('Try a wider budget or fewer filters.', 'बजट बढ़ाकर या कम फ़िल्टर लगाकर देखें।'), action: OutlinedButton(onPressed: () => apply({}), child: Text(context.t('Clear filters', 'फ़िल्टर हटाएँ'))))),
           SliverPadding(
             padding: const EdgeInsets.all(16),
             sliver: SliverList.separated(
@@ -159,27 +159,27 @@ class _FilterSheetState extends State<FilterSheet> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      ListTile(title: const Text('Filters', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), trailing: TextButton(onPressed: () => Navigator.pop(context, <String, dynamic>{}), child: const Text('Clear all'))),
+      ListTile(title: Text(context.t('Filters', 'फ़िल्टर'), style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), trailing: TextButton(onPressed: () => Navigator.pop(context, <String, dynamic>{}), child: Text(context.t('Clear all', 'सब हटाएँ')))),
       Expanded(
         child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-          h('Type'),
-          single('category', const [('', 'Any'), ('home', 'Home'), ('flat', 'Flat'), ('room', 'Room'), ('pg', 'PG'), ('hostel', 'Hostel'), ('coliving', 'Co-living')]),
-          h('Locality'),
-          chips('locality', widget.localities.map((l) => (l.slug, l.name)).toList()),
-          h('Monthly rent (₹)'),
+          h(context.t('Type', 'प्रकार')),
+          single('category', [('', context.t('Any', 'कोई भी')), ('home', context.t('Home', 'मकान')), ('flat', context.t('Flat', 'फ़्लैट')), ('room', context.t('Room', 'कमरा')), ('pg', context.t('PG', 'पीजी')), ('hostel', context.t('Hostel', 'हॉस्टल')), ('coliving', context.t('Co-living', 'को-लिविंग'))]),
+          h(context.t('Locality', 'मोहल्ला')),
+          chips('locality', widget.localities.map((l) => (l.slug, context.nm(l.name, l.nameHi))).toList()),
+          h(context.t('Monthly rent (₹)', 'मासिक किराया (₹)')),
           Row(children: [
-            Expanded(child: TextField(controller: _min, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Min'))),
+            Expanded(child: TextField(controller: _min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Min', 'कम से कम')))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _max, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Max'))),
+            Expanded(child: TextField(controller: _max, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Max', 'ज़्यादा से ज़्यादा')))),
           ]),
-          h('BHK'), chips('bhk', const [('1', '1 BHK'), ('2', '2 BHK'), ('3', '3 BHK'), ('4', '4+ BHK')]),
-          h('Furnishing'), chips('furnishing', const [('unfurnished', 'Unfurnished'), ('semi', 'Semi'), ('full', 'Full')]),
-          h('For'), single('gender', const [('', 'Anyone'), ('male', 'Boys / men'), ('female', 'Girls / women')]),
-          h('Tenants'), single('tenant', const [('', 'Any'), ('family', 'Family'), ('bachelor', 'Bachelor')]),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Beds available (PG/hostel)'), value: f['beds_available'] == 1, onChanged: (v) => setState(() => v ? f['beds_available'] = 1 : f.remove('beds_available'))),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Food included'), value: f['food'] == 1, onChanged: (v) => setState(() => v ? f['food'] = 1 : f.remove('food'))),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Verified owners only'), value: f['verified'] == 1, onChanged: (v) => setState(() => v ? f['verified'] = 1 : f.remove('verified'))),
-          h('Amenities'), chips('amenities', widget.amenities.map((a) => (a.slug, a.name)).toList()),
+          h(context.t('BHK', 'BHK')), chips('bhk', const [('1', '1 BHK'), ('2', '2 BHK'), ('3', '3 BHK'), ('4', '4+ BHK')]),
+          h(context.t('Furnishing', 'फ़र्निशिंग')), chips('furnishing', [('unfurnished', context.t('Unfurnished', 'बिना फ़र्नीचर')), ('semi', context.t('Semi', 'सेमी')), ('full', context.t('Full', 'पूरा'))]),
+          h(context.t('For', 'किसके लिए')), single('gender', [('', context.t('Anyone', 'कोई भी')), ('male', context.t('Boys / men', 'लड़के / पुरुष')), ('female', context.t('Girls / women', 'लड़कियाँ / महिलाएँ'))]),
+          h(context.t('Tenants', 'किरायेदार')), single('tenant', [('', context.t('Any', 'कोई भी')), ('family', context.t('Family', 'परिवार')), ('bachelor', context.t('Bachelor', 'बैचलर'))]),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Beds available (PG/hostel)', 'बेड खाली (पीजी/हॉस्टल)')), value: f['beds_available'] == 1, onChanged: (v) => setState(() => v ? f['beds_available'] = 1 : f.remove('beds_available'))),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Food included', 'खाना शामिल')), value: f['food'] == 1, onChanged: (v) => setState(() => v ? f['food'] = 1 : f.remove('food'))),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Verified owners only', 'सिर्फ़ सत्यापित मालिक')), value: f['verified'] == 1, onChanged: (v) => setState(() => v ? f['verified'] = 1 : f.remove('verified'))),
+          h(context.t('Amenities', 'सुविधाएँ')), chips('amenities', widget.amenities.map((a) => (a.slug, context.nm(a.name, a.nameHi))).toList()),
           const SizedBox(height: 24),
         ]),
       ),
@@ -195,7 +195,7 @@ class _FilterSheetState extends State<FilterSheet> {
               mx.isEmpty ? out.remove('max_rent') : out['max_rent'] = mx;
               Navigator.pop(context, out);
             },
-            child: const Text('Show results'),
+            child: Text(context.t('Show results', 'नतीजे दिखाएँ')),
           ),
         ),
       ),

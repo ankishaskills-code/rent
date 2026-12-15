@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../state/app_state.dart';
 import '../core/config.dart';
 import '../core/theme.dart';
 
@@ -72,12 +73,14 @@ class AppUpdateChecker {
           canPop: !u.required,
           child: AlertDialog(
             icon: const Icon(Icons.system_update, color: Brand.teal, size: 36),
-            title: Text(u.required ? 'Please update the app' : 'New version available'),
-            content: Text(
-              '${u.required ? 'This version (${u.current}) is too old to keep using. ' : ''}'
-              'RentMyGhar ${u.latest} is ready${u.size.isEmpty ? '' : ' (${u.size})'}. You have ${u.current}.\n\n'
-              'Tap Update now, open the downloaded file and tap Update. Your login and saved places stay as they are.',
-            ),
+            title: Text(u.required ? context.t('Please update the app', 'कृपया ऐप अपडेट करें') : context.t('New version available', 'नया वर्ज़न उपलब्ध है')),
+            content: Text(context.hi
+                ? '${u.required ? 'यह वर्ज़न (${u.current}) बहुत पुराना है, अब नहीं चलेगा। ' : ''}'
+                    'RentMyGhar ${u.latest} तैयार है${u.size.isEmpty ? '' : ' (${u.size})'}। आपके पास ${u.current} है।\n\n'
+                    '"अभी अपडेट करें" दबाएँ, डाउनलोड हुई फ़ाइल खोलें और "Update" दबाएँ। आपका लॉग इन और सेव की गई जगहें वैसी ही रहेंगी।'
+                : '${u.required ? 'This version (${u.current}) is too old to keep using. ' : ''}'
+                    'RentMyGhar ${u.latest} is ready${u.size.isEmpty ? '' : ' (${u.size})'}. You have ${u.current}.\n\n'
+                    'Tap Update now, open the downloaded file and tap Update. Your login and saved places stay as they are.'),
             actions: [
               if (!u.required)
                 TextButton(
@@ -85,14 +88,14 @@ class AppUpdateChecker {
                     checker.later(u);
                     Navigator.pop(ctx);
                   },
-                  child: const Text('Later'),
+                  child: Text(context.t('Later', 'बाद में')),
                 ),
               FilledButton(
                 onPressed: () {
                   launchUrl(u.downloadUrl, mode: LaunchMode.externalApplication);
                   if (!u.required) Navigator.pop(ctx);
                 },
-                child: const Text('Update now'),
+                child: Text(context.t('Update now', 'अभी अपडेट करें')),
               ),
             ],
           ),

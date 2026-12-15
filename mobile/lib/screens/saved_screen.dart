@@ -35,13 +35,13 @@ class _SavedScreenState extends State<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved places')),
+      appBar: AppBar(title: Text(context.t('Saved places', 'सेव की गई जगहें'))),
       body: RefreshIndicator(
         onRefresh: load,
         child: loading
             ? const Center(child: CircularProgressIndicator())
             : rows.isEmpty
-                ? ListView(children: const [SizedBox(height: 120), EmptyState(icon: Icons.favorite_border, title: 'Nothing saved yet', text: 'Tap ♡ on a listing to keep it here.')])
+                ? ListView(children: [SizedBox(height: 120), EmptyState(icon: Icons.favorite_border, title: context.t('Nothing saved yet', 'अभी कुछ सेव नहीं किया'), text: context.t('Tap ♡ on a listing to keep it here.', 'किसी लिस्टिंग पर ♡ दबाएँ, वह यहाँ आ जाएगी।'))])
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: rows.length,
@@ -50,7 +50,7 @@ class _SavedScreenState extends State<SavedScreen> {
                       final r = rows[i];
                       final prop = Map<String, dynamic>.from(r['property']);
                       if (r['available'] != true) {
-                        return Card(child: ListTile(title: Text(prop['title'] as String), subtitle: const Text('No longer available'), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
+                        return Card(child: ListTile(title: Text(prop['title'] as String), subtitle: Text(context.t('No longer available', 'अब उपलब्ध नहीं')), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
                           await AppScope.read(context).api.delete('favourites/${prop['id']}');
                           load();
                         })));

@@ -5,20 +5,21 @@ Map<String, dynamic> _m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : 
 List<Map<String, dynamic>> _l(dynamic v) => v is List ? v.map((e) => _m(e)).toList() : <Map<String, dynamic>>[];
 
 class Media {
-  Media(this.thumb, this.medium, this.large, {this.label});
+  Media(this.thumb, this.medium, this.large, {this.label, this.labelHi});
   final String? thumb, medium, large;
   /// What the photo shows, e.g. "Bedroom 1" (null if the owner didn't say).
-  final String? label;
-  factory Media.from(dynamic j, {String? label}) {
+  final String? label, labelHi;
+  factory Media.from(dynamic j, {String? label, String? labelHi}) {
     final m = _m(j);
-    return Media(_s(m['thumb']), _s(m['medium']), _s(m['large']), label: label);
+    return Media(_s(m['thumb']), _s(m['medium']), _s(m['large']), label: label, labelHi: labelHi);
   }
 }
 
 /// A choice for "What's in this photo?" (from /config photo_labels).
 class PhotoLabelDef {
-  PhotoLabelDef.from(Map<String, dynamic> j) : key = j['key'] as String, name = j['name'] as String;
+  PhotoLabelDef.from(Map<String, dynamic> j) : key = j['key'] as String, name = j['name'] as String, nameHi = _s(j['name_hi']);
   final String key, name;
+  final String? nameHi;
 }
 
 class PropertyCard {
@@ -27,6 +28,9 @@ class PropertyCard {
         title = j['title'] as String,
         urlPath = j['url_path'] as String,
         categoryName = _m(j['category'])['name'] as String,
+        categoryNameHi = _s(_m(j['category'])['name_hi']),
+        localityHi = _s(_m(j['locality'])['name_hi']),
+        cityHi = _s(_m(j['city'])['name_hi']),
         categoryGroup = _m(j['category'])['group'] as String,
         locality = _m(j['locality'])['name'] as String,
         city = _m(j['city'])['name'] as String,
@@ -50,6 +54,8 @@ class PropertyCard {
         lng = _d(_m(j['approx_location'])['lng']);
 
   final String id, title, urlPath, categoryName, categoryGroup, locality, city, genderPref, tenantPref;
+  /// Hindi names (null when not filled in; fall back to English).
+  final String? categoryNameHi, localityHi, cityHi;
   final int rent, deposit, maintenance;
   /// Months of rent paid in advance at move-in (0 = none). Separate from the refundable deposit.
   final int advanceMonths;
@@ -97,7 +103,8 @@ class PropertyDetail extends PropertyCard {
         furnishingItems = _l(j['furnishing_items']).map(FurnishingEntry.from).toList(),
         furnishingOther = _s(j['furnishing_other']),
         amenities = _l(j['amenities']).map((a) => a['name'] as String).toList(),
-        images = _l(j['media']).where((m) => m['type'] == 'image').map((m) => Media.from(m['urls'], label: _s(m['label']))).toList(),
+        amenitiesHi = _l(j['amenities']).map((a) => (a['name_hi'] ?? a['name']) as String).toList(),
+        images = _l(j['media']).where((m) => m['type'] == 'image').map((m) => Media.from(m['urls'], label: _s(m['label']), labelHi: _s(m['label_hi']))).toList(),
         ownerName = _m(j['owner'])['business_name'] as String? ?? _m(j['owner'])['display_name'] as String? ?? 'Owner',
         ownerVerified = _m(j['owner'])['verified'] == true,
         ownerType = _s(_m(j['owner'])['type']),
@@ -115,7 +122,7 @@ class PropertyDetail extends PropertyCard {
   final List<Room> rooms;
   final List<FurnishingEntry> furnishingItems;
   final String? furnishingOther;
-  final List<String> amenities;
+  final List<String> amenities, amenitiesHi;
   final List<Media> images;
   final List<PropertyCard> similar;
 }
@@ -136,8 +143,12 @@ class Me {
   bool get isAdmin => roles.any((r) => r == 'admin' || r == 'super_admin');
 
   /// Roles in plain words, e.g. "Super admin, Owner".
-  String get rolesLabel => roles
-      .map((r) => const {'tenant': 'Tenant', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'}[r] ?? r)
+  String get rolesLabel => rolesText(false);
+  String rolesText(bool hi) => roles
+      .map((r) => (hi
+              ? const {'tenant': 'किरायेदार', 'owner': 'मालिक', 'pg_owner': 'पीजी मालिक', 'agent': 'एजेंट', 'admin': 'एडमिन', 'super_admin': 'सुपर एडमिन'}
+              : const {'tenant': 'Tenant', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'})[r] ??
+          r)
       .join(', ');
 }
 
@@ -159,6 +170,7 @@ class Category {
       : id = _i(j['id'])!,
         group = j['group'] as String,
         name = j['name'] as String,
+        nameHi = _s(j['name_hi']),
         slug = j['slug'] as String,
         required = (_m(j['field_schema'])['required'] as List? ?? []).map((e) => '$e').toSet(),
         hidden = (_m(j['field_schema'])['hidden'] as List? ?? []).map((e) => '$e').toSet(),
@@ -166,6 +178,7 @@ class Category {
         children = _l(j['children']).map(Category.from).toList();
   final int id;
   final String group, name, slug;
+  final String? nameHi;
   final Set<String> required, hidden;
   final bool hasRooms;
   final List<Category> children;
@@ -173,23 +186,31 @@ class Category {
 
 /// An item an owner can tick for a semi / fully furnished listing (from /config).
 class FurnishingItemDef {
-  FurnishingItemDef.from(Map<String, dynamic> j) : key = j['key'] as String, name = j['name'] as String, countable = j['countable'] == true;
+  FurnishingItemDef.from(Map<String, dynamic> j) : key = j['key'] as String, name = j['name'] as String, nameHi = _s(j['name_hi']), countable = j['countable'] == true;
   final String key, name;
+  final String? nameHi;
   final bool countable;
 }
 
 /// "Bed × 2" on a listing.
 class FurnishingEntry {
-  FurnishingEntry.from(Map<String, dynamic> j) : name = j['name'] as String, count = _i(j['count']) ?? 1;
+  FurnishingEntry.from(Map<String, dynamic> j) : name = j['name'] as String, nameHi = _s(j['name_hi']), count = _i(j['count']) ?? 1;
   final String name;
+  final String? nameHi;
   final int count;
-  String get label => count > 1 ? '$name × $count' : name;
+  String get label => labelIn(false);
+  String labelIn(bool hi) {
+    final n = hi && nameHi != null ? nameHi! : name;
+    return count > 1 ? '$n × $count' : n;
+  }
 }
 
 class Amenity {
-  Amenity.from(Map<String, dynamic> j) : id = _i(j['id'])!, name = j['name'] as String, slug = j['slug'] as String, furnishingKey = j['furnishing_key'] as String?;
+  Amenity.from(Map<String, dynamic> j)
+      : id = _i(j['id'])!, name = j['name'] as String, nameHi = _s(j['name_hi']), slug = j['slug'] as String, furnishingKey = j['furnishing_key'] as String?;
   final int id;
   final String name, slug;
+  final String? nameHi;
   /// Furniture covered by the furnishing checklist (hidden from amenities for furnished listings).
   final String? furnishingKey;
 }

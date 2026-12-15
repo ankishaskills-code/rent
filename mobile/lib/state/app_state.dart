@@ -19,6 +19,18 @@ class AppState extends ChangeNotifier {
   int unreadNotifications = 0;
   bool ready = false;
 
+  /// App language: false = English, true = Hindi (हिंदी). Saved on the phone.
+  bool hindi = false;
+  /// False until the person has picked a language once (we ask on first launch).
+  bool langChosen = true;
+
+  Future<void> setHindi(bool v) async {
+    hindi = v;
+    langChosen = true;
+    notifyListeners();
+    await api.setPref('rm_lang', v ? 'hi' : 'en');
+  }
+
   /// 'server' (our OTP by SMS) or 'firebase' (Firebase sends the SMS). Comes from GET /config.
   String phoneProvider = 'server';
   /// Firebase login in the app uses our "I'm not a robot" page (server setting APP_PHONE_CHECK).
@@ -34,6 +46,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     await api.load();
+    final lang = await api.pref('rm_lang');
+    hindi = lang == 'hi';
+    langChosen = lang != null;
     await loadAuthConfig();
     if (api.hasToken) await refreshMe();
     ready = true;
@@ -116,4 +131,13 @@ class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
   static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
   static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
+
+/// `context.t('English', 'हिंदी')` — the text in the app's current language (rebuilds when it changes).
+extension Tx on BuildContext {
+  /// English when there is no app state above (e.g. a widget shown on its own in a test).
+  bool get hi => dependOnInheritedWidgetOfExactType<AppScope>()?.notifier?.hindi ?? false;
+  String t(String en, String hi) => this.hi ? hi : en;
+  /// A name from the server in the current language (Hindi when we have it).
+  String nm(String en, String? hi) => this.hi && hi != null && hi.isNotEmpty ? hi : en;
 }

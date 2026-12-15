@@ -8,7 +8,7 @@ import 'login_screen.dart';
 
 /// Saves the current search as a "Notify me" alert. Asks the user to log in first if needed.
 Future<void> saveSearchAlert(BuildContext context, Map<String, dynamic> filters, String city) async {
-  if (!await LoginScreen.require(context, reason: 'Log in to get a notification when a new listing matches.')) return;
+  if (!await LoginScreen.require(context, reason: context.t('Log in to get a notification when a new listing matches.', 'नई मेल खाती लिस्टिंग आने पर सूचना पाने के लिए लॉग इन करें।'))) return;
   if (!context.mounted) return;
   final body = <String, dynamic>{'city': city};
   filters.forEach((k, v) {
@@ -18,7 +18,7 @@ Future<void> saveSearchAlert(BuildContext context, Map<String, dynamic> filters,
   try {
     final r = await AppScope.read(context).api.post('me/alerts', body);
     if (!context.mounted) return;
-    toast(context, (r['message'] as String?) ?? 'Alert saved.');
+    toast(context, (r['message'] as String?) ?? context.t('Alert saved.', 'अलर्ट सेव हो गया।'));
   } catch (e) {
     if (context.mounted) toast(context, errText(e), error: true);
   }
@@ -30,9 +30,9 @@ class AlertsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ApiList(
-        title: 'My alerts', path: 'me/alerts',
-        empty: const EmptyState(icon: Icons.notifications_active_outlined, title: 'No alerts yet',
-            text: 'Go to Search, choose area, budget and type, then tap the bell to get notified about new listings.'),
+        title: context.t('My alerts', 'मेरे अलर्ट'), path: 'me/alerts',
+        empty: EmptyState(icon: Icons.notifications_active_outlined, title: context.t('No alerts yet', 'अभी कोई अलर्ट नहीं'),
+            text: context.t('Go to Search, choose area, budget and type, then tap the bell to get notified about new listings.', 'खोजें में जाएँ, इलाका, बजट और प्रकार चुनें, फिर घंटी दबाएँ — नई लिस्टिंग आने पर सूचना मिलेगी।')),
         itemBuilder: (c, a, reload) {
           final active = a['is_active'] == true;
           final sent = a['sent_count'] as int? ?? 0;
@@ -40,17 +40,19 @@ class AlertsScreen extends StatelessWidget {
             child: ListTile(
               leading: Icon(active ? Icons.notifications_active : Icons.notifications_off_outlined, color: active ? Brand.teal : Brand.muted),
               title: Text('${a['label']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('${active ? 'On' : 'Paused'} · ${sent == 0 ? 'No matches yet' : '$sent new listing${sent > 1 ? 's' : ''} sent'}'),
+              subtitle: Text(context.hi
+                  ? '${active ? 'चालू' : 'रुका हुआ'} · ${sent == 0 ? 'अभी कोई मिलान नहीं' : '$sent नई लिस्टिंग भेजी गईं'}'
+                  : '${active ? 'On' : 'Paused'} · ${sent == 0 ? 'No matches yet' : '$sent new listing${sent > 1 ? 's' : ''} sent'}'),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Switch(value: active, onChanged: (v) async {
                   try { await AppScope.read(c).api.patch('me/alerts/${a['id']}', {'is_active': v}); reload(); } catch (e) { if (c.mounted) toast(c, errText(e), error: true); }
                 }),
                 IconButton(
-                  tooltip: 'Delete', icon: const Icon(Icons.delete_outline),
+                  tooltip: context.t('Delete', 'हटाएँ'), icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
                     final ok = await showDialog<bool>(context: c, builder: (d) => AlertDialog(
-                      title: const Text('Delete this alert?'),
-                      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete'))],
+                      title: Text(context.t('Delete this alert?', 'यह अलर्ट हटाएँ?')),
+                      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text(context.t('Cancel', 'रद्द करें'))), TextButton(onPressed: () => Navigator.pop(d, true), child: Text(context.t('Delete', 'हटाएँ')))],
                     ));
                     if (ok != true || !c.mounted) return;
                     try { await AppScope.read(c).api.delete('me/alerts/${a['id']}'); reload(); } catch (e) { if (c.mounted) toast(c, errText(e), error: true); }

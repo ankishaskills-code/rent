@@ -44,7 +44,7 @@ class _HelpScreenState extends State<HelpScreen> {
 
   Future<void> openWhatsapp() async {
     final uri = Uri.parse('https://wa.me/$whatsapp?text=${Uri.encodeComponent('Hi RentMyGhar, I need help with ')}');
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) toast(context, 'Could not open WhatsApp.', error: true);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) toast(context, context.t('Could not open WhatsApp.', 'WhatsApp नहीं खुल सका।'), error: true);
   }
 
   Future<void> send() async {
@@ -52,7 +52,7 @@ class _HelpScreenState extends State<HelpScreen> {
     setState(() => sending = true);
     try {
       final r = await AppScope.read(context).api.post('contact', {'name': name.text.trim(), 'phone': phone.text.trim(), 'topic': topic, 'message': message.text.trim()});
-      setState(() => sent = r['message'] as String? ?? 'Message sent.');
+      setState(() => sent = r['message'] as String? ?? context.t('Message sent.', 'संदेश भेज दिया।'));
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {
@@ -63,7 +63,7 @@ class _HelpScreenState extends State<HelpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Help & contact us')),
+      appBar: AppBar(title: Text(context.t('Help & contact us', 'मदद और संपर्क'))),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
@@ -72,16 +72,16 @@ class _HelpScreenState extends State<HelpScreen> {
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: const CircleAvatar(backgroundColor: Color(0xFF25D366), child: Icon(Icons.chat, color: Colors.white)),
-                    title: const Text('Chat on WhatsApp', style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text('$prettyWhatsapp\nFastest way to get help · 10 am – 7 pm'),
+                    title: Text(context.t('Chat on WhatsApp', 'WhatsApp पर चैट करें'), style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(context.t('$prettyWhatsapp\nFastest way to get help · 10 am – 7 pm', '$prettyWhatsapp\\nमदद पाने का सबसे तेज़ तरीका · सुबह 10 – शाम 7')),
                     isThreeLine: true,
                     trailing: const Icon(Icons.open_in_new),
                     onTap: openWhatsapp,
                   ),
                 ),
               const SizedBox(height: 20),
-              const Text('Send us a message', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              const Text('We reply within 1 working day on WhatsApp or a call.', style: TextStyle(color: Brand.muted)),
+              Text(context.t('Send us a message', 'हमें संदेश भेजें'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(context.t('We reply within 1 working day on WhatsApp or a call.', 'हम 1 कामकाजी दिन में WhatsApp या कॉल पर जवाब देते हैं।'), style: TextStyle(color: Brand.muted)),
               const SizedBox(height: 12),
               if (sent != null)
                 Card(
@@ -91,7 +91,7 @@ class _HelpScreenState extends State<HelpScreen> {
                       const Icon(Icons.check_circle, color: Brand.teal, size: 40),
                       const SizedBox(height: 8),
                       Text(sent!, textAlign: TextAlign.center),
-                      TextButton(onPressed: () => setState(() { sent = null; message.clear(); }), child: const Text('Send another message')),
+                      TextButton(onPressed: () => setState(() { sent = null; message.clear(); }), child: Text(context.t('Send another message', 'एक और संदेश भेजें'))),
                     ]),
                   ),
                 )
@@ -99,29 +99,29 @@ class _HelpScreenState extends State<HelpScreen> {
                 Form(
                   key: form,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Your name'), maxLength: 80,
-                        validator: (v) => (v ?? '').trim().length < 2 ? 'Please enter your name' : null),
-                    TextFormField(controller: phone, decoration: const InputDecoration(labelText: 'Mobile number'), keyboardType: TextInputType.phone,
-                        validator: (v) => (v ?? '').replaceAll(RegExp(r'\D'), '').length < 10 ? 'Please enter your 10-digit number' : null),
+                    TextFormField(controller: name, decoration: InputDecoration(labelText: context.t('Your name', 'आपका नाम')), maxLength: 80,
+                        validator: (v) => (v ?? '').trim().length < 2 ? context.t('Please enter your name', 'कृपया अपना नाम लिखें') : null),
+                    TextFormField(controller: phone, decoration: InputDecoration(labelText: context.t('Mobile number', 'मोबाइल नंबर')), keyboardType: TextInputType.phone,
+                        validator: (v) => (v ?? '').replaceAll(RegExp(r'\D'), '').length < 10 ? context.t('Please enter your 10-digit number', 'कृपया अपना 10 अंकों का नंबर लिखें') : null),
                     const SizedBox(height: 12),
                     if (topics.isNotEmpty)
                       DropdownButtonFormField<String>(
                         initialValue: topic,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'What is it about?'),
+                        decoration: InputDecoration(labelText: context.t('What is it about?', 'किस बारे में है?')),
                         items: [for (final t in topics) DropdownMenuItem(value: t['key'] as String, child: Text(t['name'] as String, overflow: TextOverflow.ellipsis))],
                         onChanged: (v) => setState(() => topic = v ?? 'general'),
                       ),
                     const SizedBox(height: 12),
                     TextFormField(controller: message, minLines: 4, maxLines: 8, maxLength: 2000,
-                        decoration: const InputDecoration(labelText: 'Your message', alignLabelWithHint: true, hintText: 'Tell us what happened or what you need.'),
-                        validator: (v) => (v ?? '').trim().length < 10 ? 'Please write a little more (10+ letters)' : null),
+                        decoration: InputDecoration(labelText: context.t('Your message', 'आपका संदेश'), alignLabelWithHint: true, hintText: context.t('Tell us what happened or what you need.', 'बताइए क्या हुआ या आपको क्या चाहिए।')),
+                        validator: (v) => (v ?? '').trim().length < 10 ? context.t('Please write a little more (10+ letters)', 'कृपया थोड़ा और लिखें (10+ अक्षर)') : null),
                     const SizedBox(height: 8),
-                    FilledButton(onPressed: sending ? null : send, child: Text(sending ? 'Sending…' : 'Send message')),
+                    FilledButton(onPressed: sending ? null : send, child: Text(sending ? context.t('Sending…', 'भेज रहे हैं…') : context.t('Send message', 'संदेश भेजें'))),
                   ]),
                 ),
               const SizedBox(height: 20),
-              const Text('Stay safe: RentMyGhar staff will never ask for your OTP or password. Don\'t pay any advance before seeing the place.',
+              Text(context.t('Stay safe: RentMyGhar staff will never ask for your OTP or password. Don\'t pay any advance before seeing the place.', 'सुरक्षित रहें: RentMyGhar का कोई कर्मचारी आपका OTP या पासवर्ड कभी नहीं माँगेगा। जगह देखे बिना कोई एडवांस न दें।'),
                   style: TextStyle(color: Brand.muted, fontSize: 12)),
             ]),
     );

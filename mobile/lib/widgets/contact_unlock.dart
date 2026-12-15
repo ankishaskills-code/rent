@@ -32,11 +32,11 @@ class ContactUnlock {
       if (freeLeft <= 0 && credits <= 0) return await _planRequired(context, access);
 
       final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
-        title: const Text('Unlock owner contact?'),
+        title: Text(context.t('Unlock owner contact?', 'मालिक का संपर्क देखें?')),
         content: Text(freeLeft > 0
-            ? 'This uses 1 of your ${access['free_total']} free unlocks. You have $freeLeft left.'
-            : 'This uses 1 contact from your plan. You have $credits left.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Unlock'))],
+            ? context.t('This uses 1 of your ${access['free_total']} free unlocks. You have $freeLeft left.', 'इसमें आपके ${access['free_total']} मुफ़्त संपर्कों में से 1 लगेगा। आपके पास $freeLeft बचे हैं।')
+            : context.t('This uses 1 contact from your plan. You have $credits left.', 'इसमें आपके प्लान का 1 संपर्क लगेगा। आपके पास $credits बचे हैं।')),
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(context.t('Unlock', 'देखें')))],
       ));
       if (ok != true || !context.mounted) return;
 
@@ -63,9 +63,9 @@ class ContactUnlock {
     await showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (c) => SafeArea(child: SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Your free unlocks are used', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(context.t('Your free unlocks are used', 'आपके मुफ़्त संपर्क ख़त्म हो गए'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
-        const Text('Choose a contact plan to see more owner numbers and addresses.', style: TextStyle(color: Brand.muted)),
+        Text(context.t('Choose a contact plan to see more owner numbers and addresses.', 'और मालिकों के नंबर और पते देखने के लिए संपर्क प्लान चुनें।'), style: TextStyle(color: Brand.muted)),
         const SizedBox(height: 12),
         for (final p in plans)
           ListTile(
@@ -77,10 +77,10 @@ class ContactUnlock {
         const SizedBox(height: 8),
         FilledButton(
           onPressed: () => launchUrl(Uri.parse('${AppConfig.siteUrl}/dashboard/plan'), mode: LaunchMode.externalApplication),
-          child: const Text('Buy a plan on the website'),
+          child: Text(context.t('Buy a plan on the website', 'वेबसाइट पर प्लान ख़रीदें')),
         ),
         const SizedBox(height: 6),
-        const Text('Payment is done securely on our website. Your plan works in the app right after payment.', style: TextStyle(fontSize: 12, color: Brand.muted), textAlign: TextAlign.center),
+        Text(context.t('Payment is done securely on our website. Your plan works in the app right after payment.', 'भुगतान हमारी वेबसाइट पर सुरक्षित रूप से होता है। भुगतान के तुरंत बाद प्लान ऐप में चालू हो जाता है।'), style: TextStyle(fontSize: 12, color: Brand.muted), textAlign: TextAlign.center),
       ]),
     )));
   }
@@ -97,13 +97,13 @@ class ContactUnlock {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${d['owner_name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
-        if (d['phone'] != null) FilledButton.icon(onPressed: () => launchUrl(Uri.parse('tel:${d['phone']}')), icon: const Icon(Icons.call), label: Text('Call ${d['phone']}')),
-        if (d['whatsapp_url'] != null) ...[const SizedBox(height: 8), OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse(d['whatsapp_url'] as String), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat), label: const Text('Open WhatsApp'))],
+        if (d['phone'] != null) FilledButton.icon(onPressed: () => launchUrl(Uri.parse('tel:${d['phone']}')), icon: const Icon(Icons.call), label: Text(context.t('Call ${d['phone']}', 'कॉल करें ${d['phone']}'))),
+        if (d['whatsapp_url'] != null) ...[const SizedBox(height: 8), OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse(d['whatsapp_url'] as String), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat), label: Text(context.t('Open WhatsApp', 'WhatsApp खोलें')))],
         if (d['chat_only_note'] != null) Text('${d['chat_only_note']}'),
-        if (parts.isNotEmpty) ...[const SizedBox(height: 12), Text('Address: ${parts.join(', ')}')],
+        if (parts.isNotEmpty) ...[const SizedBox(height: 12), Text(context.t('Address: ${parts.join(', ')}', 'पता: ${parts.join(', ')}'))],
         if (loc != null) TextButton.icon(
           onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${loc['lat']},${loc['lng']}'), mode: LaunchMode.externalApplication),
-          icon: const Icon(Icons.place_outlined), label: const Text('Open exact location in Maps'),
+          icon: const Icon(Icons.place_outlined), label: Text(context.t('Open exact location in Maps', 'मैप में सही जगह खोलें')),
         ),
         const SizedBox(height: 12),
         Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)), child: Text('${d['safety_tip']}')),
@@ -150,24 +150,24 @@ class _CompleteProfileState extends State<_CompleteProfile> {
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('Complete your registration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(context.t('Complete your registration', 'अपना रजिस्ट्रेशन पूरा करें'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
-        const Text('Owners need to know who is calling. Add these details to unlock owner contacts.', style: TextStyle(color: Brand.muted)),
-        if (m.contains('name')) ...[const SizedBox(height: 12), TextField(controller: _name, maxLength: 60, decoration: const InputDecoration(labelText: 'Full name'), onChanged: (_) => setState(() {}))],
+        Text(context.t('Owners need to know who is calling. Add these details to unlock owner contacts.', 'मालिक जानना चाहते हैं कि कौन कॉल कर रहा है। संपर्क देखने के लिए ये जानकारी भरें।'), style: TextStyle(color: Brand.muted)),
+        if (m.contains('name')) ...[const SizedBox(height: 12), TextField(controller: _name, maxLength: 60, decoration: InputDecoration(labelText: context.t('Full name', 'पूरा नाम')), onChanged: (_) => setState(() {}))],
         if (m.contains('gender')) ...[
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(initialValue: gender, decoration: const InputDecoration(labelText: 'Gender'), onChanged: (v) => setState(() => gender = v),
-              items: const [DropdownMenuItem(value: 'female', child: Text('Female')), DropdownMenuItem(value: 'male', child: Text('Male')), DropdownMenuItem(value: 'other', child: Text('Other'))]),
+          DropdownButtonFormField<String>(initialValue: gender, decoration: InputDecoration(labelText: context.t('Gender', 'लिंग')), onChanged: (v) => setState(() => gender = v),
+              items: [DropdownMenuItem(value: 'female', child: Text(context.t('Female', 'महिला'))), DropdownMenuItem(value: 'male', child: Text(context.t('Male', 'पुरुष'))), DropdownMenuItem(value: 'other', child: Text(context.t('Other', 'अन्य')))]),
         ],
         if (m.contains('occupation_type')) ...[
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(initialValue: occ, decoration: const InputDecoration(labelText: 'You are'), onChanged: (v) => setState(() => occ = v),
-              items: const [DropdownMenuItem(value: 'student', child: Text('Student')), DropdownMenuItem(value: 'working', child: Text('Working')), DropdownMenuItem(value: 'other', child: Text('Other'))]),
+          DropdownButtonFormField<String>(initialValue: occ, decoration: InputDecoration(labelText: context.t('You are', 'आप हैं')), onChanged: (v) => setState(() => occ = v),
+              items: [DropdownMenuItem(value: 'student', child: Text(context.t('Student', 'छात्र'))), DropdownMenuItem(value: 'working', child: Text(context.t('Working', 'नौकरी करते हैं'))), DropdownMenuItem(value: 'other', child: Text(context.t('Other', 'अन्य')))]),
         ],
         const SizedBox(height: 16),
-        FilledButton(onPressed: busy || !valid ? null : save, child: Text(busy ? 'Saving…' : 'Save and continue')),
+        FilledButton(onPressed: busy || !valid ? null : save, child: Text(busy ? context.t('Saving…', 'सेव हो रहा है…') : context.t('Save and continue', 'सेव करें और आगे बढ़ें'))),
         const SizedBox(height: 6),
-        const Text('Owners see only your first name until you unlock their contact.', style: TextStyle(fontSize: 12, color: Brand.muted), textAlign: TextAlign.center),
+        Text(context.t('Owners see only your first name until you unlock their contact.', 'जब तक आप संपर्क नहीं देखते, मालिक को सिर्फ़ आपका पहला नाम दिखता है।'), style: TextStyle(fontSize: 12, color: Brand.muted), textAlign: TextAlign.center),
       ]),
     );
   }

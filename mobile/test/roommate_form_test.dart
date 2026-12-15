@@ -41,10 +41,10 @@ void main() {
     await tapText('Preparing for a competitive exam');
     await tapText('SSC');
     await tapText('UP Police');
-    await t.enterText(find.widgetWithText(TextField, 'District / ज़िला (e.g. Sitapur)'), 'Sitapur');
-    await tapText('Next month / अगले महीने');
-    await tapText('Night / रात में');
-    await tapText('Awadhi / अवधी');
+    await t.enterText(find.widgetWithText(TextField, 'District (e.g. Sitapur)'), 'Sitapur');
+    await tapText('Next month');
+    await tapText('Night');
+    await tapText('Awadhi');
     await tapText('Kashi Nagar');
     await tapText("Don't drink");
     await tapText('I already have a place and need a flatmate');
@@ -98,10 +98,10 @@ void main() {
     await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const RoommateScreen())));
     await t.pumpAndSettle();
 
-    expect(find.text('Move in: Right away / तुरंत'), findsOneWidget);
+    expect(find.text('Move in: Right away'), findsOneWidget);
     expect(find.text('📚 Preparing for SSC'), findsOneWidget);
     expect(find.text('Has a place'), findsOneWidget);
-    await t.tap(find.text('📚 Same exam / एक ही परीक्षा'));
+    await t.tap(find.text('📚 Same exam'));
     await t.pumpAndSettle();
     expect(be.requests.lastWhere((r) => r.url.path.endsWith('roommate/matches')).url.queryParameters['same_exam'], '1');
 
@@ -120,5 +120,19 @@ void main() {
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
     expect(jsonDecode(be.requests.firstWhere((r) => r.method == 'PATCH').body), {'action': 'cancel'});
+
+    // Switching the app to Hindi changes the screen straight away, including the server's English match reasons.
+    await state.setHindi(true);
+    await t.pumpAndSettle();
+    expect(find.text('रूममेट'), findsOneWidget);
+    expect(find.text('Roommates'), findsNothing);
+    await t.ensureVisible(find.textContaining('मैच ('));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('मैच ('));
+    await t.pumpAndSettle();
+    expect(find.text('शिफ़्ट होने का समय: तुरंत'), findsOneWidget);
+    expect(find.text('📚 एसएससी की तैयारी'), findsOneWidget);
+    expect(find.text('✓ दोनों SSC की तैयारी कर रहे हैं'), findsOneWidget);
+    expect(await state.api.pref('rm_lang'), 'hi');
   });
 }

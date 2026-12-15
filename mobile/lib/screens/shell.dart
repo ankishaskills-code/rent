@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/app_update.dart';
 import '../state/app_state.dart';
+import '../widgets/common.dart';
 import 'activity_screens.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
@@ -29,7 +30,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.initState();
     // Offer a newer app version (the app is installed from the website, so nothing else tells users).
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // First launch: ask English or Hindi before anything else.
+      if (!AppScope.read(context).langChosen) await askLanguage(context);
+      _checkForUpdate();
+    });
   }
 
   @override
@@ -71,7 +76,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       SearchScreen(key: _searchKey),
       // Keyed on the unread count so the list reloads when a new message arrives.
       renter ? MessagesScreen(key: ValueKey('chats-${app.unreadMessages}')) : const PostEntryScreen(),
-      app.signedIn ? const SavedScreen() : const LoginScreen(reason: 'Log in to see your saved places.'),
+      app.signedIn ? const SavedScreen() : LoginScreen(reason: context.t('Log in to see your saved places.', 'अपनी सेव की गई जगहें देखने के लिए लॉग इन करें।')),
       const ProfileScreen(),
     ];
     return Scaffold(
@@ -80,17 +85,17 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         selectedIndex: _tab,
         onDestinationSelected: (i) { setState(() => _tab = i); if (app.signedIn) app.refreshCounts(); },
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          const NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: context.t('Home', 'होम')),
+          NavigationDestination(icon: Icon(Icons.search), label: context.t('Search', 'खोजें')),
           renter
               ? NavigationDestination(
                   icon: Badge(isLabelVisible: app.unreadMessages > 0, label: Text('${app.unreadMessages}'), child: const Icon(Icons.chat_bubble_outline)),
-                  selectedIcon: const Icon(Icons.chat_bubble), label: 'Chats')
-              : const NavigationDestination(icon: Icon(Icons.add_circle_outline), selectedIcon: Icon(Icons.add_circle), label: 'Post'),
-          const NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: 'Saved'),
+                  selectedIcon: const Icon(Icons.chat_bubble), label: context.t('Chats', 'चैट'))
+              : NavigationDestination(icon: Icon(Icons.add_circle_outline), selectedIcon: Icon(Icons.add_circle), label: context.t('Post', 'पोस्ट')),
+          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite), label: context.t('Saved', 'सेव')),
           NavigationDestination(
             icon: Badge(isLabelVisible: (renter ? 0 : app.unreadMessages) + app.unreadNotifications > 0, label: Text('${(renter ? 0 : app.unreadMessages) + app.unreadNotifications}'), child: const Icon(Icons.person_outline)),
-            selectedIcon: const Icon(Icons.person), label: 'Profile'),
+            selectedIcon: const Icon(Icons.person), label: context.t('Profile', 'प्रोफ़ाइल')),
         ],
       ),
     );
