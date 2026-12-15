@@ -39,7 +39,8 @@ class ProfileScreen extends StatelessWidget {
         item(Icons.notifications_none, 'Notifications', const NotificationsScreen(), badge: app.unreadNotifications),
         item(Icons.notifications_active_outlined, 'My alerts', const AlertsScreen()),
         item(Icons.event_outlined, 'My visits', const VisitsScreen(owner: false)),
-        item(Icons.person_add_alt, 'Roommates', const RoommateScreen()),
+        // Owners don't look for roommates; an account that is also a renter still sees it.
+        if (!me.isOwner || me.roles.contains('tenant')) item(Icons.person_add_alt, 'Roommates', const RoommateScreen()),
         if (me.isOwner) ...[
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('OWNER', style: TextStyle(color: Brand.muted, fontWeight: FontWeight.bold, fontSize: 12))),
           item(Icons.apartment, 'My listings', const OwnerListingsScreen()),
