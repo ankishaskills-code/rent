@@ -50,6 +50,14 @@ class OtpAuthTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
+    public function test_old_app_signing_up_as_agent_becomes_owner(): void
+    {
+        $this->sendOtp()->assertOk();
+        $this->postJson('/api/v1/auth/otp/verify', [
+            'phone' => self::PHONE, 'code' => $this->sms->lastCodeFor(self::NORMALISED), 'name' => 'Asha Verma', 'role' => 'agent',
+        ])->assertCreated()->assertJsonPath('user.roles', ['owner']);
+    }
+
     public function test_cannot_self_register_as_admin(): void
     {
         $this->sendOtp();

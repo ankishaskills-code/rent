@@ -53,9 +53,18 @@ class AuthController extends Controller
         ]);
     }
 
+    /** Sign-up no longer offers "agent"; an older app that still sends it gets a normal owner account. */
+    public static function agentToOwner(Request $request): void
+    {
+        if ($request->input('role') === 'agent') {
+            $request->merge(['role' => 'owner']);
+        }
+    }
+
     /** POST /auth/otp/verify — logs in, or registers a new account. */
     public function verifyOtp(Request $request): JsonResponse
     {
+        self::agentToOwner($request);
         $data = $request->validate([
             'phone' => ['required', 'string', 'max:20'],
             'code' => ['required', 'digits:'.config('rentmatch.otp.length')],
@@ -75,6 +84,7 @@ class AuthController extends Controller
     /** POST /auth/firebase — phone verified by Firebase Authentication; logs in or registers. */
     public function firebase(Request $request, FirebaseTokenVerifier $verifier): JsonResponse
     {
+        self::agentToOwner($request);
         $data = $request->validate([
             'id_token' => ['required', 'string', 'max:4096'],
             'name' => ['nullable', 'string', 'min:2', 'max:80'],

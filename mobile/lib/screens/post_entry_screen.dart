@@ -36,7 +36,6 @@ class PostEntryScreen extends StatelessWidget {
             FilledButton(onPressed: () => become('owner'), child: Text(context.t('I own a home / flat / room', 'मेरा घर / फ़्लैट / कमरा है'))),
             const SizedBox(height: 8),
             OutlinedButton(onPressed: () => become('pg_owner'), child: Text(context.t('I run a PG / hostel', 'मैं पीजी / हॉस्टल चलाता हूँ'))),
-            TextButton(onPressed: () => become('agent'), child: Text(context.t('I\'m an agent', 'मैं एजेंट हूँ'))),
           ]),
         ),
       );

@@ -8,8 +8,8 @@ import { ROLE_INFO } from "@/lib/role-info";
 
 type Step = "phone" | "otp" | "signup";
 export type AuthConfig = { phone_provider: "server" | "firebase"; firebase: FirebaseWebConfig | null };
-const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats or PGs"], ["roommate", "I'm looking for a roommate", "Find someone to share a room or flat with"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"], ["agent", "I'm an agent", "List on behalf of owners"]];
-const ROLES_HI: Record<string, [string, string]> = { tenant: ["मुझे रहने की जगह चाहिए", "कमरा, फ़्लैट या पीजी"], roommate: ["मुझे रूममेट चाहिए", "कमरा या फ़्लैट साझा करने के लिए साथी खोजें"], owner: ["मैं प्रॉपर्टी मालिक हूँ", "मकान, फ़्लैट या कमरा किराये पर दें"], pg_owner: ["मैं पीजी / हॉस्टल चलाता हूँ", "कमरे और बेड संभालें"], agent: ["मैं एजेंट हूँ", "मालिकों की ओर से प्रॉपर्टी डालें"] };
+const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats or PGs"], ["roommate", "I'm looking for a roommate", "Find someone to share a room or flat with"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"]];
+const ROLES_HI: Record<string, [string, string]> = { tenant: ["मुझे रहने की जगह चाहिए", "कमरा, फ़्लैट या पीजी"], roommate: ["मुझे रूममेट चाहिए", "कमरा या फ़्लैट साझा करने के लिए साथी खोजें"], owner: ["मैं प्रॉपर्टी मालिक हूँ", "मकान, फ़्लैट या कमरा किराये पर दें"], pg_owner: ["मैं पीजी / हॉस्टल चलाता हूँ", "कमरे और बेड संभालें"] };
 
 async function post(action: string, body: unknown) {
   const res = await fetch(`/api/auth/${action}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-RM-CSRF": "1" }, body: JSON.stringify(body) });

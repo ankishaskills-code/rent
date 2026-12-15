@@ -17,7 +17,6 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Action path="me/roles" body={{ role: "owner" }} label="I own a home / flat / room" className="btn-primary" />
             <Action path="me/roles" body={{ role: "pg_owner" }} label="I run a PG / hostel" className="btn-outline" />
-            <Action path="me/roles" body={{ role: "agent" }} label="I'm an agent" className="btn-ghost" />
           </div>
         </div>
       </div>

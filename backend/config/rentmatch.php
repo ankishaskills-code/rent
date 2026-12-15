@@ -7,7 +7,8 @@ return [
     'phone_country_code' => '91',
 
     // Roles a user may pick when self-registering. Admin roles are never self-assignable.
-    'self_registration_roles' => ['tenant', 'owner', 'pg_owner', 'agent'],
+    // 'agent' is no longer offered at sign-up; admins can still give it. See AuthController::agentToOwner().
+    'self_registration_roles' => ['tenant', 'owner', 'pg_owner'],
 
     'otp' => [
         'length' => (int) env('OTP_LENGTH', 6),

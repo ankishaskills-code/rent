@@ -43,6 +43,15 @@ class ProfileTest extends TestCase
         $this->actingAs($u)->postJson('/api/v1/me/roles', ['role' => 'admin'])->assertJsonValidationErrors('role');
     }
 
+    public function test_agent_is_no_longer_offered_and_an_old_app_asking_for_it_gets_owner(): void
+    {
+        $u = User::factory()->withRole('tenant')->create();
+        $this->actingAs($u)->postJson('/api/v1/me/roles', ['role' => 'agent'])->assertOk()
+            ->assertJsonPath('data.roles', ['tenant', 'owner']);
+        $this->assertFalse($u->fresh()->hasRole('agent'));
+        $this->assertNotContains('agent', config('rentmatch.self_registration_roles'));
+    }
+
     public function test_avatar_upload_validates_file_type(): void
     {
         Storage::fake('public');

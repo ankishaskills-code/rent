@@ -279,7 +279,7 @@ class _LoginScreenState extends State<LoginScreen> {
               groupValue: role,
               onChanged: (v) => setState(() => role = v!),
               child: Column(children: [
-                for (final r in [('tenant', context.t('I\'m looking for a place', 'मुझे रहने की जगह चाहिए')), ('roommate', context.t('I\'m looking for a roommate', 'मुझे रूममेट चाहिए')), ('owner', context.t('I\'m a property owner', 'मैं प्रॉपर्टी मालिक हूँ')), ('pg_owner', context.t('I run a PG / hostel', 'मैं पीजी / हॉस्टल चलाता हूँ')), ('agent', context.t('I\'m an agent', 'मैं एजेंट हूँ'))])
+                for (final r in [('tenant', context.t('I\'m looking for a place', 'मुझे रहने की जगह चाहिए')), ('roommate', context.t('I\'m looking for a roommate', 'मुझे रूममेट चाहिए')), ('owner', context.t('I\'m a property owner', 'मैं प्रॉपर्टी मालिक हूँ')), ('pg_owner', context.t('I run a PG / hostel', 'मैं पीजी / हॉस्टल चलाता हूँ'))])
                   RadioListTile<String>(contentPadding: EdgeInsets.zero, value: r.$1, title: Text(r.$2)),
               ]),
             ),
