@@ -7,7 +7,7 @@ import { getTx } from "@/lib/tx";
 
 export const metadata: Metadata = {
   title: "Find a compatible roommate in Lakhimpur Kheri",
-  description: "Match on budget, locality, move-in date and lifestyle. See the reasons behind every compatibility score. Chat only after both agree.",
+  description: "Match on budget, locality, move-in time and lifestyle. See the reasons behind every compatibility score. Chat only after both agree.",
 };
 
 export default async function RoommatesLanding() {
@@ -19,7 +19,7 @@ export default async function RoommatesLanding() {
       <section className="grid items-center gap-8 md:grid-cols-2">
         <div>
           <h1 className="text-3xl font-extrabold sm:text-4xl">{t("Find a roommate who actually fits", "ऐसा रूममेट खोजें जो सच में आपसे मेल खाए")}</h1>
-          <p className="mt-3 text-lg text-ink-700">{t("Tell us your budget, preferred mohallas, move-in date and habits. We show who matches — and exactly why.", "अपना बजट, पसंदीदा मोहल्ले, शिफ़्ट होने की तारीख़ और आदतें बताएँ। हम दिखाएँगे कि कौन मेल खाता है — और क्यों।")}</p>
+          <p className="mt-3 text-lg text-ink-700">{t("Tell us your budget, preferred mohallas, move-in time and habits. We show who matches — and exactly why.", "अपना बजट, पसंदीदा मोहल्ले, शिफ़्ट होने का समय और आदतें बताएँ। हम दिखाएँगे कि कौन मेल खाता है — और क्यों।")}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href={cta} className="btn-primary"><Icon name="user-plus" className="h-4 w-4" />{t("Create my roommate profile", "मेरी रूममेट प्रोफ़ाइल बनाएँ")}</Link>
             <Link href={`/${DEFAULT_CITY}/rooms-with-roommates`} className="btn-outline">{t("Rooms shared by roommates", "रूममेट के साथ साझा कमरे")}</Link>
@@ -28,7 +28,7 @@ export default async function RoommatesLanding() {
         <div className="card p-6">
           <p className="text-sm font-semibold text-ink-500">{t("How the score works", "स्कोर कैसे बनता है")}</p>
           <ul className="mt-3 space-y-2 text-sm">
-            {(hi ? [["बजट मेल", 30], ["पसंदीदा मोहल्ला", 20], ["रहन-सहन — खाना, धूम्रपान, सोने का समय, साफ़-सफ़ाई, मेहमान", 25], ["शिफ़्ट होने की तारीख़", 15], ["कमरा शेयर करने की पसंद", 10]] : [["Budget overlap", 30], ["Preferred locality", 20], ["Lifestyle — food, smoking, sleep, cleanliness, guests", 25], ["Move-in date", 15], ["Room sharing preference", 10]]).map(([l, w]) => (
+            {(hi ? [["बजट मेल", 30], ["पसंदीदा मोहल्ला", 20], ["रहन-सहन — खाना, धूम्रपान, सोने का समय, साफ़-सफ़ाई, मेहमान", 25], ["शिफ़्ट होने का समय", 15], ["कमरा शेयर करने की पसंद", 10]] : [["Budget overlap", 30], ["Preferred locality", 20], ["Lifestyle — food, smoking, sleep, cleanliness, guests", 25], ["Move-in date", 15], ["Room sharing preference", 10]]).map(([l, w]) => (
               <li key={l as string} className="flex items-center gap-3"><span className="w-10 shrink-0 text-right font-bold text-brand-700">{w}</span><span className="h-2 rounded-full bg-brand-500" style={{ width: `${(w as number) * 2}%` }} /><span>{l}</span></li>
             ))}
           </ul>

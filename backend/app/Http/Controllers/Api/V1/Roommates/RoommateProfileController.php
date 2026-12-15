@@ -44,7 +44,22 @@ class RoommateProfileController extends Controller
             'city_id' => ['required', Rule::exists('cities', 'id')->where('is_active', true)],
             'budget_min' => ['required', 'integer', 'between:50000,10000000'],             // paise
             'budget_max' => ['required', 'integer', 'between:50000,10000000', 'gte:budget_min'],
-            'move_in_date' => ['required', 'date', 'after_or_equal:today', 'before:+1 year'],
+            // New apps send a plain choice; older apps still send a date.
+            'move_in_when' => ['required_without:move_in_date', Rule::in(array_keys(RoommateProfile::MOVE_IN_CHOICES))],
+            'move_in_date' => ['required_without:move_in_when', 'date', 'after_or_equal:today', 'before:+1 year'],
+            'qualification' => ['sometimes', 'nullable', Rule::in(RoommateProfile::QUALIFICATIONS)],
+            'qualification_subject' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'activities' => ['sometimes', 'nullable', 'array', 'max:4'],
+            'activities.*' => ['distinct', Rule::in(RoommateProfile::ACTIVITIES)],
+            'course' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'college' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'exams' => ['sometimes', 'nullable', 'array', 'max:5'],
+            'exams.*' => ['distinct', Rule::in(RoommateProfile::EXAMS)],
+            'exam_other' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'coaching' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'home_state' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'home_district' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'home_village' => ['sometimes', 'nullable', 'string', 'max:80'],
             'sharing_pref' => ['required', Rule::in(['private', 'shared', 'any'])],
             'has_room' => ['sometimes', 'boolean'],
             'property_id' => ['nullable', 'string', 'size:26'],
@@ -56,12 +71,27 @@ class RoommateProfileController extends Controller
             'lifestyle.smoking' => ['sometimes', Rule::in(['no', 'yes', 'outside'])],
             'lifestyle.drinking' => ['sometimes', Rule::in(['no', 'socially', 'yes'])],
             'lifestyle.sleep_schedule' => ['sometimes', Rule::in(['early', 'late', 'flexible'])],
+            'lifestyle.study_hours' => ['sometimes', 'nullable', Rule::in(['morning', 'day', 'night'])],
             'lifestyle.cleanliness' => ['sometimes', 'integer', 'between:1,5'],
             'lifestyle.guests' => ['sometimes', Rule::in(['rarely', 'sometimes', 'often'])],
             'lifestyle.pets_ok' => ['sometimes', 'boolean'],
             'lifestyle.languages' => ['sometimes', 'array', 'max:5'],
             'lifestyle.languages.*' => ['string', 'max:20'],
         ]);
+
+        if (isset($data['move_in_when'])) {
+            $data['move_in_date'] = today()->addDays(RoommateProfile::MOVE_IN_CHOICES[$data['move_in_when']])->toDateString();
+        } else {
+            $data['move_in_when'] = null; // an exact date from an older app
+        }
+        foreach (['activities', 'exams'] as $k) {
+            if (array_key_exists($k, $data)) {
+                $data[$k] = $data[$k] ? array_values($data[$k]) : null;
+            }
+        }
+        if (array_key_exists('exams', $data) && ! in_array('other', $data['exams'] ?? [], true)) {
+            $data['exam_other'] = null;
+        }
 
         $localityIds = collect($data['locality_ids'] ?? [])->unique();
         if ($localityIds->isNotEmpty()) {
@@ -124,17 +154,21 @@ class RoommateProfileController extends Controller
     /** GET /roommate/matches?min_score=&page= — ranked compatible profiles in my city. */
     public function matches(Request $request): JsonResponse
     {
-        $f = $request->validate(['min_score' => ['nullable', 'integer', 'between:0,100'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $f = $request->validate(['min_score' => ['nullable', 'integer', 'between:0,100'], 'page' => ['nullable', 'integer', 'min:1'], 'same_exam' => ['nullable', 'boolean']]);
         $me = $request->user()->roommateProfile()->first();
         abort_unless($me, 409, 'Create your roommate profile first.');
 
         $all = $this->finder->find($me, $f['min_score'] ?? 0);
+        if (! empty($f['same_exam'])) {
+            $mine = $me->exams ?? [];
+            $all = $all->filter(fn ($row) => array_intersect($mine, $row['profile']->exams ?? []) !== [])->values();
+        }
         $perPage = 20;
         $page = $f['page'] ?? 1;
         $statuses = $this->connectionStatuses($me->user_id, $all->pluck('profile.user_id'));
 
         return response()->json([
-            'data' => $all->forPage($page, $perPage)->map(fn ($row) => $this->present($row['profile'])
+            'data' => $all->forPage($page, $perPage)->map(fn ($row) => $this->present($row['profile'], connected: ($statuses[$row['profile']->user_id]['status'] ?? null) === 'accepted')
                 + ['match' => $row['match'], 'connection' => $statuses[$row['profile']->user_id] ?? null])->values(),
             'meta' => ['total' => $all->count(), 'current_page' => $page, 'last_page' => max(1, (int) ceil($all->count() / $perPage)),
                 'disclaimer' => CompatibilityScorer::DISCLAIMER],
@@ -151,9 +185,11 @@ class RoommateProfileController extends Controller
         $me = $viewer->roommateProfile()->with('preferences', 'localities')->first();
         $match = $me && $me->id !== $profile->id ? $this->scorer->score($me, $profile) : null;
 
-        return response()->json(['data' => $this->present($profile, own: $profile->user_id === $viewer->id) + [
+        $connection = $this->connectionStatuses($viewer->id, collect([$profile->user_id]))[$profile->user_id] ?? null;
+
+        return response()->json(['data' => $this->present($profile, own: $profile->user_id === $viewer->id, connected: ($connection['status'] ?? null) === 'accepted') + [
             'match' => $match,
-            'connection' => $this->connectionStatuses($viewer->id, collect([$profile->user_id]))[$profile->user_id] ?? null,
+            'connection' => $connection,
         ], 'meta' => ['disclaimer' => CompatibilityScorer::DISCLAIMER]]);
     }
 
@@ -170,8 +206,8 @@ class RoommateProfileController extends Controller
             })->all();
     }
 
-    /** Public view: no exact age, phone or user contact details. */
-    private function present(RoommateProfile $p, bool $own = false): array
+    /** Public view: no exact age, phone or user contact details. The village shows only to oneself and accepted connections. */
+    private function present(RoommateProfile $p, bool $own = false, bool $connected = false): array
     {
         $pref = $p->preferences;
 
@@ -190,13 +226,26 @@ class RoommateProfileController extends Controller
             'budget_min' => $p->budget_min,
             'budget_max' => $p->budget_max,
             'move_in_date' => $own ? $p->move_in_date->toDateString() : null,
-            'move_in_month' => $p->move_in_date->format('M Y'),
+            'move_in_month' => $p->moveInFrom()->format('M Y'),
+            'move_in' => $p->moveInLabel(), // now|15_days|next_month|2_3_months|flexible
+            'move_in_when' => $own ? $p->move_in_when : null,
+            'qualification' => $p->qualification,
+            'qualification_subject' => $p->qualification_subject,
+            'activities' => $p->activities ?? [],
+            'course' => $p->course,
+            'college' => $p->college,
+            'exams' => $p->exams ?? [],
+            'exam_other' => $p->exam_other,
+            'coaching' => $p->coaching,
+            'home_state' => $p->home_state,
+            'home_district' => $p->home_district,
+            'home_village' => $own || $connected ? $p->home_village : null,
             'sharing_pref' => $p->sharing_pref,
             'has_room' => $p->has_room,
             'linked_listing' => $p->property && $p->property->status === 'active'
                 ? ['id' => $p->property->public_id, 'title' => $p->property->title, 'url_path' => $p->property->publicPath()] : null,
             'localities' => $p->localities->map->only(['id', 'name', 'slug'])->values(),
-            'lifestyle' => $pref?->only(['food', 'smoking', 'drinking', 'sleep_schedule', 'cleanliness', 'guests', 'pets_ok', 'languages']),
+            'lifestyle' => $pref?->only(['food', 'smoking', 'drinking', 'sleep_schedule', 'study_hours', 'cleanliness', 'guests', 'pets_ok', 'languages']),
             'intro' => $p->intro,
             'is_visible' => $own ? $p->is_visible : null,
             'updated_at' => $p->updated_at,

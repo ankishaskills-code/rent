@@ -6,6 +6,7 @@ import { api, ClientApiError } from "@/lib/client";
 import { inr } from "@/lib/format";
 import type { Match, RoommateProfile } from "@/lib/roommate-types";
 import { useTx } from "../LocaleProvider";
+import { EXAMS, LANGUAGES, MOVE_IN, QUALIFICATIONS, STUDY_HOURS, label, reasonText } from "@/lib/roommate-labels";
 
 const LABEL: Record<string, string> = { veg: "Veg", nonveg: "Non-veg", eggetarian: "Eggetarian", early: "Early sleeper", late: "Night owl", flexible: "Flexible sleep" };
 const LABEL_HI: Record<string, string> = { veg: "शाकाहारी", nonveg: "मांसाहारी", eggetarian: "अंडा खाते हैं", early: "जल्दी सोते हैं", late: "देर रात तक जागते हैं", flexible: "सोने का समय तय नहीं" };
@@ -39,18 +40,21 @@ export function MatchCard({ p, match, connection }: { p: RoommateProfile; match:
         <div className="min-w-0 flex-1">
           <p className="font-bold">{p.display_name}</p>
           <p className="text-sm text-ink-500">{p.age_band} · <span className="capitalize">{hi ? GENDER_HI[p.gender] ?? p.gender : p.gender}</span> · {p.occupation_type === "student" ? t("Student", "छात्र") : p.occupation_type === "working" ? t("Working", "नौकरी") : t("Other", "अन्य")}</p>
-          <p className="text-sm text-ink-500">{inr(p.budget_min)}–{inr(p.budget_max)} · {t("from", "से")} {p.move_in_month}</p>
+          <p className="text-sm text-ink-500">{inr(p.budget_min)}–{inr(p.budget_max)} · {t("Move in:", "शिफ़्ट:")} {p.move_in ? label(MOVE_IN, p.move_in, hi) : p.move_in_month}</p>
         </div>
         <div className={`rounded-xl px-3 py-2 text-center ${tone}`} aria-label={hi ? `मेल ${match.score} / 100` : `Compatibility ${match.score} out of 100`}><p className="text-2xl font-extrabold leading-none">{match.score}</p><p className="text-[10px] font-semibold">/100</p></div>
       </div>
+      <BackgroundLines p={p} />
       {p.intro && <p className="mt-3 line-clamp-3 text-sm text-ink-700">{p.intro}</p>}
       <ul className="mt-3 space-y-0.5 text-sm">
-        {match.reasons.slice(0, 4).map((r) => <li key={r} className="text-brand-700">✓ {r}</li>)}
-        {match.cautions.slice(0, 2).map((c) => <li key={c} className="text-accent-600">! {c}</li>)}
+        {match.reasons.slice(0, 4).map((r) => <li key={r} className="text-brand-700">✓ {reasonText(r, hi)}</li>)}
+        {match.cautions.slice(0, 2).map((c) => <li key={c} className="text-accent-600">! {reasonText(c, hi)}</li>)}
       </ul>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {p.localities.slice(0, 3).map((l) => <span key={l.id} className="chip">{name(l as { name: string; name_hi?: string | null })}</span>)}
-        {p.lifestyle && [L[p.lifestyle.food], p.lifestyle.smoking === "no" ? t("Non-smoker", "धूम्रपान नहीं") : null, L[p.lifestyle.sleep_schedule]].filter(Boolean).map((x) => <span key={x} className="chip">{x}</span>)}
+        {p.lifestyle && [L[p.lifestyle.food], p.lifestyle.smoking === "no" ? t("Non-smoker", "धूम्रपान नहीं") : null, L[p.lifestyle.sleep_schedule],
+          p.lifestyle.study_hours ? `${t("Studies/works:", "पढ़ाई/काम:")} ${label(STUDY_HOURS, p.lifestyle.study_hours, hi)}` : null,
+          (p.lifestyle.languages ?? []).length ? (p.lifestyle.languages ?? []).slice(0, 3).map((x) => label(LANGUAGES, x, hi)).join(", ") : null].filter(Boolean).map((x) => <span key={x} className="chip">{x}</span>)}
         {p.has_room && <span className="chip bg-accent-500/15">{t("Has a place", "जगह है")}</span>}
       </div>
       {p.linked_listing && <Link href={p.linked_listing.url_path} className="mt-2 text-sm text-brand-700 underline">{t("See their room:", "उनका कमरा देखें:")} {p.linked_listing.title}</Link>}
@@ -69,5 +73,28 @@ export function MatchCard({ p, match, connection }: { p: RoommateProfile; match:
         <button className="mt-2 w-full text-center text-xs text-ink-500 hover:text-red-700" onClick={report}>{t("Report profile", "प्रोफ़ाइल की शिकायत करें")}</button>
       </div>
     </article>
+  );
+}
+
+/** Studies, exam preparation and home town — one short line each, only what they filled in. */
+export function BackgroundLines({ p }: { p: RoommateProfile }) {
+  const { t, hi } = useTx();
+  const acts = p.activities ?? [];
+  const study = [p.qualification ? label(QUALIFICATIONS, p.qualification, hi).replace(/ \(.*\)$/, "") : null, p.qualification_subject].filter(Boolean).join(" · ");
+  const exams = (p.exams ?? []).map((e) => (e === "other" ? p.exam_other || label(EXAMS, e, hi) : label(EXAMS, e, hi))).join(", ");
+  const now = [
+    acts.includes("studying") ? [p.course, p.college].filter(Boolean).join(", ") || t("Studying in college", "कॉलेज में पढ़ाई") : null,
+    acts.includes("preparing") ? (exams ? `${t("Preparing for", "तैयारी:")} ${exams}` : t("Preparing for a competitive exam", "प्रतियोगी परीक्षा की तैयारी")) : null,
+    acts.includes("working") ? p.occupation || t("Working", "नौकरी / व्यवसाय") : null,
+    acts.includes("job_seeking") ? t("Looking for a job", "नौकरी की तलाश") : null,
+  ].filter(Boolean).join(" · ");
+  const home = [p.home_village, p.home_district, p.home_state].filter(Boolean).join(", ");
+  if (!study && !now && !home) return null;
+  return (
+    <ul className="mt-3 space-y-0.5 text-sm text-ink-700">
+      {study && <li>🎓 {study}</li>}
+      {now && <li>📚 {now}</li>}
+      {home && <li>🏠 {t("From:", "रहने वाले:")} {home}</li>}
+    </ul>
   );
 }

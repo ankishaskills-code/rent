@@ -13,6 +13,9 @@ class CompatibilityScorer
 {
     public const DISCLAIMER = 'Scores compare stated preferences only. They do not guarantee compatibility or safety — meet in a public place and verify details before moving in.';
 
+    public const EXAM_NAMES = ['ssc' => 'SSC', 'upsc' => 'UPSC', 'state_pcs' => 'State PCS', 'up_police' => 'UP Police', 'railway' => 'Railway',
+        'bank' => 'Bank', 'neet' => 'NEET', 'jee' => 'JEE', 'tet' => 'TET/CTET', 'army' => 'Army/Agniveer'];
+
     /** @return array{score:int, breakdown:array<string,int>, reasons:list<string>, cautions:list<string>} */
     public function score(RoommateProfile $a, RoommateProfile $b): array
     {
@@ -25,6 +28,11 @@ class CompatibilityScorer
             'sharing' => $this->sharing($a, $b, $reasons, $cautions),
             'lifestyle' => $this->lifestyle($a, $b, $reasons, $cautions),
         ];
+        // Same exam preparation: no extra points, but worth saying first.
+        $exams = array_diff(array_intersect($a->exams ?? [], $b->exams ?? []), ['other']);
+        if ($exams) {
+            array_unshift($reasons, 'Both preparing for '.implode(', ', array_map(fn ($e) => self::EXAM_NAMES[$e] ?? $e, array_slice($exams, 0, 2))));
+        }
 
         return [
             'score' => (int) round(array_sum($parts)),
@@ -78,7 +86,12 @@ class CompatibilityScorer
 
     private function moveIn(RoommateProfile $a, RoommateProfile $b, array &$r, array &$c): float
     {
-        $days = abs($a->move_in_date->diffInDays($b->move_in_date));
+        if (in_array('flexible', [$a->move_in_when, $b->move_in_when], true)) {
+            $r[] = 'Flexible on move-in time';
+
+            return 12;
+        }
+        $days = abs($a->moveInFrom()->diffInDays($b->moveInFrom()));
         if ($days <= 15) {
             $r[] = 'Move-in dates match';
 

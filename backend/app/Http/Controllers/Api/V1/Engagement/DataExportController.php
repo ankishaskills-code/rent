@@ -29,7 +29,7 @@ class DataExportController extends Controller
             'owner_profile' => $u->ownerProfile?->only(['type', 'business_name', 'rera_number', 'gstin', 'about', 'verification_status']),
             'tenant_profile' => $u->tenantProfile?->only(['gender', 'occupation', 'occupation_type', 'preferred_city_id']),
             'roommate_profile' => $u->roommateProfile ? $u->roommateProfile->only(['display_name', 'age', 'gender', 'looking_for_gender', 'occupation', 'occupation_type',
-                'budget_min', 'budget_max', 'move_in_date', 'sharing_pref', 'intro', 'is_visible']) + [
+                'budget_min', 'budget_max', 'move_in_date', 'move_in_when', 'sharing_pref', 'intro', 'is_visible', 'qualification', 'qualification_subject', 'activities', 'course', 'college', 'exams', 'exam_other', 'coaching', 'home_state', 'home_district', 'home_village']) + [
                     'lifestyle' => $u->roommateProfile->preferences?->only(['food', 'smoking', 'drinking', 'sleep_schedule', 'cleanliness', 'guests', 'pets_ok']),
                     'localities' => $u->roommateProfile->localities->pluck('name'),
                 ] : null,

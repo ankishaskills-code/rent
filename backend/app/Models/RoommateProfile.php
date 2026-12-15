@@ -14,11 +14,21 @@ class RoommateProfile extends Model
     use SoftDeletes;
 
     protected $fillable = ['display_name', 'age', 'gender', 'looking_for_gender', 'occupation', 'occupation_type',
-        'city_id', 'budget_min', 'budget_max', 'move_in_date', 'sharing_pref', 'has_room', 'property_id', 'intro', 'is_visible'];
+        'city_id', 'budget_min', 'budget_max', 'move_in_date', 'move_in_when', 'sharing_pref', 'has_room', 'property_id', 'intro', 'is_visible',
+        'qualification', 'qualification_subject', 'activities', 'course', 'college', 'exams', 'exam_other', 'coaching',
+        'home_state', 'home_district', 'home_village'];
+
+    public const MOVE_IN_CHOICES = ['now' => 0, '15_days' => 15, 'next_month' => 30, '2_3_months' => 75, 'flexible' => 30];
+
+    public const QUALIFICATIONS = ['10th', '12th', 'diploma', 'iti', 'graduate', 'post_graduate', 'professional', 'other'];
+
+    public const ACTIVITIES = ['studying', 'preparing', 'working', 'job_seeking'];
+
+    public const EXAMS = ['ssc', 'upsc', 'state_pcs', 'up_police', 'railway', 'bank', 'neet', 'jee', 'tet', 'army', 'other'];
 
     protected function casts(): array
     {
-        return ['move_in_date' => 'date', 'has_room' => 'boolean', 'is_visible' => 'boolean',
+        return ['move_in_date' => 'date', 'has_room' => 'boolean', 'is_visible' => 'boolean', 'activities' => 'array', 'exams' => 'array',
             'budget_min' => 'integer', 'budget_max' => 'integer'];
     }
 
@@ -51,6 +61,28 @@ class RoommateProfile extends Model
     {
         return $q->where('is_visible', true)->where('status', 'active')
             ->whereHas('user', fn ($u) => $u->where('status', User::STATUS_ACTIVE));
+    }
+
+    /** Move-in date, never earlier than today (a past date means "ready now"). */
+    public function moveInFrom(): \Illuminate\Support\Carbon
+    {
+        return $this->move_in_date->isPast() ? today() : $this->move_in_date->copy();
+    }
+
+    /** Plain-words move-in, worked out from the date so it stays true as time passes. */
+    public function moveInLabel(): string
+    {
+        if ($this->move_in_when === 'flexible') {
+            return 'flexible';
+        }
+        $days = today()->diffInDays($this->moveInFrom());
+
+        return match (true) {
+            $days <= 7 => 'now',
+            $days <= 22 => '15_days',
+            $days <= 50 => 'next_month',
+            default => '2_3_months',
+        };
     }
 
     /** Age shown to others as a band, never the exact age. */

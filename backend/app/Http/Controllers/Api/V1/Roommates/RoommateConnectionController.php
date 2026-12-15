@@ -125,7 +125,10 @@ class RoommateConnectionController extends Controller
             'with' => ['user_id' => $other->id, 'profile_id' => $other->roommateProfile?->id,
                 'display_name' => $other->roommateProfile?->display_name ?? $other->displayName(),
                 'phone' => $phone ? '+'.$phone : null,
-                'whatsapp_url' => $phone ? 'https://wa.me/'.$phone : null],
+                'whatsapp_url' => $phone ? 'https://wa.me/'.$phone : null,
+                // Full home town (with village) only once both agreed.
+                'home' => $c->status === 'accepted' && $other->roommateProfile
+                    ? collect([$other->roommateProfile->home_village, $other->roommateProfile->home_district, $other->roommateProfile->home_state])->filter()->implode(', ') ?: null : null],
             'conversation_id' => $c->status === 'accepted'
                 ? Conversation::where('context_type', 'roommate')->where('context_id', $c->id)->value('id') : null,
             'created_at' => $c->created_at,

@@ -29,7 +29,8 @@ class MatchFinder
             // Broad budget & date window keeps the pool relevant
             ->where('budget_max', '>=', (int) ($me->budget_min * 0.7))
             ->where('budget_min', '<=', (int) ($me->budget_max * 1.3))
-            ->whereBetween('move_in_date', [$me->move_in_date->copy()->subDays(90), $me->move_in_date->copy()->addDays(90)])
+            ->where('move_in_date', '<=', $me->moveInFrom()->addDays(90)) // past dates mean "ready now"
+            ->where(fn ($q) => $q->where('move_in_date', '>=', $me->moveInFrom()->subDays(90))->orWhere('move_in_when', 'flexible'))
             ->with(['preferences', 'localities', 'city', 'property.city'])
             ->latest('updated_at')->limit(self::POOL_LIMIT)->get();
 

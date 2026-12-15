@@ -198,4 +198,47 @@ class RoommateTest extends TestCase
         $this->actingAs($other)->deleteJson('/api/v1/roommate/profile')->assertOk();
         $this->assertSame(0, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
     }
+
+    public function test_background_move_in_choice_and_village_privacy(): void
+    {
+        $bg = ['move_in_when' => 'next_month', 'move_in_date' => null, 'qualification' => 'graduate', 'qualification_subject' => 'BSc Maths',
+            'activities' => ['preparing'], 'exams' => ['ssc', 'up_police'], 'coaching' => 'Gyan Coaching',
+            'home_state' => 'Uttar Pradesh', 'home_district' => 'Sitapur', 'home_village' => 'Mahmudabad',
+            'lifestyle' => ['study_hours' => 'night', 'languages' => ['hindi', 'awadhi']]];
+        $payload = fn (array $o = []) => array_filter($this->profilePayload($o + $bg), fn ($v) => $v !== null);
+        $a = User::factory()->withRole('tenant')->create();
+        $this->actingAs($a)->putJson('/api/v1/roommate/profile', $payload())->assertCreated()
+            ->assertJsonPath('data.move_in', 'next_month')->assertJsonPath('data.move_in_when', 'next_month')
+            ->assertJsonPath('data.exams', ['ssc', 'up_police'])->assertJsonPath('data.home_village', 'Mahmudabad')
+            ->assertJsonPath('data.lifestyle.study_hours', 'night');
+        $this->assertSame(today()->addDays(30)->toDateString(), $a->roommateProfile->move_in_date->toDateString());
+
+        $b = User::factory()->withRole('tenant')->create();
+        $this->actingAs($b)->putJson('/api/v1/roommate/profile', $payload(['move_in_when' => 'now', 'exams' => ['ssc'], 'home_village' => 'Biswan']))->assertCreated()
+            ->assertJsonPath('data.move_in', 'now');
+        $this->actingAs($b)->putJson('/api/v1/roommate/profile', $payload(['move_in_when' => 'someday']))->assertJsonValidationErrors('move_in_when');
+        $this->actingAs($b)->putJson('/api/v1/roommate/profile', $payload(['exams' => ['ssc', 'magic']]))->assertJsonValidationErrors('exams.1');
+
+        // Others see the district, not the village, until both agree.
+        $res = $this->actingAs($b)->getJson('/api/v1/roommate/matches?same_exam=1')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.home_district', 'Sitapur')->assertJsonPath('data.0.home_village', null);
+        $this->assertSame('Both preparing for SSC', $res->json('data.0.match.reasons.0'));
+        $this->assertStringNotContainsString('Mahmudabad', $res->getContent());
+        $this->actingAs($b)->getJson('/api/v1/roommate/matches?same_exam=1&min_score=0')->assertJsonCount(1, 'data');
+
+        $conn = $this->actingAs($b)->postJson('/api/v1/roommate/connections', ['profile_id' => $a->roommateProfile->id])->json('data.id');
+        $this->actingAs($a)->patchJson("/api/v1/roommate/connections/{$conn}", ['action' => 'accept'])->assertOk();
+        $this->actingAs($b)->getJson('/api/v1/roommate/profiles/'.$a->roommateProfile->id)->assertJsonPath('data.home_village', 'Mahmudabad');
+        $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.home', 'Mahmudabad, Sitapur, Uttar Pradesh');
+
+        // Someone with no shared exam drops out of the same-exam filter.
+        $this->actingAs($b)->putJson('/api/v1/roommate/profile', $payload(['move_in_when' => 'now', 'exams' => ['neet']]))->assertOk();
+        $this->actingAs($b)->getJson('/api/v1/roommate/matches?same_exam=1')->assertJsonCount(0, 'data');
+    }
+
+    public function test_old_apps_can_still_send_a_date(): void
+    {
+        $u = $this->userWithProfile(['move_in_date' => now()->addDays(80)->toDateString()]);
+        $this->actingAs($u)->getJson('/api/v1/roommate/profile')->assertJsonPath('data.move_in', '2_3_months')->assertJsonPath('data.move_in_when', null);
+    }
 }

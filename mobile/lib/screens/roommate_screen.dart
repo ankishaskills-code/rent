@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/format.dart';
+import '../core/roommate_labels.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -66,6 +67,7 @@ class _RoommateScreenState extends State<RoommateScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${w['display_name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         if (phone != null) Text(phone, style: const TextStyle(color: Brand.muted)),
+        if (w['home'] != null) Text('🏠 ${w['home']}', style: const TextStyle(color: Brand.muted)),
         Wrap(spacing: 8, children: [
           if (phone != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse('tel:$phone')), icon: const Icon(Icons.call, size: 18), label: const Text('Call')),
           if (wa != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse(wa), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat, size: 18), label: const Text('WhatsApp')),
@@ -139,6 +141,8 @@ class _RoommateScreenState extends State<RoommateScreen> {
         Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: score >= 75 ? Brand.tealLight : const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(10)),
             child: Text('$score', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: score >= 75 ? Brand.teal : const Color(0xFFD97706)))),
       ]),
+      Padding(padding: const EdgeInsets.only(top: 4), child: Text('Move in: ${m['move_in'] != null ? rmLabel(rmMoveIn, m['move_in'] as String, both: true) : m['move_in_month']}', style: const TextStyle(color: Brand.muted, fontSize: 12))),
+      ...backgroundLines(m).map((t) => Padding(padding: const EdgeInsets.only(top: 4), child: Text(t))),
       if (m['intro'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${m['intro']}')),
       const SizedBox(height: 6),
       for (final r in (match['reasons'] as List).take(4)) Text('✓ $r', style: const TextStyle(color: Brand.teal)),
@@ -167,7 +171,20 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
   late final intro = TextEditingController(text: i['intro'] ?? '');
   late String gender = i['gender'] ?? 'male', looking = i['looking_for_gender'] ?? 'any', occ = i['occupation_type'] ?? 'working', sharing = i['sharing_pref'] ?? 'any';
   late String food = l['food'] ?? 'any', smoking = l['smoking'] ?? 'no', sleep = l['sleep_schedule'] ?? 'flexible';
-  late DateTime moveIn = DateTime.tryParse('${i['move_in_date']}') ?? DateTime.now().add(const Duration(days: 14));
+  late String? moveIn = (i['move_in_when'] ?? i['move_in']) as String?;
+  late String? qualification = i['qualification'] as String?, studyHours = l['study_hours'] as String?;
+  late final Set<String> activities = {...((i['activities'] as List?) ?? []).cast<String>()};
+  late final Set<String> exams = {...((i['exams'] as List?) ?? []).cast<String>()};
+  late final Set<String> languages = {...((l['languages'] as List?) ?? []).cast<String>()};
+  late final subject = TextEditingController(text: i['qualification_subject'] ?? '');
+  late final course = TextEditingController(text: i['course'] ?? '');
+  late final college = TextEditingController(text: i['college'] ?? '');
+  late final examOther = TextEditingController(text: i['exam_other'] ?? '');
+  late final coaching = TextEditingController(text: i['coaching'] ?? '');
+  late final occupation = TextEditingController(text: i['occupation'] ?? '');
+  late final homeState = TextEditingController(text: i['home_state'] ?? (widget.initial == null ? 'Uttar Pradesh' : ''));
+  late final homeDistrict = TextEditingController(text: i['home_district'] ?? '');
+  late final homeVillage = TextEditingController(text: i['home_village'] ?? '');
   bool busy = false;
 
   Widget choice(String label, String v, List<(String, String)> o, void Function(String) on) => Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -175,14 +192,29 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
         Wrap(spacing: 6, runSpacing: 6, children: [for (final x in o) ChoiceChip(label: Text(x.$2), selected: v == x.$1, onSelected: (_) => setState(() => on(x.$1)))]),
       ]));
 
+  Widget multi(String label, Set<String> on, List<(String, String, String)> o, {bool both = true, int max = 5}) => Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final x in o) FilterChip(label: Text(both ? '${x.$2} / ${x.$3}' : x.$2), selected: on.contains(x.$1),
+            onSelected: (v) => setState(() { if (!v) { on.remove(x.$1); } else if (on.length < max) { on.add(x.$1); } }))]),
+      ]));
+
+  String? _t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+
   Future<void> save() async {
+    if (moveIn == null) { toast(context, 'Please choose when you want to move in. / कृपया शिफ़्ट होने का समय चुनें।', error: true); return; }
+    final working = activities.contains('working') || activities.isEmpty, preparing = activities.contains('preparing'), studying = activities.contains('studying');
+    final occType = activities.contains('working') ? 'working' : (studying || preparing) ? 'student' : activities.isNotEmpty ? 'other' : occ;
     setState(() => busy = true);
     try {
       await AppScope.read(context).api.put('roommate/profile', {
-        'display_name': name.text.trim(), 'age': int.tryParse(age.text) ?? 0, 'gender': gender, 'looking_for_gender': looking, 'occupation_type': occ,
+        'display_name': name.text.trim(), 'age': int.tryParse(age.text) ?? 0, 'gender': gender, 'looking_for_gender': looking, 'occupation_type': occType,
+        'occupation': working ? _t(occupation) : null, 'qualification': qualification, 'qualification_subject': _t(subject), 'activities': activities.toList(),
+        'course': studying ? _t(course) : null, 'college': studying ? _t(college) : null,
+        'exams': preparing ? exams.toList() : <String>[], 'exam_other': preparing && exams.contains('other') ? _t(examOther) : null, 'coaching': preparing ? _t(coaching) : null,
+        'home_state': _t(homeState), 'home_district': _t(homeDistrict), 'home_village': _t(homeVillage),
         'city_id': (i['city'] as Map?)?['id'] ?? 1, 'budget_min': (int.tryParse(bmin.text) ?? 0) * 100, 'budget_max': (int.tryParse(bmax.text) ?? 0) * 100,
-        'move_in_date': moveIn.toIso8601String().substring(0, 10), 'sharing_pref': sharing, 'intro': intro.text.trim().isEmpty ? null : intro.text.trim(),
-        'lifestyle': {'food': food, 'smoking': smoking, 'sleep_schedule': sleep},
+        'move_in_when': moveIn, 'sharing_pref': sharing, 'intro': intro.text.trim().isEmpty ? null : intro.text.trim(),
+        'lifestyle': {'food': food, 'smoking': smoking, 'sleep_schedule': sleep, 'study_hours': studyHours, 'languages': languages.toList()},
       });
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -201,19 +233,72 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
           TextField(controller: age, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Age', helperText: 'Others see an age band only')),
           choice('Gender', gender, const [('male', 'Male'), ('female', 'Female'), ('other', 'Other')], (v) => gender = v),
           choice('Live with', looking, const [('any', 'Anyone'), ('male', 'Male only'), ('female', 'Female only')], (v) => looking = v),
-          choice('I am', occ, const [('working', 'Working'), ('student', 'Student'), ('other', 'Other')], (v) => occ = v),
+          const _Section('Studies & work / पढ़ाई और काम', optional: true),
+          DropdownButtonFormField<String>(initialValue: qualification, isExpanded: true, decoration: const InputDecoration(labelText: 'Highest qualification / सबसे ऊँची पढ़ाई'),
+              items: [for (final q in rmQualifications) DropdownMenuItem(value: q.$1, child: Text('${q.$2} / ${q.$3}', overflow: TextOverflow.ellipsis))], onChanged: (v) => setState(() => qualification = v)),
+          TextField(controller: subject, maxLength: 80, decoration: const InputDecoration(labelText: 'Subject / stream (e.g. BSc Maths)')),
+          const Padding(padding: EdgeInsets.only(top: 12), child: Text('What are you doing now? (tick all that apply)\nअभी क्या कर रहे हैं? (जितने लागू हों, सब चुनें)', style: TextStyle(fontWeight: FontWeight.w600))),
+          for (final a in rmActivities) CheckboxListTile(dense: true, contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading,
+              title: Text(a.$2), subtitle: Text(a.$3), value: activities.contains(a.$1),
+              onChanged: (v) => setState(() => v == true ? activities.add(a.$1) : activities.remove(a.$1))),
+          if (activities.contains('studying')) ...[
+            TextField(controller: course, maxLength: 80, decoration: const InputDecoration(labelText: 'Course (e.g. BA 2nd year)')),
+            TextField(controller: college, maxLength: 120, decoration: const InputDecoration(labelText: 'College')),
+          ],
+          if (activities.contains('preparing')) ...[
+            multi('Which exam? (up to 5) / कौन सी परीक्षा?', exams, rmExams, both: false),
+            if (exams.contains('other')) TextField(controller: examOther, maxLength: 60, decoration: const InputDecoration(labelText: 'Other exam')),
+            TextField(controller: coaching, maxLength: 120, decoration: const InputDecoration(labelText: 'Coaching (optional)')),
+          ],
+          if (activities.contains('working') || activities.isEmpty) TextField(controller: occupation, maxLength: 100, decoration: const InputDecoration(labelText: 'Job / business (optional)')),
+          const _Section('Home town / आप कहाँ के रहने वाले हैं', optional: true),
+          TextField(controller: homeState, maxLength: 60, decoration: const InputDecoration(labelText: 'State / राज्य')),
+          TextField(controller: homeDistrict, maxLength: 80, decoration: const InputDecoration(labelText: 'District / ज़िला (e.g. Sitapur)')),
+          TextField(controller: homeVillage, maxLength: 80, decoration: const InputDecoration(labelText: 'Village / town / गाँव या कस्बा')),
+          const Text('🔒 Others see only your district and state. Your village shows only after you both accept the connection.\n🔒 दूसरों को सिर्फ़ ज़िला और राज्य दिखेगा। गाँव का नाम तभी दिखेगा जब आप दोनों जुड़ना स्वीकार करें।', style: TextStyle(color: Brand.muted, fontSize: 12)),
+          const _Section('What you are looking for / आपको क्या चाहिए'),
           const SizedBox(height: 12),
           Row(children: [Expanded(child: TextField(controller: bmin, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Budget from ₹'))), const SizedBox(width: 12), Expanded(child: TextField(controller: bmax, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Budget up to ₹')))]),
-          ListTile(contentPadding: EdgeInsets.zero, title: const Text('Move-in date'), subtitle: Text(dateIN(moveIn.toIso8601String())), trailing: const Icon(Icons.calendar_today),
-              onTap: () async { final d = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 364)), initialDate: moveIn.isBefore(DateTime.now()) ? DateTime.now() : moveIn); if (d != null) setState(() => moveIn = d); }),
+          choice('When do you want to move in? / कब शिफ़्ट होना है?', moveIn ?? '', [for (final x in rmMoveIn) (x.$1, '${x.$2} / ${x.$3}')], (v) => moveIn = v),
           choice('Room', sharing, const [('any', 'Either'), ('shared', 'Shared OK'), ('private', 'Private only')], (v) => sharing = v),
           choice('Food', food, const [('veg', 'Veg'), ('eggetarian', 'Eggetarian'), ('nonveg', 'Non-veg'), ('any', 'No preference')], (v) => food = v),
           choice('Smoking', smoking, const [('no', 'Non-smoker'), ('outside', 'Outside only'), ('yes', 'Smoker')], (v) => smoking = v),
           choice('Sleep', sleep, const [('early', 'Early'), ('late', 'Night owl'), ('flexible', 'Flexible')], (v) => sleep = v),
+          choice('Study / work hours / पढ़ाई-काम का समय', studyHours ?? '', [for (final x in rmStudyHours) (x.$1, '${x.$2} / ${x.$3}')], (v) => studyHours = v),
+          multi('Languages you speak / भाषाएँ', languages, rmLanguages, max: 5),
           const SizedBox(height: 12),
           TextField(controller: intro, maxLines: 3, maxLength: 600, decoration: const InputDecoration(labelText: 'Short intro')),
-          const Text('Preferred localities and more lifestyle details can be set on the website.', style: TextStyle(color: Brand.muted, fontSize: 12)),
+          const Text('Preferred localities, drinking, guests and cleanliness can be set on the website.', style: TextStyle(color: Brand.muted, fontSize: 12)),
         ]),
         bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: busy ? null : save, child: Text(busy ? 'Saving…' : 'Save & see matches')))),
       );
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.title, {this.optional = false});
+  final String title;
+  final bool optional;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 24, bottom: 4),
+        child: Text.rich(TextSpan(text: title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16), children: [
+          if (optional) const TextSpan(text: '  (optional / ज़रूरी नहीं)', style: TextStyle(fontWeight: FontWeight.w400, fontSize: 12, color: Brand.muted)),
+        ])),
+      );
+}
+
+/// Studies, exam preparation and home town — one short line each, only what they filled in.
+List<String> backgroundLines(Map m) {
+  final acts = ((m['activities'] as List?) ?? []).cast<String>();
+  final q = m['qualification'] == null ? null : rmLabel(rmQualifications, m['qualification'] as String).replaceAll(RegExp(r' \(.*\)$'), '');
+  final study = [q, m['qualification_subject']].whereType<String>().join(' · ');
+  final exams = ((m['exams'] as List?) ?? []).cast<String>().map((e) => e == 'other' ? (m['exam_other'] as String? ?? 'Other') : rmLabel(rmExams, e)).join(', ');
+  final now = [
+    if (acts.contains('studying')) [m['course'], m['college']].whereType<String>().join(', ').isEmpty ? 'Studying in college' : [m['course'], m['college']].whereType<String>().join(', '),
+    if (acts.contains('preparing')) exams.isEmpty ? 'Preparing for a competitive exam' : 'Preparing for $exams',
+    if (acts.contains('working')) (m['occupation'] as String?) ?? 'Working',
+    if (acts.contains('job_seeking')) 'Looking for a job',
+  ].join(' · ');
+  final home = [m['home_village'], m['home_district'], m['home_state']].whereType<String>().join(', ');
+  return [if (study.isNotEmpty) '🎓 $study', if (now.isNotEmpty) '📚 $now', if (home.isNotEmpty) '🏠 From: $home'];
 }
