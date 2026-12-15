@@ -21,8 +21,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       { href: "/dashboard/enquiries", label: "My enquiries", icon: "search" },
       { href: "/dashboard/visits", label: "Visits", icon: "calendar", badge: c.upcoming_visits },
       { href: "/dashboard/plan", label: "Contact plan", icon: "phone" },
-      // Owners don't look for roommates; an account that is also a renter still sees it.
-      ...(!isOwnerRole(me) || me.roles.includes("tenant") ? [{ href: "/dashboard/roommate", label: "Roommates", icon: "user-plus", badge: c.roommate_requests }] : []),
+      // Owners (including renters who later listed a property) don't see roommate matching: keeps the menu simple.
+      ...(!isOwnerRole(me) ? [{ href: "/dashboard/roommate", label: "Roommates", icon: "user-plus", badge: c.roommate_requests }] : []),
       { href: "/dashboard/notifications", label: "Notifications", icon: "star", badge: c.unread_notifications },
       { href: "/dashboard/profile", label: "Profile & settings", icon: "users" },
     ]} footer={isOwnerRole(me) ? <Link href="/owner" className="btn-accent w-full">Owner dashboard →</Link> : <Link href="/owner" className="block text-center text-xs text-ink-500 underline hover:text-brand-700">Own a place too? List it free</Link>}>
