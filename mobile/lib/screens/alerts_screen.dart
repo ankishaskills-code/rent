@@ -12,7 +12,7 @@ Future<void> saveSearchAlert(BuildContext context, Map<String, dynamic> filters,
   if (!context.mounted) return;
   final body = <String, dynamic>{'city': city};
   filters.forEach((k, v) {
-    if (const ['sort', 'page', 'per_page', 'view'].contains(k) || v == null || v == '' || (v is List && v.isEmpty)) return;
+    if (const ['sort', 'seed', 'page', 'per_page', 'view'].contains(k) || v == null || v == '' || (v is List && v.isEmpty)) return;
     body[k] = v;
   });
   try {

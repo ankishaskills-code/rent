@@ -23,7 +23,7 @@ class PropertySearchController extends Controller
 {
     private const CARD_WITH = ['category', 'locality', 'city', 'owner.ownerProfile', 'thumbnail'];
 
-    public const SORTS = ['relevance', 'latest', 'rent_asc', 'rent_desc', 'updated', 'featured'];
+    public const SORTS = ['relevance', 'latest', 'rent_asc', 'rent_desc', 'updated', 'featured', 'random'];
 
     /**
      * GET /properties — public search. Rent filters are in RUPEES for readable URLs; responses are in paise.
@@ -51,6 +51,8 @@ class PropertySearchController extends Controller
             'sort' => ['nullable', Rule::in(self::SORTS)],
             'view' => ['nullable', Rule::in(['list', 'map'])],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
+            // sort=random: the same seed gives the same order, so page 2 continues page 1 without repeats.
+            'seed' => ['nullable', 'integer', 'between:1,2147483647'],
         ]);
 
         $citySlug = $f['city'] ?? Setting::get('default_city', 'lakhimpur-kheri');
@@ -69,7 +71,7 @@ class PropertySearchController extends Controller
             return response()->json(['data' => $markers, 'meta' => ['count' => $markers->count(), 'capped' => $markers->count() === 300]]);
         }
 
-        $this->applySort($query, $f['sort'] ?? 'relevance');
+        $this->applySort($query, $f['sort'] ?? 'relevance', (int) ($f['seed'] ?? random_int(1, 2147483647)));
 
         $page = $query->with(self::CARD_WITH)
             ->withCount(['images' => fn ($q) => $q->where('status', 'ready')])
@@ -207,7 +209,7 @@ class PropertySearchController extends Controller
      */
     private function countFor(Builder $query, City $city, array $f): int
     {
-        $filters = collect($f)->except(['sort', 'view', 'per_page'])->sortKeys()->all();
+        $filters = collect($f)->except(['sort', 'view', 'per_page', 'seed'])->sortKeys()->all();
         $key = 'search-count:v1:'.$city->id.':'.md5(json_encode($filters));
         if (($cached = Cache::get($key)) !== null) {
             return (int) $cached;
@@ -220,7 +222,7 @@ class PropertySearchController extends Controller
         return $total;
     }
 
-    private function applySort(Builder $q, string $sort): void
+    private function applySort(Builder $q, string $sort, int $seed = 1): void
     {
         // Orders match the (city_id, status, owner_hidden, …) indexes so MySQL reads one page from the index.
         match ($sort) {
@@ -229,6 +231,8 @@ class PropertySearchController extends Controller
             'rent_asc' => $q->orderBy('rent')->orderBy('properties.id'),
             'rent_desc' => $q->orderByDesc('rent'),
             'updated' => $q->orderByDesc('properties.updated_at'),
+            // A shuffled order for the app's home screen, so every visitor sees different listings.
+            'random' => $q->orderByRaw('RAND(?)', [$seed]),
             default => $q->orderByDesc('sort_rank')->orderByDesc('published_at'), // featured → premium → newest
         };
         if ($sort !== 'rent_asc') {

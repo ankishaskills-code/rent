@@ -72,6 +72,20 @@ class PropertySearchTest extends TestCase
         $this->getJson('/api/v1/properties')->assertJsonPath('data.0.badges.featured', true)->assertJsonPath('data.3.badges.featured', false);
     }
 
+    public function test_random_order_is_stable_per_seed_and_pages_do_not_repeat(): void
+    {
+        Property::factory()->count(12)->active()->create();
+        $all = fn ($seed) => [...$this->ids($this->getJson("/api/v1/properties?sort=random&seed=$seed&per_page=6")),
+            ...$this->ids($this->getJson("/api/v1/properties?sort=random&seed=$seed&per_page=6&page=2"))];
+
+        $first = $all(11);
+        $this->assertCount(12, array_unique($first)); // page 2 continues page 1 — no repeats, none missing
+        $this->assertSame($first, $all(11)); // same seed, same order
+        $orders = collect([22, 33, 44, 55])->map(fn ($s) => $all($s));
+        $this->assertTrue($orders->contains(fn ($o) => $o !== $first)); // other seeds shuffle differently
+        $this->getJson('/api/v1/properties?sort=random')->assertOk(); // seed is optional
+    }
+
     public function test_keyword_search_pagination_and_empty_result(): void
     {
         $this->make(['title' => 'Furnished room near railway station']);

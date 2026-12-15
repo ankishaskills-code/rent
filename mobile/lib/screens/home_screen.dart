@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../core/config.dart';
@@ -6,6 +8,7 @@ import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
+import '../widgets/listing_carousel.dart';
 import 'listing_screen.dart';
 import 'roommate_screen.dart';
 
@@ -17,7 +20,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<PropertyCard> featured = [], latest = [], pgs = [];
+  List<PropertyCard> featured = [];
+  /// A new shuffle on every app start and every pull-to-refresh, so each visitor sees different listings first.
+  int seed = Random().nextInt(1 << 30) + 1;
   List<Locality> popular = [];
   bool loading = true;
   String? error;
@@ -33,20 +38,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> load() async {
     final api = AppScope.read(context).api;
-    setState(() { loading = true; error = null; });
+    setState(() { loading = true; error = null; seed = Random().nextInt(1 << 30) + 1; });
     try {
       final r = await Future.wait([
         api.get('properties', {'city': AppConfig.defaultCity, 'sort': 'featured', 'per_page': 6}),
-        api.get('properties', {'city': AppConfig.defaultCity, 'sort': 'latest', 'per_page': 6}),
-        api.get('properties', {'city': AppConfig.defaultCity, 'category': 'pg', 'beds_available': 1, 'per_page': 4}),
         api.get('cities/${AppConfig.defaultCity}/localities'),
       ]);
       List<PropertyCard> cards(dynamic x) => (x['data'] as List).map((e) => PropertyCard.from(Map<String, dynamic>.from(e))).toList();
       setState(() {
         featured = cards(r[0]).where((p) => p.featured).toList();
-        latest = cards(r[1]);
-        pgs = cards(r[2]);
-        popular = (r[3]['data'] as List).map((e) => Locality.from(Map<String, dynamic>.from(e))).where((l) => l.popular).toList();
+        popular = (r[1]['data'] as List).map((e) => Locality.from(Map<String, dynamic>.from(e))).where((l) => l.popular).toList();
       });
     } catch (e) {
       setState(() => error = errText(e));
@@ -75,6 +76,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     ]);
+  }
+
+  /// Shuffled with this visit's seed; "View all" opens the same shuffled order in Search.
+  Widget carousel(String title, Map<String, dynamic> filters) {
+    final f = {...filters, 'sort': 'random', 'seed': seed};
+    return ListingCarousel(key: ValueKey('$title$seed'), title: title, query: {'city': AppConfig.defaultCity, ...f}, onViewAll: () => widget.onSearch(f), onOpen: open);
   }
 
   @override
@@ -126,8 +133,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           if (loading) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           strip(context.t('Featured', 'फ़ीचर्ड'), featured, {'sort': 'featured'}),
-          strip(context.t('Just listed', 'अभी-अभी जुड़ीं'), latest, {'sort': 'latest'}),
-          strip(context.t('PGs with beds free', 'जिन पीजी में बेड खाली हैं'), pgs, {'category': 'pg', 'beds_available': 1}),
+          if (!loading) ...[
+            carousel(context.t('Homes for you', 'आपके लिए घर'), {}),
+            carousel(context.t('PGs with beds free', 'जिन पीजी में बेड खाली हैं'), {'category': 'pg', 'beds_available': 1}),
+          ],
           Padding(
             padding: const EdgeInsets.all(16),
             child: Card(

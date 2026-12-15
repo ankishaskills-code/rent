@@ -71,7 +71,7 @@ class SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  int get activeCount => filters.keys.where((k) => !const ['sort', 'q'].contains(k)).length;
+  int get activeCount => filters.keys.where((k) => !const ['sort', 'seed', 'q'].contains(k)).length;
 
   Future<void> openFilters() async {
     final res = await showModalBottomSheet<Map<String, dynamic>>(
