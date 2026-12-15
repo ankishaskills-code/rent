@@ -18,8 +18,9 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<Shell> {
+class _ShellState extends State<Shell> with WidgetsBindingObserver {
   int _tab = 0;
+  DateTime? _lastUpdateCheck;
   final _searchKey = GlobalKey<SearchScreenState>();
   void setTab(int i) => setState(() => _tab = i);
 
@@ -27,11 +28,37 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     // Offer a newer app version (the app is installed from the website, so nothing else tells users).
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkForUpdate());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Most people don't close the app, they switch back to it — so check again when it comes back
+  /// to the screen (at most once an hour).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final last = _lastUpdateCheck;
+    if (last == null || DateTime.now().difference(last) > const Duration(hours: 1)) _checkForUpdate();
+  }
+
+  bool _checking = false;
+  Future<void> _checkForUpdate() async {
+    if (_checking || !mounted) return;
+    _checking = true;
+    _lastUpdateCheck = DateTime.now();
+    try {
       final checker = AppScope.read(context).updateChecker;
       final update = await checker?.check();
       if (update != null && mounted) await AppUpdateChecker.show(context, update, checker!);
-    });
+    } finally {
+      _checking = false;
+    }
   }
 
   @override
