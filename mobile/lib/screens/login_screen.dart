@@ -10,6 +10,8 @@ import '../state/app_state.dart';
 import '../widgets/common.dart';
 import '../services/diagnostics.dart';
 import 'help_screen.dart';
+import 'roommate_screen.dart';
+import '../services/push.dart';
 import 'web_login_screen.dart';
 
 /// OTP login / sign-up. Used inline (tabs) or pushed as a page; pops itself on success when pushed.
@@ -136,16 +138,31 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _finishFirebase(String token) async {
     setState(() { busy = true; error = null; idToken = token; });
     try {
-      final ok = await AppScope.read(context).firebaseLogin(token, name: isNew ? _name.text.trim() : null, role: isNew ? role : null);
+      final ok = await AppScope.read(context).firebaseLogin(token, name: isNew ? _name.text.trim() : null, role: isNew ? _serverRole : null);
       if (!ok) {
         if (mounted) setState(() => isNew = true);
         return;
       }
-      if (mounted && Navigator.canPop(context) && ModalRoute.of(context)?.isFirst == false) Navigator.pop(context, true);
+      _done();
     } on ApiException catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  /// "Looking for a roommate" is a tenant account; the choice only decides where we go next.
+  String get _serverRole => role == 'roommate' ? 'tenant' : role;
+
+  /// After login: close this page if it was opened on top of another; a new "roommate" sign-up goes to the roommate profile form.
+  void _done() {
+    if (!mounted) return;
+    final roommate = isNew && role == 'roommate';
+    final pushed = Navigator.canPop(context) && ModalRoute.of(context)?.isFirst == false;
+    if (pushed) {
+      Navigator.pop(context, true);
+    } else if (roommate) {
+      PushService.navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const RoommateScreen(openForm: true)));
     }
   }
 
@@ -163,8 +180,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() { busy = true; error = null; });
     try {
-      await AppScope.read(context).verifyOtp(_phone.text, _code.text, name: isNew ? _name.text.trim() : null, role: isNew ? role : null);
-      if (mounted && Navigator.canPop(context) && ModalRoute.of(context)?.isFirst == false) Navigator.pop(context, true);
+      await AppScope.read(context).verifyOtp(_phone.text, _code.text, name: isNew ? _name.text.trim() : null, role: isNew ? _serverRole : null);
+      _done();
     } on ApiException catch (e) {
       setState(() => error = e.message);
     } finally {
@@ -229,7 +246,7 @@ class _LoginScreenState extends State<LoginScreen> {
               groupValue: role,
               onChanged: (v) => setState(() => role = v!),
               child: Column(children: [
-                for (final r in const [('tenant', 'I\'m looking for a place'), ('owner', 'I\'m a property owner'), ('pg_owner', 'I run a PG / hostel'), ('agent', 'I\'m an agent')])
+                for (final r in const [('tenant', 'I\'m looking for a place'), ('roommate', 'I\'m looking for a roommate'), ('owner', 'I\'m a property owner'), ('pg_owner', 'I run a PG / hostel'), ('agent', 'I\'m an agent')])
                   RadioListTile<String>(contentPadding: EdgeInsets.zero, value: r.$1, title: Text(r.$2)),
               ]),
             ),

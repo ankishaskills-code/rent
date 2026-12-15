@@ -9,7 +9,9 @@ import 'chat_screen.dart';
 import 'login_screen.dart';
 
 class RoommateScreen extends StatefulWidget {
-  const RoommateScreen({super.key});
+  const RoommateScreen({super.key, this.openForm = false});
+  /// Right after signing up as "looking for a roommate": open the profile form straight away.
+  final bool openForm;
   @override
   State<RoommateScreen> createState() => _RoommateScreenState();
 }
@@ -25,7 +27,11 @@ class _RoommateScreenState extends State<RoommateScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!await LoginScreen.require(context, reason: 'Log in to find a roommate.')) { if (mounted) Navigator.pop(context); return; }
-      load();
+      await load();
+      if (widget.openForm && mounted && mine == null) {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateProfileForm()));
+        if (mounted) load();
+      }
     });
   }
 

@@ -6,8 +6,8 @@ import { useTx } from "./LocaleProvider";
 
 type Step = "phone" | "otp" | "signup";
 export type AuthConfig = { phone_provider: "server" | "firebase"; firebase: FirebaseWebConfig | null };
-const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats, PGs or roommates"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"], ["agent", "I'm an agent", "List on behalf of owners"]];
-const ROLES_HI: Record<string, [string, string]> = { tenant: ["मुझे रहने की जगह चाहिए", "कमरा, फ़्लैट, पीजी या रूममेट"], owner: ["मैं प्रॉपर्टी मालिक हूँ", "मकान, फ़्लैट या कमरा किराये पर दें"], pg_owner: ["मैं पीजी / हॉस्टल चलाता हूँ", "कमरे और बेड संभालें"], agent: ["मैं एजेंट हूँ", "मालिकों की ओर से प्रॉपर्टी डालें"] };
+const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats or PGs"], ["roommate", "I'm looking for a roommate", "Find someone to share a room or flat with"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"], ["agent", "I'm an agent", "List on behalf of owners"]];
+const ROLES_HI: Record<string, [string, string]> = { tenant: ["मुझे रहने की जगह चाहिए", "कमरा, फ़्लैट या पीजी"], roommate: ["मुझे रूममेट चाहिए", "कमरा या फ़्लैट साझा करने के लिए साथी खोजें"], owner: ["मैं प्रॉपर्टी मालिक हूँ", "मकान, फ़्लैट या कमरा किराये पर दें"], pg_owner: ["मैं पीजी / हॉस्टल चलाता हूँ", "कमरे और बेड संभालें"], agent: ["मैं एजेंट हूँ", "मालिकों की ओर से प्रॉपर्टी डालें"] };
 
 async function post(action: string, body: unknown) {
   const res = await fetch(`/api/auth/${action}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-RM-CSRF": "1" }, body: JSON.stringify(body) });
@@ -88,6 +88,9 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
     } finally { setBusy(false); }
   }
 
+  // "Looking for a roommate" is a tenant account; the choice only decides where we go after sign-up.
+  const serverRole = role === "roommate" ? "tenant" : role;
+
   async function verify(e?: React.FormEvent, codeOverride?: string) {
     e?.preventDefault();
     setBusy(true); setError("");
@@ -100,12 +103,13 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           token = await confirmFirebaseCode(fb, confirmation.current, codeOverride ?? code);
           setIdToken(token);
         }
-        const r = await post("firebase", { id_token: token, ...(step === "signup" ? { name, role } : {}), device_name: "Web browser" });
+        const r = await post("firebase", { id_token: token, ...(step === "signup" ? { name, role: serverRole } : {}), device_name: "Web browser" });
         if (r.needs_signup) { setIsNew(true); setStep("signup"); setBusy(false); return; }
       } else {
-        await post("otp-verify", { phone, code: codeOverride ?? code, ...(isNew ? { name, role } : {}), device_name: "Web browser" });
+        await post("otp-verify", { phone, code: codeOverride ?? code, ...(isNew ? { name, role: serverRole } : {}), device_name: "Web browser" });
       }
-      window.location.href = safeNext(next);
+      // A new "looking for a roommate" account goes straight to the roommate profile form.
+      window.location.href = isNew && role === "roommate" && !next ? "/dashboard/roommate/edit" : safeNext(next);
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }
 
