@@ -142,11 +142,24 @@ class RoommateTest extends TestCase
         // Sender can't accept own request
         $this->actingAs($a)->patchJson("/api/v1/roommate/connections/{$connId}", ['action' => 'accept'])->assertForbidden();
 
-        $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=received')->assertJsonCount(1, 'data');
+        // Numbers stay private until the request is accepted
+        $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=received')->assertJsonCount(1, 'data')->assertJsonPath('data.0.with.phone', null);
+        $this->actingAs($a)->getJson('/api/v1/roommate/connections?type=sent')->assertJsonPath('data.0.with.phone', null);
+        $this->assertStringNotContainsString($b->phone, $this->actingAs($a)->getJson('/api/v1/roommate/profiles/'.$bProfile)->getContent());
         $convId = $this->actingAs($b)->patchJson("/api/v1/roommate/connections/{$connId}", ['action' => 'accept'])
             ->assertOk()->assertJsonPath('data.status', 'accepted')->json('data.conversation_id');
         $this->assertNotNull($convId);
         $this->assertSame('connection_accepted', $a->notifications()->latest()->first()->data['event']);
+
+        // After accepting, both see each other's number
+        $this->actingAs($a)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.phone', '+'.$b->phone)
+            ->assertJsonPath('data.0.with.whatsapp_url', 'https://wa.me/'.$b->phone);
+        $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.phone', '+'.$a->phone);
+
+        // A block hides the numbers again
+        \App\Models\Block::create(['blocker_id' => $b->id, 'blocked_id' => $a->id]);
+        $this->actingAs($a)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.phone', null);
+        \App\Models\Block::query()->delete();
 
         $this->actingAs($a)->postJson("/api/v1/conversations/{$convId}/messages", ['body' => 'Great, shall we meet Sunday?'])->assertCreated();
         $this->actingAs($b)->getJson('/api/v1/dashboard')->assertJsonPath('data.unread_messages', 1);

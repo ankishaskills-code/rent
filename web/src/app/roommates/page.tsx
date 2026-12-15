@@ -33,7 +33,7 @@ export default async function RoommatesLanding() {
         </div>
       </section>
       <section className="mt-12 grid gap-4 sm:grid-cols-3">
-        {[["shield", "Private by default", "Others see an age band and move-in month — never your exact age, date or phone number."], ["chat", "Chat after both agree", "Send a request; chat opens only when they accept. Block or report anytime."], ["check", "Honest matching", "Scores compare stated preferences only. They don't guarantee compatibility or safety — meet in public first."]].map(([i, h, d]) => (
+        {[["shield", "Private by default", "Others see an age band and move-in month — never your exact age, date or phone number."], ["chat", "Number shared only if you accept", "Profiles are visible only to logged-in users. Your mobile number is shared only when you accept a request — then you can call, WhatsApp or chat. Block or report anytime."], ["check", "Honest matching", "Scores compare stated preferences only. They don't guarantee compatibility or safety — meet in public first."]].map(([i, h, d]) => (
           <div key={h} className="card p-5"><Icon name={i} className="h-6 w-6 text-brand-600" /><p className="mt-2 font-semibold">{h}</p><p className="mt-1 text-sm text-ink-700">{d}</p></div>
         ))}
       </section>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { apiGet } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
 import type { Connection, Match, RoommateProfile } from "@/lib/roommate-types";
@@ -47,8 +48,13 @@ export default async function RoommatePage({ searchParams }: { searchParams: Pro
           <li key={c.id} className="card flex flex-wrap items-center gap-3 p-4">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-100 font-bold text-brand-700">{c.with.display_name.charAt(0)}</span>
             <div className="min-w-0 flex-1"><p className="font-semibold">{c.with.display_name}</p>{c.message && <p className="text-sm text-ink-500">“{c.message}”</p>}<p className="text-xs text-ink-500">{relativeTime(c.created_at)}</p></div>
-            {tab === "requests" && <><Action path={`roommate/connections/${c.id}`} method="PATCH" body={{ action: "accept" }} label="Accept" className="btn-primary px-3 py-1.5 text-sm" /><Action path={`roommate/connections/${c.id}`} method="PATCH" body={{ action: "reject" }} label="Decline" /></>}
+            {tab === "requests" && <><Action path={`roommate/connections/${c.id}`} method="PATCH" body={{ action: "accept" }} label="Accept" className="btn-primary px-3 py-1.5 text-sm"
+              confirm={`Accept ${c.with.display_name}'s request? You will both see each other's mobile number and can chat.`} /><Action path={`roommate/connections/${c.id}`} method="PATCH" body={{ action: "reject" }} label="Decline" /></>}
             {tab === "sent" && <Action path={`roommate/connections/${c.id}`} method="PATCH" body={{ action: "cancel" }} label="Cancel request" />}
+            {tab === "connected" && c.with.phone && <>
+              <a href={`tel:${c.with.phone}`} className="btn-outline px-3 py-1.5 text-sm"><Icon name="phone" className="h-4 w-4" /> {c.with.phone}</a>
+              {c.with.whatsapp_url && <a href={c.with.whatsapp_url} target="_blank" rel="noopener noreferrer" className="btn-outline px-3 py-1.5 text-sm"><Icon name="whatsapp" className="h-4 w-4" /> WhatsApp</a>}
+            </>}
             {tab === "connected" && c.conversation_id && <Link href={`/dashboard/messages/${c.conversation_id}`} className="btn-primary px-3 py-1.5 text-sm">Chat</Link>}
           </li>
         ))}

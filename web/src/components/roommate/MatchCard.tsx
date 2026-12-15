@@ -16,7 +16,7 @@ export function MatchCard({ p, match, connection }: { p: RoommateProfile; match:
   const tone = match.score >= 75 ? "text-brand-700 bg-brand-50" : match.score >= 50 ? "text-accent-600 bg-accent-500/10" : "text-ink-700 bg-ink-100";
 
   async function connect() {
-    try { await api("roommate/connections", { body: { profile_id: p.id, message: note || undefined } }); setMsg("Request sent! Chat opens if they accept."); setOpen(false); router.refresh(); }
+    try { await api("roommate/connections", { body: { profile_id: p.id, message: note || undefined } }); setMsg("Request sent! If they accept, you will both see each other's mobile number and can chat."); setOpen(false); router.refresh(); }
     catch (e) { setMsg(e instanceof ClientApiError ? e.message : "Couldn't send."); }
   }
   async function report() {
@@ -50,12 +50,13 @@ export function MatchCard({ p, match, connection }: { p: RoommateProfile; match:
       </div>
       {p.linked_listing && <Link href={p.linked_listing.url_path} className="mt-2 text-sm text-brand-700 underline">See their room: {p.linked_listing.title}</Link>}
       <div className="mt-auto pt-4">
-        {connection?.status === "accepted" ? <Link href="/dashboard/roommate?tab=connected" className="btn-outline w-full">Connected — open chat</Link>
+        {connection?.status === "accepted" ? <Link href="/dashboard/roommate?tab=connected" className="btn-outline w-full">Connected — see number & chat</Link>
           : connection?.status === "pending_sent" ? <p className="text-center text-sm text-ink-500">Request sent · waiting for reply</p>
           : connection?.status === "pending_received" ? <Link href="/dashboard/roommate?tab=requests" className="btn-primary w-full">They want to connect — respond</Link>
           : open ? (
             <div className="space-y-2">
               <textarea className="input" maxLength={300} placeholder="Say hi (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+              <p className="text-xs text-ink-500">Your mobile number stays hidden. It is shared only if they accept your request.</p>
               <div className="flex gap-2"><button className="btn-primary flex-1" onClick={connect}>Send request</button><button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button></div>
             </div>
           ) : <button className="btn-primary w-full" onClick={() => setOpen(true)} disabled={connection?.status === "rejected"}>{connection?.status === "rejected" ? "Not available" : "Connect"}</button>}

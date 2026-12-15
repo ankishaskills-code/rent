@@ -7,4 +7,4 @@ export type RoommateProfile = {
 };
 export type Match = { score: number; breakdown: Record<string, number>; reasons: string[]; cautions: string[] };
 export type Connection = { id: number; status: string; direction: "sent" | "received"; message: string | null;
-  with: { user_id: number; profile_id: number | null; display_name: string }; conversation_id: number | null; created_at: string };
+  with: { user_id: number; profile_id: number | null; display_name: string; phone?: string | null; whatsapp_url?: string | null }; conversation_id: number | null; created_at: string };

@@ -105,7 +105,7 @@ class RoommateConnectionController extends Controller
             $this->messaging->open('roommate', $c->id, [$c->requester_id, $c->receiver_id]);
         });
         User::find($c->requester_id)->notify(new ActivityNotification('connection_accepted', 'Roommate request accepted',
-            ($me->roommateProfile?->display_name ?? $me->displayName()).' accepted your request. You can chat now.', ['connection_id' => $c->id]));
+            ($me->roommateProfile?->display_name ?? $me->displayName()).' accepted your request. You can now see each other\'s mobile number and chat.', ['connection_id' => $c->id]));
 
         return response()->json(['data' => $this->present($c->load('requester.roommateProfile', 'receiver.roommateProfile'), $me)]);
     }
@@ -114,6 +114,8 @@ class RoommateConnectionController extends Controller
     {
         $sent = $c->requester_id === $me->id;
         $other = $sent ? $c->receiver : $c->requester;
+        // Mobile numbers are shared only once the request is accepted (both agreed), and never across a block.
+        $phone = $c->status === 'accepted' && ! Block::between($c->requester_id, $c->receiver_id) ? $other->phone : null;
 
         return [
             'id' => $c->id,
@@ -121,7 +123,9 @@ class RoommateConnectionController extends Controller
             'direction' => $sent ? 'sent' : 'received',
             'message' => $c->message,
             'with' => ['user_id' => $other->id, 'profile_id' => $other->roommateProfile?->id,
-                'display_name' => $other->roommateProfile?->display_name ?? $other->displayName()],
+                'display_name' => $other->roommateProfile?->display_name ?? $other->displayName(),
+                'phone' => $phone ? '+'.$phone : null,
+                'whatsapp_url' => $phone ? 'https://wa.me/'.$phone : null],
             'conversation_id' => $c->status === 'accepted'
                 ? Conversation::where('context_type', 'roommate')->where('context_id', $c->id)->value('id') : null,
             'created_at' => $c->created_at,

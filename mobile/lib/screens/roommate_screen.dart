@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/format.dart';
 import '../core/theme.dart';
@@ -48,12 +49,41 @@ class _RoommateScreenState extends State<RoommateScreen> {
     }
   }
 
+  /// A connection both people accepted: their number (call / WhatsApp) and the chat.
+  Widget _connectedCard(Map c) {
+    final w = c['with'] as Map;
+    final phone = w['phone'] as String?;
+    final wa = w['whatsapp_url'] as String?;
+    void openChat() => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: c['conversation_id'] as int, title: '${w['display_name']}', otherUserId: w['user_id'] as int?)));
+    return Card(child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${w['display_name']}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        if (phone != null) Text(phone, style: const TextStyle(color: Brand.muted)),
+        Wrap(spacing: 8, children: [
+          if (phone != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse('tel:$phone')), icon: const Icon(Icons.call, size: 18), label: const Text('Call')),
+          if (wa != null) TextButton.icon(onPressed: () => launchUrl(Uri.parse(wa), mode: LaunchMode.externalApplication), icon: const Icon(Icons.chat, size: 18), label: const Text('WhatsApp')),
+          if (c['conversation_id'] != null) TextButton.icon(onPressed: openChat, icon: const Icon(Icons.chat_bubble_outline, size: 18), label: const Text('Chat')),
+        ]),
+      ]),
+    ));
+  }
+
   Future<void> connect(int profileId) async {
-    try { await AppScope.read(context).api.post('roommate/connections', {'profile_id': profileId}); if (mounted) toast(context, 'Request sent. Chat opens if they accept.'); load(); }
+    try { await AppScope.read(context).api.post('roommate/connections', {'profile_id': profileId}); if (mounted) toast(context, 'Request sent. Your number stays hidden; it is shared only if they accept.'); load(); }
     catch (e) { if (mounted) toast(context, errText(e), error: true); }
   }
 
-  Future<void> respond(int id, String action) async {
+  Future<void> respond(int id, String action, {String? name}) async {
+    if (action == 'accept') {
+      final ok = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+        title: const Text('Accept request?'),
+        content: Text('${name ?? 'They'} and you will see each other\'s mobile number and can chat. Accept only if you are comfortable.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Accept'))],
+      ));
+      if (ok != true) return;
+    }
+    if (!mounted) return;
     try { await AppScope.read(context).api.patch('roommate/connections/$id', {'action': action}); load(); }
     catch (e) { if (mounted) toast(context, errText(e), error: true); }
   }
@@ -79,12 +109,11 @@ class _RoommateScreenState extends State<RoommateScreen> {
           ListView(padding: const EdgeInsets.all(12), children: [
             if (requests.isEmpty) const EmptyState(icon: Icons.inbox_outlined, title: 'No requests'),
             for (final r in requests) Card(child: ListTile(title: Text('${(r['with'] as Map)['display_name']}'), subtitle: Text('${r['message'] ?? ''}'),
-                trailing: Wrap(spacing: 4, children: [IconButton.filled(onPressed: () => respond(r['id'] as int, 'accept'), icon: const Icon(Icons.check), tooltip: 'Accept'), IconButton.outlined(onPressed: () => respond(r['id'] as int, 'reject'), icon: const Icon(Icons.close), tooltip: 'Decline')]))),
+                trailing: Wrap(spacing: 4, children: [IconButton.filled(onPressed: () => respond(r['id'] as int, 'accept', name: '${(r['with'] as Map)['display_name']}'), icon: const Icon(Icons.check), tooltip: 'Accept'), IconButton.outlined(onPressed: () => respond(r['id'] as int, 'reject'), icon: const Icon(Icons.close), tooltip: 'Decline')]))),
           ]),
           ListView(padding: const EdgeInsets.all(12), children: [
             if (connected.isEmpty) const EmptyState(icon: Icons.chat_bubble_outline, title: 'No connections yet'),
-            for (final c in connected) Card(child: ListTile(title: Text('${(c['with'] as Map)['display_name']}'), trailing: const Icon(Icons.chat_bubble_outline),
-                onTap: c['conversation_id'] == null ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: c['conversation_id'] as int, title: '${(c['with'] as Map)['display_name']}', otherUserId: (c['with'] as Map)['user_id'] as int?))))),
+            for (final c in connected) _connectedCard(c),
           ]),
         ]),
       ),
@@ -110,7 +139,7 @@ class _RoommateScreenState extends State<RoommateScreen> {
       for (final c in (match['cautions'] as List).take(2)) Text('! $c', style: const TextStyle(color: Color(0xFFD97706))),
       const SizedBox(height: 8),
       if (conn == null) FilledButton(onPressed: () => connect(m['id'] as int), child: const Text('Connect'))
-      else Text(switch (conn['status']) { 'accepted' => 'Connected — see Connected tab', 'pending_sent' => 'Request sent', 'pending_received' => 'They want to connect — see Requests', _ => 'Not available' }, style: const TextStyle(color: Brand.muted)),
+      else Text(switch (conn['status']) { 'accepted' => 'Connected — number in Connected tab', 'pending_sent' => 'Request sent', 'pending_received' => 'They want to connect — see Requests', _ => 'Not available' }, style: const TextStyle(color: Brand.muted)),
     ])));
   }
 }
