@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "../Icon";
 import { NavLink } from "./NavLink";
+import { getTx } from "@/lib/tx";
 
 export type NavItem = { href: string; label: string; icon: string; badge?: number };
 
@@ -50,6 +51,13 @@ const STATUS_STYLE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800", requested: "bg-amber-100 text-amber-800", new: "bg-amber-100 text-amber-800", rescheduled: "bg-amber-100 text-amber-800", processing: "bg-amber-100 text-amber-800", created: "bg-amber-100 text-amber-800", open: "bg-amber-100 text-amber-800", draft: "bg-ink-100 text-ink-700",
   rejected: "bg-red-100 text-red-800", suspended: "bg-red-100 text-red-800", failed: "bg-red-100 text-red-800", spam: "bg-red-100 text-red-800", cancelled: "bg-red-100 text-red-800", expired: "bg-red-100 text-red-800",
 };
-export function StatusBadge({ status }: { status: string }) {
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLE[status] ?? "bg-ink-100 text-ink-700"}`}>{status.replace(/_/g, " ")}</span>;
+const STATUS_HI: Record<string, string> = {
+  active: "सक्रिय", confirmed: "पक्का", captured: "भुगतान हुआ", accepted: "स्वीकार", verified: "सत्यापित", responded: "जवाब मिला", ready: "तैयार", completed: "पूरा",
+  pending: "बाकी", requested: "अनुरोध भेजा", new: "नया", rescheduled: "समय बदला", processing: "प्रक्रिया में", created: "बनाया गया", open: "खुला", draft: "ड्राफ़्ट",
+  rejected: "अस्वीकार", suspended: "निलंबित", failed: "असफल", spam: "स्पैम", cancelled: "रद्द", expired: "समाप्त",
+  paused: "रुका हुआ", rented: "किराये पर गई", closed: "बंद", declined: "मना किया", sold_out: "भरा हुआ",
+};
+export async function StatusBadge({ status }: { status: string }) {
+  const { hi } = await getTx();
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${STATUS_STYLE[status] ?? "bg-ink-100 text-ink-700"}`}>{hi && STATUS_HI[status] ? STATUS_HI[status] : status.replace(/_/g, " ")}</span>;
 }

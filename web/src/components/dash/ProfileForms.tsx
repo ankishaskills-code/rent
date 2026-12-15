@@ -5,17 +5,19 @@ import { api, ClientApiError } from "@/lib/client";
 import { relativeTime } from "@/lib/format";
 import type { Me } from "@/lib/types";
 import { Action } from "./Action";
+import { useTx } from "../LocaleProvider";
 
 type Session = { id: number; device_name: string; last_used_at: string | null; is_current: boolean };
 type Blocked = { user_id: number; display_name: string | null };
 
 function useSubmit() {
+  const { t } = useTx();
   const router = useRouter();
   const [state, setState] = useState<{ busy: boolean; msg: string; err: boolean }>({ busy: false, msg: "", err: false });
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setState({ busy: true, msg: "", err: false });
     try { await fn(); setState({ busy: false, msg: ok, err: false }); router.refresh(); }
-    catch (e) { setState({ busy: false, msg: e instanceof ClientApiError ? e.message : "Failed.", err: true }); }
+    catch (e) { setState({ busy: false, msg: e instanceof ClientApiError ? e.message : t("Failed.", "नहीं हो सका।"), err: true }); }
   };
   return { ...state, run };
 }
@@ -25,6 +27,7 @@ function Msg({ s }: { s: { msg: string; err: boolean } }) {
 }
 
 export function ProfileForms({ me, sessions, blocks }: { me: Me; sessions: Session[]; blocks: Blocked[] }) {
+  const { t, hi } = useTx();
   const p = useSubmit(), pw = useSubmit(), av = useSubmit();
   const [name, setName] = useState(me.name ?? "");
   const [email, setEmail] = useState(me.email ?? "");
@@ -42,61 +45,61 @@ export function ProfileForms({ me, sessions, blocks }: { me: Me; sessions: Sessi
         name, email: email || null, locale,
         tenant_profile: { occupation_type: occ || null, gender: gender || null },
         ...(isOwner ? { owner_profile: { business_name: biz || null, gstin: gstin || null } } : {}),
-      } }), "Profile saved."); }}>
-        <h2 className="font-bold">Personal details</h2>
+      } }), t("Profile saved.", "प्रोफ़ाइल सेव हो गई।")); }}>
+        <h2 className="font-bold">{t("Personal details", "निजी जानकारी")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label><span className="label">Name</span><input className="input" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label><span className="label">Mobile</span><input className="input bg-ink-100" value={`+${me.phone}`} disabled /></label>
-          <label><span className="label">Email (for invoices)</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          <label><span className="label">Language</span><select className="input" value={locale} onChange={(e) => setLocale(e.target.value)}><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
-          <label><span className="label">I am</span><select className="input" value={occ} onChange={(e) => setOcc(e.target.value)}><option value="">—</option><option value="student">Student</option><option value="working">Working professional</option><option value="other">Other</option></select></label>
-          <label><span className="label">Gender</span><select className="input" value={gender} onChange={(e) => setGender(e.target.value)}><option value="">Prefer not to say</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></label>
+          <label><span className="label">{t("Name", "नाम")}</span><input className="input" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} /></label>
+          <label><span className="label">{t("Mobile", "मोबाइल")}</span><input className="input bg-ink-100" value={`+${me.phone}`} disabled /></label>
+          <label><span className="label">{t("Email (for invoices)", "ईमेल (रसीद के लिए)")}</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label><span className="label">{t("Language", "भाषा")}</span><select className="input" value={locale} onChange={(e) => setLocale(e.target.value)}><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+          <label><span className="label">{t("I am", "मैं हूँ")}</span><select className="input" value={occ} onChange={(e) => setOcc(e.target.value)}><option value="">—</option><option value="student">{t("Student", "छात्र")}</option><option value="working">{t("Working professional", "नौकरी करता/करती हूँ")}</option><option value="other">{t("Other", "अन्य")}</option></select></label>
+          <label><span className="label">{t("Gender", "लिंग")}</span><select className="input" value={gender} onChange={(e) => setGender(e.target.value)}><option value="">{t("Prefer not to say", "नहीं बताना")}</option><option value="male">{t("Male", "पुरुष")}</option><option value="female">{t("Female", "महिला")}</option><option value="other">{t("Other", "अन्य")}</option></select></label>
           {isOwner && <>
-            <label><span className="label">Business / PG name</span><input className="input" value={biz} onChange={(e) => setBiz(e.target.value)} /></label>
-            <label><span className="label">GSTIN (optional, for GST invoices)</span><input className="input uppercase" maxLength={15} value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} /></label>
+            <label><span className="label">{t("Business / PG name", "व्यवसाय / पीजी का नाम")}</span><input className="input" value={biz} onChange={(e) => setBiz(e.target.value)} /></label>
+            <label><span className="label">{t("GSTIN (optional, for GST invoices)", "GSTIN (ज़रूरी नहीं, GST रसीद के लिए)")}</span><input className="input uppercase" maxLength={15} value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} /></label>
           </>}
         </div>
         <Msg s={p} />
-        <button className="btn-primary" disabled={p.busy}>Save</button>
+        <button className="btn-primary" disabled={p.busy}>{t("Save", "सेव करें")}</button>
       </form>
 
       <div className="card space-y-3 p-5">
-        <h2 className="font-bold">Profile photo</h2>
-        <input type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" aria-label="Upload profile photo"
-          onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const fd = new FormData(); fd.append("avatar", f); av.run(() => api("me/avatar", { form: fd }), "Photo updated."); }} />
+        <h2 className="font-bold">{t("Profile photo", "प्रोफ़ाइल फ़ोटो")}</h2>
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="text-sm" aria-label={t("Upload profile photo", "प्रोफ़ाइल फ़ोटो अपलोड करें")}
+          onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const fd = new FormData(); fd.append("avatar", f); av.run(() => api("me/avatar", { form: fd }), t("Photo updated.", "फ़ोटो बदल गई।")); }} />
         <Msg s={av} />
       </div>
 
       {!isOwner && (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-5">
-          <div><h2 className="font-bold">Want to list a property?</h2><p className="text-sm text-ink-500">Add an owner profile to your account — you keep your tenant features too.</p></div>
+          <div><h2 className="font-bold">{t("Want to list a property?", "प्रॉपर्टी किराये पर देनी है?")}</h2><p className="text-sm text-ink-500">{t("Add an owner profile to your account — you keep your tenant features too.", "अपने खाते में मालिक प्रोफ़ाइल जोड़ें — किराएदार वाली सुविधाएँ भी बनी रहेंगी।")}</p></div>
           <div className="flex gap-2">
-            <Action path="me/roles" body={{ role: "owner" }} label="I'm an owner" className="btn-primary px-3 py-2 text-sm" />
-            <Action path="me/roles" body={{ role: "pg_owner" }} label="I run a PG" className="btn-outline px-3 py-2 text-sm" />
+            <Action path="me/roles" body={{ role: "owner" }} label={t("I'm an owner", "मैं मालिक हूँ")} className="btn-primary px-3 py-2 text-sm" />
+            <Action path="me/roles" body={{ role: "pg_owner" }} label={t("I run a PG", "मैं पीजी चलाता हूँ")} className="btn-outline px-3 py-2 text-sm" />
           </div>
         </div>
       )}
 
-      <form className="card space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); if (np !== np2) return; pw.run(() => api("me/password", { method: "PUT", body: { current_password: cur || undefined, password: np, password_confirmation: np2 } }), "Password updated. Other devices were signed out."); }}>
-        <h2 className="font-bold">{me.has_password ? "Change password" : "Set a password (optional)"}</h2>
-        <p className="text-sm text-ink-500">You can always log in with an OTP. A password is a backup if SMS is slow.</p>
+      <form className="card space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); if (np !== np2) return; pw.run(() => api("me/password", { method: "PUT", body: { current_password: cur || undefined, password: np, password_confirmation: np2 } }), t("Password updated. Other devices were signed out.", "पासवर्ड बदल गया। बाकी डिवाइस से लॉग आउट कर दिया गया।")); }}>
+        <h2 className="font-bold">{me.has_password ? t("Change password", "पासवर्ड बदलें") : t("Set a password (optional)", "पासवर्ड बनाएँ (ज़रूरी नहीं)")}</h2>
+        <p className="text-sm text-ink-500">{t("You can always log in with an OTP. A password is a backup if SMS is slow.", "आप हमेशा OTP से लॉग इन कर सकते हैं। SMS देर से आए तो पासवर्ड काम आता है।")}</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          {me.has_password && <label><span className="label">Current</span><input className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required /></label>}
-          <label><span className="label">New (8+ letters & numbers)</span><input className="input" type="password" autoComplete="new-password" minLength={8} value={np} onChange={(e) => setNp(e.target.value)} required /></label>
-          <label><span className="label">Confirm</span><input className="input" type="password" autoComplete="new-password" value={np2} onChange={(e) => setNp2(e.target.value)} required /></label>
+          {me.has_password && <label><span className="label">{t("Current", "मौजूदा")}</span><input className="input" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required /></label>}
+          <label><span className="label">{t("New (8+ letters & numbers)", "नया (8+ अक्षर और अंक)")}</span><input className="input" type="password" autoComplete="new-password" minLength={8} value={np} onChange={(e) => setNp(e.target.value)} required /></label>
+          <label><span className="label">{t("Confirm", "दोबारा लिखें")}</span><input className="input" type="password" autoComplete="new-password" value={np2} onChange={(e) => setNp2(e.target.value)} required /></label>
         </div>
-        {np2 && np !== np2 && <p className="text-sm text-red-700">Passwords don&apos;t match.</p>}
+        {np2 && np !== np2 && <p className="text-sm text-red-700">{t("Passwords don't match.", "पासवर्ड मेल नहीं खाते।")}</p>}
         <Msg s={pw} />
-        <button className="btn-primary" disabled={pw.busy}>Save password</button>
+        <button className="btn-primary" disabled={pw.busy}>{t("Save password", "पासवर्ड सेव करें")}</button>
       </form>
 
       <div className="card p-5">
-        <h2 className="font-bold">Logged-in devices</h2>
+        <h2 className="font-bold">{t("Logged-in devices", "लॉग इन डिवाइस")}</h2>
         <ul className="mt-3 divide-y divide-ink-100 text-sm">
           {sessions.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-              <span>{s.device_name} {s.is_current && <span className="chip ml-1">This device</span>}<span className="block text-xs text-ink-500">Last active {relativeTime(s.last_used_at) || "—"}</span></span>
-              {!s.is_current && <Action path={`auth/sessions/${s.id}`} method="DELETE" label="Sign out" />}
+              <span>{s.device_name} {s.is_current && <span className="chip ml-1">{t("This device", "यह डिवाइस")}</span>}<span className="block text-xs text-ink-500">{t("Last active", "आख़िरी बार")} {relativeTime(s.last_used_at, hi) || "—"}</span></span>
+              {!s.is_current && <Action path={`auth/sessions/${s.id}`} method="DELETE" label={t("Sign out", "लॉग आउट करें")} />}
             </li>
           ))}
         </ul>
@@ -104,22 +107,22 @@ export function ProfileForms({ me, sessions, blocks }: { me: Me; sessions: Sessi
 
       {blocks.length > 0 && (
         <div className="card p-5">
-          <h2 className="font-bold">Blocked users</h2>
+          <h2 className="font-bold">{t("Blocked users", "ब्लॉक किए गए लोग")}</h2>
           <ul className="mt-3 divide-y divide-ink-100 text-sm">
-            {blocks.map((b) => <li key={b.user_id} className="flex items-center justify-between py-2">{b.display_name}<Action path={`blocks/${b.user_id}`} method="DELETE" label="Unblock" /></li>)}
+            {blocks.map((b) => <li key={b.user_id} className="flex items-center justify-between py-2">{b.display_name}<Action path={`blocks/${b.user_id}`} method="DELETE" label={t("Unblock", "अनब्लॉक करें")} /></li>)}
           </ul>
         </div>
       )}
 
       <div className="card border-red-200 p-5">
-        <h2 className="font-bold text-red-800">Delete account</h2>
-        <p className="mt-1 text-sm text-ink-700">Your listings are hidden immediately and your data is permanently removed after 30 days. Log in again before then to cancel.</p>
+        <h2 className="font-bold text-red-800">{t("Delete account", "खाता हटाएँ")}</h2>
+        <p className="mt-1 text-sm text-ink-700">{t("Your listings are hidden immediately and your data is permanently removed after 30 days. Log in again before then to cancel.", "आपकी प्रॉपर्टी तुरंत छिप जाएँगी और 30 दिन बाद आपका डेटा हमेशा के लिए हट जाएगा। रद्द करने के लिए उससे पहले दोबारा लॉग इन करें।")}</p>
         <button className="btn mt-3 bg-red-600 text-white hover:bg-red-700" onClick={async () => {
-          if (!window.confirm("Delete your account? You can cancel by logging in within 30 days.")) return;
+          if (!window.confirm(t("Delete your account? You can cancel by logging in within 30 days.", "अपना खाता हटाएँ? 30 दिन के अंदर लॉग इन करके इसे रद्द कर सकते हैं।"))) return;
           await api("me", { method: "DELETE", body: {} });
           await fetch("/api/auth/logout", { method: "POST", headers: { "X-RM-CSRF": "1" } });
           window.location.href = "/";
-        }}>Request account deletion</button>
+        }}>{t("Request account deletion", "खाता हटाने का अनुरोध करें")}</button>
       </div>
     </div>
   );

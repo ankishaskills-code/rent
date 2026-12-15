@@ -4,8 +4,10 @@ import { useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
 import type { RoommateProfile } from "@/lib/roommate-types";
 import type { City, Locality } from "@/lib/types";
+import { useTx } from "../LocaleProvider";
 
 export function ProfileForm({ initial, cities, localities, defaultName }: { initial: RoommateProfile | null; cities: City[]; localities: Locality[]; defaultName: string }) {
+  const { t, name } = useTx();
   const router = useRouter();
   const l = initial?.lifestyle;
   const [f, setF] = useState({
@@ -24,7 +26,7 @@ export function ProfileForm({ initial, cities, localities, defaultName }: { init
 
   const radio = (k: "food" | "smoking" | "drinking" | "sleep_schedule" | "guests" | "sharing_pref" | "looking_for_gender", opts: [string, string][], label: string) => (
     <fieldset><legend className="label">{label}</legend>
-      <div className="flex flex-wrap gap-1.5">{opts.map(([v, t]) => <button key={v} type="button" aria-pressed={f[k] === v} onClick={() => set(k, v)} className={`chip px-3 py-1.5 ${f[k] === v ? "bg-brand-600 text-white" : ""}`}>{t}</button>)}</div>
+      <div className="flex flex-wrap gap-1.5">{opts.map(([v, lab]) => <button key={v} type="button" aria-pressed={f[k] === v} onClick={() => set(k, v)} className={`chip px-3 py-1.5 ${f[k] === v ? "bg-brand-600 text-white" : ""}`}>{lab}</button>)}</div>
     </fieldset>
   );
 
@@ -39,46 +41,46 @@ export function ProfileForm({ initial, cities, localities, defaultName }: { init
           lifestyle: { food: f.food, smoking: f.smoking, drinking: f.drinking, sleep_schedule: f.sleep_schedule, cleanliness: f.cleanliness, guests: f.guests, pets_ok: f.pets_ok },
         } });
         router.push("/dashboard/roommate"); router.refresh();
-      } catch (x) { setErr(x instanceof ClientApiError ? x.message : "Couldn't save."); setBusy(false); }
+      } catch (x) { setErr(x instanceof ClientApiError ? x.message : t("Couldn't save.", "सेव नहीं हो सका।")); setBusy(false); }
     }}>
       <section className="card grid gap-4 p-5 sm:grid-cols-2">
-        <h2 className="font-bold sm:col-span-2">About you</h2>
-        <label><span className="label">Display name</span><input className="input" required maxLength={40} value={f.display_name} onChange={(e) => set("display_name", e.target.value)} /></label>
-        <label><span className="label">Age</span><input className="input" inputMode="numeric" required value={f.age} onChange={(e) => set("age", e.target.value.replace(/\D/g, ""))} /><span className="text-xs text-ink-500">Others see an age band only (e.g. 22–25).</span></label>
-        <label><span className="label">Gender</span><select className="input" required value={f.gender} onChange={(e) => set("gender", e.target.value)}><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></label>
-        <label><span className="label">I am a</span><select className="input" value={f.occupation_type} onChange={(e) => set("occupation_type", e.target.value)}><option value="working">Working professional</option><option value="student">Student</option><option value="other">Other</option></select></label>
-        <label className="sm:col-span-2"><span className="label">Occupation / college (optional)</span><input className="input" maxLength={100} value={f.occupation} onChange={(e) => set("occupation", e.target.value)} /></label>
-        <label className="sm:col-span-2"><span className="label">Short intro</span><textarea className="input" maxLength={600} value={f.intro} onChange={(e) => set("intro", e.target.value)} placeholder="e.g. Bank employee, quiet, early riser. Looking for a clean, vegetarian flatmate." /></label>
+        <h2 className="font-bold sm:col-span-2">{t("About you", "आपके बारे में")}</h2>
+        <label><span className="label">{t("Display name", "दिखने वाला नाम")}</span><input className="input" required maxLength={40} value={f.display_name} onChange={(e) => set("display_name", e.target.value)} /></label>
+        <label><span className="label">{t("Age", "उम्र")}</span><input className="input" inputMode="numeric" required value={f.age} onChange={(e) => set("age", e.target.value.replace(/\D/g, ""))} /><span className="text-xs text-ink-500">{t("Others see an age band only (e.g. 22–25).", "दूसरों को सिर्फ़ उम्र का दायरा दिखता है (जैसे 22–25)।")}</span></label>
+        <label><span className="label">{t("Gender", "लिंग")}</span><select className="input" required value={f.gender} onChange={(e) => set("gender", e.target.value)}><option value="">{t("Select", "चुनें")}</option><option value="male">{t("Male", "पुरुष")}</option><option value="female">{t("Female", "महिला")}</option><option value="other">{t("Other", "अन्य")}</option></select></label>
+        <label><span className="label">{t("I am a", "मैं हूँ")}</span><select className="input" value={f.occupation_type} onChange={(e) => set("occupation_type", e.target.value)}><option value="working">{t("Working professional", "नौकरी करता/करती हूँ")}</option><option value="student">{t("Student", "छात्र")}</option><option value="other">{t("Other", "अन्य")}</option></select></label>
+        <label className="sm:col-span-2"><span className="label">{t("Occupation / college (optional)", "काम / कॉलेज (ज़रूरी नहीं)")}</span><input className="input" maxLength={100} value={f.occupation} onChange={(e) => set("occupation", e.target.value)} /></label>
+        <label className="sm:col-span-2"><span className="label">{t("Short intro", "छोटा परिचय")}</span><textarea className="input" maxLength={600} value={f.intro} onChange={(e) => set("intro", e.target.value)} placeholder={t("e.g. Bank employee, quiet, early riser. Looking for a clean, vegetarian flatmate.", "जैसे: बैंक कर्मचारी, शांत स्वभाव, सुबह जल्दी उठता हूँ। साफ़-सुथरा, शाकाहारी साथी चाहिए।")} /></label>
       </section>
       <section className="card grid gap-4 p-5 sm:grid-cols-2">
-        <h2 className="font-bold sm:col-span-2">What you&apos;re looking for</h2>
-        <div className="sm:col-span-2">{radio("looking_for_gender", [["any", "Anyone"], ["male", "Male only"], ["female", "Female only"]], "Live with")}</div>
-        <label><span className="label">City</span><select className="input" value={f.city_id} onChange={(e) => set("city_id", Number(e.target.value))}>{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label><span className="label">Move-in date</span><input type="date" className="input" required value={f.move_in_date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => set("move_in_date", e.target.value)} /></label>
-        <label><span className="label">Budget from (₹/month)</span><input className="input" inputMode="numeric" required value={f.budget_min} onChange={(e) => set("budget_min", e.target.value.replace(/\D/g, ""))} /></label>
-        <label><span className="label">Budget up to (₹/month)</span><input className="input" inputMode="numeric" required value={f.budget_max} onChange={(e) => set("budget_max", e.target.value.replace(/\D/g, ""))} /></label>
-        <div className="sm:col-span-2">{radio("sharing_pref", [["any", "Either"], ["shared", "Shared room OK"], ["private", "Private room only"]], "Room")}</div>
-        <fieldset className="sm:col-span-2"><legend className="label">Preferred localities (up to 5 — leave empty for any)</legend>
+        <h2 className="font-bold sm:col-span-2">{t("What you're looking for", "आपको क्या चाहिए")}</h2>
+        <div className="sm:col-span-2">{radio("looking_for_gender", [["any", t("Anyone", "कोई भी")], ["male", t("Male only", "सिर्फ़ पुरुष")], ["female", t("Female only", "सिर्फ़ महिला")]], t("Live with", "किसके साथ रहना है"))}</div>
+        <label><span className="label">{t("City", "शहर")}</span><select className="input" value={f.city_id} onChange={(e) => set("city_id", Number(e.target.value))}>{cities.map((c) => <option key={c.id} value={c.id}>{name(c)}</option>)}</select></label>
+        <label><span className="label">{t("Move-in date", "शिफ़्ट होने की तारीख़")}</span><input type="date" className="input" required value={f.move_in_date} min={new Date().toISOString().slice(0, 10)} onChange={(e) => set("move_in_date", e.target.value)} /></label>
+        <label><span className="label">{t("Budget from (₹/month)", "बजट कम से कम (₹/महीना)")}</span><input className="input" inputMode="numeric" required value={f.budget_min} onChange={(e) => set("budget_min", e.target.value.replace(/\D/g, ""))} /></label>
+        <label><span className="label">{t("Budget up to (₹/month)", "बजट ज़्यादा से ज़्यादा (₹/महीना)")}</span><input className="input" inputMode="numeric" required value={f.budget_max} onChange={(e) => set("budget_max", e.target.value.replace(/\D/g, ""))} /></label>
+        <div className="sm:col-span-2">{radio("sharing_pref", [["any", t("Either", "कोई भी")], ["shared", t("Shared room OK", "साझा कमरा चलेगा")], ["private", t("Private room only", "सिर्फ़ अलग कमरा")]], t("Room", "कमरा"))}</div>
+        <fieldset className="sm:col-span-2"><legend className="label">{t("Preferred localities (up to 5 — leave empty for any)", "पसंदीदा मोहल्ले (5 तक — कोई भी चलेगा तो खाली छोड़ें)")}</legend>
           <div className="flex flex-wrap gap-1.5">{localities.map((x) => { const on = f.locality_ids.includes(x.id); return (
             <button key={x.id} type="button" aria-pressed={on} disabled={!on && f.locality_ids.length >= 5} onClick={() => set("locality_ids", on ? f.locality_ids.filter((i) => i !== x.id) : [...f.locality_ids, x.id])}
-              className={`chip ${on ? "bg-brand-600 text-white" : ""}`}>{x.name}</button>); })}</div>
+              className={`chip ${on ? "bg-brand-600 text-white" : ""}`}>{name(x)}</button>); })}</div>
         </fieldset>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="accent-brand-600" checked={f.has_room} onChange={(e) => set("has_room", e.target.checked)} />I already have a place and need a flatmate</label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="accent-brand-600" checked={f.has_room} onChange={(e) => set("has_room", e.target.checked)} />{t("I already have a place and need a flatmate", "मेरे पास जगह है, मुझे साथी चाहिए")}</label>
       </section>
       <section className="card grid gap-4 p-5">
-        <h2 className="font-bold">Lifestyle</h2>
-        {radio("food", [["veg", "Vegetarian"], ["eggetarian", "Eggetarian"], ["nonveg", "Non-veg"], ["any", "No preference"]], "Food")}
-        {radio("smoking", [["no", "Non-smoker"], ["outside", "Smoke outside only"], ["yes", "Smoker"]], "Smoking")}
-        {radio("drinking", [["no", "Don't drink"], ["socially", "Socially"], ["yes", "Regularly"]], "Drinking")}
-        {radio("sleep_schedule", [["early", "Early sleeper"], ["late", "Night owl"], ["flexible", "Flexible"]], "Sleep")}
-        {radio("guests", [["rarely", "Rarely"], ["sometimes", "Sometimes"], ["often", "Often"]], "Guests over")}
-        <label><span className="label">Cleanliness: {["", "Relaxed", "Easy-going", "Average", "Tidy", "Very tidy"][f.cleanliness]}</span>
+        <h2 className="font-bold">{t("Lifestyle", "रहन-सहन")}</h2>
+        {radio("food", [["veg", t("Vegetarian", "शाकाहारी")], ["eggetarian", t("Eggetarian", "अंडा खाते हैं")], ["nonveg", t("Non-veg", "मांसाहारी")], ["any", t("No preference", "कोई पसंद नहीं")]], t("Food", "खाना"))}
+        {radio("smoking", [["no", t("Non-smoker", "धूम्रपान नहीं")], ["outside", t("Smoke outside only", "सिर्फ़ बाहर धूम्रपान")], ["yes", t("Smoker", "धूम्रपान करते हैं")]], t("Smoking", "धूम्रपान"))}
+        {radio("drinking", [["no", t("Don't drink", "शराब नहीं")], ["socially", t("Socially", "कभी-कभार")], ["yes", t("Regularly", "नियमित")]], t("Drinking", "शराब"))}
+        {radio("sleep_schedule", [["early", t("Early sleeper", "जल्दी सोते हैं")], ["late", t("Night owl", "देर रात तक जागते हैं")], ["flexible", t("Flexible", "तय नहीं")]], t("Sleep", "सोने का समय"))}
+        {radio("guests", [["rarely", t("Rarely", "कभी-कभार")], ["sometimes", t("Sometimes", "कभी-कभी")], ["often", t("Often", "अक्सर")]], t("Guests over", "मेहमान आना"))}
+        <label><span className="label">{t("Cleanliness:", "साफ़-सफ़ाई:")} {[["", ""], ["Relaxed", "बेफ़िक्र"], ["Easy-going", "आराम से"], ["Average", "सामान्य"], ["Tidy", "साफ़-सुथरा"], ["Very tidy", "बहुत साफ़-सुथरा"]].map(([e, h]) => t(e, h))[f.cleanliness]}</span>
           <input type="range" min={1} max={5} value={f.cleanliness} onChange={(e) => set("cleanliness", Number(e.target.value))} className="w-full accent-brand-600" /></label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.pets_ok} onChange={(e) => set("pets_ok", e.target.checked)} />Okay with pets</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.pets_ok} onChange={(e) => set("pets_ok", e.target.checked)} />{t("Okay with pets", "पालतू जानवर चलेंगे")}</label>
       </section>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.is_visible} onChange={(e) => set("is_visible", e.target.checked)} />Show my profile to potential roommates</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={f.is_visible} onChange={(e) => set("is_visible", e.target.checked)} />{t("Show my profile to potential roommates", "मेरी प्रोफ़ाइल संभावित रूममेट को दिखाएँ")}</label>
       {err && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{err}</p>}
-      <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : "Save & see matches"}</button>
+      <button className="btn-primary" disabled={busy}>{busy ? t("Saving…", "सेव हो रहा है…") : t("Save & see matches", "सेव करें और मिलान देखें")}</button>
     </form>
   );
 }
