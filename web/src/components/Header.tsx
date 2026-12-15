@@ -21,8 +21,8 @@ export async function Header() {
         <Link href="/" className="shrink-0" aria-label={`${BRAND} home`}>
           <Logo />
         </Link>
-        <Link href={`/${DEFAULT_CITY}`} className="chip hidden md:inline-flex" title="City">
-          <Icon name="pin" className="h-3.5 w-3.5" /> Lakhimpur Kheri
+        <Link href={`/${DEFAULT_CITY}`} className="chip hidden md:inline-flex" title={locale === "hi" ? "शहर" : "City"}>
+          <Icon name="pin" className="h-3.5 w-3.5" /> {locale === "hi" ? "लखीमपुर खीरी" : "Lakhimpur Kheri"}
         </Link>
         <nav className="ml-4 hidden items-center gap-1 text-sm font-medium text-ink-700 lg:flex" aria-label="Main">
           <Link href={`/${DEFAULT_CITY}/property-for-rent`} className="rounded-md px-3 py-2 hover:bg-ink-100">{t.nav.rent}</Link>

@@ -30,6 +30,8 @@ export default async function HomePage() {
     settle(apiGet<{ data: { id: number; title: string; image_url: string; link_url: string | null }[] }>("banners", { searchParams: { placement: "home" } }), { data: [] }),
     settle(apiGet<{ data: { settings: Record<string, unknown> } }>("config", { revalidate: 600 }), { data: { settings: {} } }),
   ]);
+  const hi = locale === "hi";
+  const tt = (en: string, h: string) => (hi ? h : en);
   const freeUnlocks = Number(config.data.settings.free_contact_unlocks ?? 3);
   const cityName = locale === "hi" ? "लखीमपुर खीरी" : "Lakhimpur Kheri";
   // Only real numbers: shown when there is something to count.
@@ -128,7 +130,7 @@ export default async function HomePage() {
 
       {featuredOnly.length > 0 && <Strip title={t.home.featured} items={featuredOnly} href={`/${city}/property-for-rent?sort=featured`} more={t.home.viewAll} />}
       {apiDown && (
-        <section className="container-page mt-10"><div role="status" className="card p-6 text-center text-ink-700">Listings couldn&apos;t be loaded right now. Please refresh in a minute — search still works.</div></section>
+        <section className="container-page mt-10"><div role="status" className="card p-6 text-center text-ink-700">{tt("Listings couldn't be loaded right now. Please refresh in a minute — search still works.", "अभी प्रॉपर्टी लोड नहीं हो सकीं। एक मिनट बाद पेज रीफ़्रेश करें — खोज अभी भी काम कर रही है।")}</div></section>
       )}
       {apiDown ? null : latest.data.length > 0 ? (
         <Strip title={t.home.latest} items={latest.data} href={`/${city}/property-for-rent?sort=latest`} more={t.home.viewAll} />
@@ -145,12 +147,12 @@ export default async function HomePage() {
             <Link href="/roommates" className="btn-accent mt-5"><Icon name="user-plus" className="h-4 w-4" />{t.home.roommateCta}</Link>
           </div>
           <div className="rounded-xl bg-white/10 p-4 text-sm">
-            <p className="font-semibold">Rohit · 22–25 · student</p>
+            <p className="font-semibold">{tt("Rohit · 22–25 · student", "रोहित · 22–25 · छात्र")}</p>
             <p className="mt-1 text-2xl font-extrabold text-accent-500">99<span className="text-sm text-brand-100">/100</span></p>
             <ul className="mt-2 space-y-1 text-brand-100">
-              <li>✓ Budgets overlap</li><li>✓ Both prefer Kashi Nagar</li><li>✓ Both vegetarian, non-smokers</li>
+              <li>✓ {tt("Budgets overlap", "बजट मेल खाता है")}</li><li>✓ {tt("Both prefer Kashi Nagar", "दोनों को काशी नगर पसंद है")}</li><li>✓ {tt("Both vegetarian, non-smokers", "दोनों शाकाहारी, धूम्रपान नहीं करते")}</li>
             </ul>
-            <p className="mt-2 text-[11px] text-brand-200">Example of how matches are explained.</p>
+            <p className="mt-2 text-[11px] text-brand-200">{tt("Example of how matches are explained.", "मैच कैसे समझाया जाता है, इसका उदाहरण।")}</p>
           </div>
         </div>
       </section>
@@ -200,7 +202,7 @@ export default async function HomePage() {
         <div>
           <h2 className="text-xl font-bold">{t.home.howTitle}</h2>
           <ol className="mt-4 space-y-4">
-            {[["search", "Search", "Filter by locality, budget, BHK, food, gender and more."], ["chat", "Chat privately", "Ask questions in-app. Your number is shared only if you choose."], ["calendar", "Visit, then decide", "Book a visit. The exact address is shared once the owner confirms."]].map(([icon, h, d], i) => (
+            {(hi ? [["search", "खोजें", "मोहल्ला, बजट, BHK, खाना, लड़के/लड़कियाँ और बहुत कुछ से फ़िल्टर करें।"], ["chat", "निजी चैट", "ऐप में सवाल पूछें। आपका नंबर तभी जाता है जब आप चाहें।"], ["calendar", "पहले देखें, फिर तय करें", "विज़िट बुक करें। मालिक के पक्का करने पर सही पता मिलता है।"]] : [["search", "Search", "Filter by locality, budget, BHK, food, gender and more."], ["chat", "Chat privately", "Ask questions in-app. Your number is shared only if you choose."], ["calendar", "Visit, then decide", "Book a visit. The exact address is shared once the owner confirms."]]).map(([icon, h, d], i) => (
               <li key={h} className="flex gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{i + 1}</span>
                 <div><p className="flex items-center gap-1.5 font-semibold"><Icon name={icon} className="h-4 w-4 text-brand-600" />{h}</p><p className="text-sm text-ink-700">{d}</p></div>
@@ -211,12 +213,19 @@ export default async function HomePage() {
         <div className="card p-6">
           <h2 className="flex items-center gap-2 text-xl font-bold"><Icon name="shield" className="h-6 w-6 text-brand-600" />{t.home.safetyTitle}</h2>
           <ul className="mt-4 space-y-3 text-sm text-ink-700">
+            {hi ? (<>
+            <li>• <strong>जगह देखे और मालिक से मिले बिना</strong> कभी टोकन मनी या डिपॉज़िट न दें।</li>
+            <li>• <strong>सत्यापित</strong> बैज का मतलब है कि हमने मालिक की पहचान जाँची है — इससे हर जानकारी की गारंटी नहीं मिलती।</li>
+            <li>• नकली प्रॉपर्टी या संदिग्ध संदेश की शिकायत एक टैप में करें — हमारी टीम हर शिकायत देखती है।</li>
+            <li>• रूममेट स्कोर सिर्फ़ बताई गई पसंद की तुलना करता है। पहली मुलाक़ात किसी सार्वजनिक जगह पर करें।</li>
+            </>) : (<>
             <li>• <strong>Never pay a token or deposit before visiting</strong> and meeting the owner.</li>
             <li>• A <strong>Verified</strong> badge means we checked the owner&apos;s identity — it doesn&apos;t guarantee every listing detail.</li>
             <li>• Report fake listings or suspicious messages with one tap — our team reviews every report.</li>
             <li>• Roommate scores compare stated preferences only. Meet in a public place first.</li>
+            </>)}
           </ul>
-          <Link href="/info/safety" className="mt-4 inline-flex text-sm font-semibold text-brand-700 hover:underline">Read safety tips →</Link>
+          <Link href="/info/safety" className="mt-4 inline-flex text-sm font-semibold text-brand-700 hover:underline">{tt("Read safety tips →", "सुरक्षा सलाह पढ़ें →")}</Link>
         </div>
       </section>
     </>

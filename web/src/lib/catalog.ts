@@ -10,11 +10,11 @@ export const getPhotoLabels = () => apiGetOrNull<{ data: { photo_labels?: PhotoL
 export const getFurnishingItems = () => apiGetOrNull<{ data: { furnishing_items?: FurnishingItem[] } }>("config", { revalidate: 600 }).then((r) => r?.data.furnishing_items ?? []);
 export const getAmenities = () => apiGet<{ data: Amenity[] }>("amenities", { revalidate: 600 }).then((r) => r.data);
 
-export async function categoryNames(): Promise<Record<string, string>> {
-  const out: Record<string, string> = {};
+export async function categoryNames(): Promise<Record<string, { name: string; name_hi: string | null }>> {
+  const out: Record<string, { name: string; name_hi: string | null }> = {};
   for (const g of await getCategories()) {
-    out[g.slug] = g.name;
-    for (const c of g.children ?? []) out[c.slug] = c.name;
+    out[g.slug] = { name: g.name, name_hi: g.name_hi };
+    for (const c of g.children ?? []) out[c.slug] = { name: c.name, name_hi: c.name_hi };
   }
   return out;
 }

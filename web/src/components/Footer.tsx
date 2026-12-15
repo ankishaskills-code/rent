@@ -5,7 +5,8 @@ import { getMessages } from "@/lib/i18n";
 import { getAppInfo } from "@/lib/app-download";
 
 export async function Footer() {
-  const [{ t }, app] = await Promise.all([getMessages(), getAppInfo()]);
+  const [{ t, locale }, app] = await Promise.all([getMessages(), getAppInfo()]);
+  const tt = (en: string, h: string) => (locale === "hi" ? h : en);
   const c = DEFAULT_CITY;
   return (
     <footer className="mt-16 border-t border-ink-100 bg-white">
@@ -15,28 +16,28 @@ export async function Footer() {
           <p className="mt-2 text-ink-500">{t.footer.tagline}</p>
         </div>
         <div>
-          <p className="font-semibold">Lakhimpur Kheri</p>
+          <p className="font-semibold">{tt("Lakhimpur Kheri", "लखीमपुर खीरी")}</p>
           <ul className="mt-3 space-y-2 text-ink-700">
-            <li><Link href={`/${c}/rooms-for-rent`} className="hover:text-brand-700">Rooms for rent</Link></li>
-            <li><Link href={`/${c}/pg-for-boys`} className="hover:text-brand-700">PG for boys</Link></li>
-            <li><Link href={`/${c}/pg-for-girls`} className="hover:text-brand-700">PG for girls</Link></li>
-            <li><Link href={`/${c}/flats-for-rent`} className="hover:text-brand-700">Flats for rent</Link></li>
+            <li><Link href={`/${c}/rooms-for-rent`} className="hover:text-brand-700">{tt("Rooms for rent", "किराये पर कमरे")}</Link></li>
+            <li><Link href={`/${c}/pg-for-boys`} className="hover:text-brand-700">{tt("PG for boys", "लड़कों का पीजी")}</Link></li>
+            <li><Link href={`/${c}/pg-for-girls`} className="hover:text-brand-700">{tt("PG for girls", "लड़कियों का पीजी")}</Link></li>
+            <li><Link href={`/${c}/flats-for-rent`} className="hover:text-brand-700">{tt("Flats for rent", "किराये पर फ़्लैट")}</Link></li>
           </ul>
         </div>
         <div>
           <p className="font-semibold">{t.footer.company}</p>
           <ul className="mt-3 space-y-2 text-ink-700">
-            <li><Link href="/info/about" className="hover:text-brand-700">About</Link></li>
-            <li><Link href="/info/terms" className="hover:text-brand-700">Terms</Link></li>
-            <li><Link href="/info/privacy" className="hover:text-brand-700">Privacy</Link></li>
+            <li><Link href="/info/about" className="hover:text-brand-700">{tt("About", "हमारे बारे में")}</Link></li>
+            <li><Link href="/info/terms" className="hover:text-brand-700">{tt("Terms", "नियम और शर्तें")}</Link></li>
+            <li><Link href="/info/privacy" className="hover:text-brand-700">{tt("Privacy", "गोपनीयता")}</Link></li>
           </ul>
         </div>
         <div>
           <p className="font-semibold">{t.footer.help}</p>
           <ul className="mt-3 space-y-2 text-ink-700">
-            <li><Link href="/info/safety" className="hover:text-brand-700">Safety tips</Link></li>
-            <li><Link href="/owner/listings/new" className="hover:text-brand-700">List your property</Link></li>
-            <li><Link href="/contact" className="hover:text-brand-700">Contact us</Link></li>
+            <li><Link href="/info/safety" className="hover:text-brand-700">{tt("Safety tips", "सुरक्षा सलाह")}</Link></li>
+            <li><Link href="/owner/listings/new" className="hover:text-brand-700">{tt("List your property", "अपनी प्रॉपर्टी डालें")}</Link></li>
+            <li><Link href="/contact" className="hover:text-brand-700">{tt("Contact us", "संपर्क करें")}</Link></li>
             {app && <li><Link href="/app" className="hover:text-brand-700">{t.footer.app}</Link></li>}
           </ul>
         </div>

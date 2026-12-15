@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ConfirmationResult } from "firebase/auth";
 import type { FirebaseWebConfig } from "@/lib/firebase-phone";
+import { useTx } from "./LocaleProvider";
 
 type Step = "phone" | "otp" | "signup";
 export type AuthConfig = { phone_provider: "server" | "firebase"; firebase: FirebaseWebConfig | null };
 const ROLES: [string, string, string][] = [["tenant", "I'm looking for a place", "Rooms, flats, PGs or roommates"], ["owner", "I'm a property owner", "List a home, flat or room"], ["pg_owner", "I run a PG / hostel", "Manage rooms and beds"], ["agent", "I'm an agent", "List on behalf of owners"]];
+const ROLES_HI: Record<string, [string, string]> = { tenant: ["मुझे रहने की जगह चाहिए", "कमरा, फ़्लैट, पीजी या रूममेट"], owner: ["मैं प्रॉपर्टी मालिक हूँ", "मकान, फ़्लैट या कमरा किराये पर दें"], pg_owner: ["मैं पीजी / हॉस्टल चलाता हूँ", "कमरे और बेड संभालें"], agent: ["मैं एजेंट हूँ", "मालिकों की ओर से प्रॉपर्टी डालें"] };
 
 async function post(action: string, body: unknown) {
   const res = await fetch(`/api/auth/${action}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "X-RM-CSRF": "1" }, body: JSON.stringify(body) });
@@ -23,6 +25,7 @@ function safeNext(raw: string | null): string {
 }
 
 export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConfig | null }) {
+  const { t: tx, hi } = useTx();
   const fb = auth?.phone_provider === "firebase" ? auth.firebase : null;
   const confirmation = useRef<ConfirmationResult | null>(null);
   const [idToken, setIdToken] = useState("");
@@ -47,7 +50,7 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
     setRobotOk(false);
     import("@/lib/firebase-phone")
       .then(({ renderRobotCheck }) => renderRobotCheck(fb, robotBox.current!, (ok) => { if (alive) setRobotOk(ok); }))
-      .catch((e) => { console.error("reCAPTCHA failed to load", e); if (alive) setError("The security check couldn't load. Please check your internet and reload the page."); });
+      .catch((e) => { console.error("reCAPTCHA failed to load", e); if (alive) setError(tx("The security check couldn't load. Please check your internet and reload the page.", "सुरक्षा जाँच लोड नहीं हो सकी। इंटरनेट देखें और पेज दोबारा खोलें।")); });
     return () => { alive = false; };
   }, [fb, showRobot, robotKey]);
 
@@ -92,7 +95,7 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
       if (fb) {
         let token = idToken;
         if (!token) {
-          if (!confirmation.current) throw new Error("Please ask for a new code.");
+          if (!confirmation.current) throw new Error(tx("Please ask for a new code.", "कृपया नया कोड मँगाएँ।"));
           const { confirmFirebaseCode } = await import("@/lib/firebase-phone");
           token = await confirmFirebaseCode(fb, confirmation.current, codeOverride ?? code);
           setIdToken(token);
@@ -108,30 +111,30 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
 
   return (
     <div className="card mx-auto w-full max-w-md p-6 sm:p-8">
-      <h1 className="text-2xl font-bold">{step === "phone" ? "Log in or sign up" : step === "signup" || isNew ? "Create your account" : "Enter the code"}</h1>
+      <h1 className="text-2xl font-bold">{step === "phone" ? tx("Log in or sign up", "लॉग इन या साइन अप करें") : step === "signup" || isNew ? tx("Create your account", "अपना खाता बनाएँ") : tx("Enter the code", "कोड डालें")}</h1>
       {step === "phone" ? (
         <form onSubmit={send} className="mt-6 space-y-4">
           <div>
-            <label className="label" htmlFor="phone">Mobile number</label>
+            <label className="label" htmlFor="phone">{tx("Mobile number", "मोबाइल नंबर")}</label>
             <div className="flex">
               <span className="inline-flex items-center rounded-l-lg border border-r-0 border-ink-300 bg-ink-100 px-3 text-sm text-ink-700">+91</span>
               <input id="phone" className="input rounded-l-none" inputMode="numeric" autoComplete="tel-national" maxLength={10} pattern="[6-9][0-9]{9}" required
                 placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
             </div>
-            <p className="mt-1 text-xs text-ink-500">We&apos;ll send a 6-digit code by SMS. Your number is never shown publicly.</p>
+            <p className="mt-1 text-xs text-ink-500">{tx("We'll send a 6-digit code by SMS. Your number is never shown publicly.", "हम SMS से 6 अंकों का कोड भेजेंगे। आपका नंबर कभी सबको नहीं दिखाया जाता।")}</p>
           </div>
           {fb && <RobotBox boxRef={robotBox} ok={robotOk} />}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0 || (!!fb && !robotOk)}>{busy ? "Sending…" : cooldown > 0 ? `Try again in ${cooldown}s` : "Send code"}</button>
+          <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0 || (!!fb && !robotOk)}>{busy ? tx("Sending…", "भेजा जा रहा है…") : cooldown > 0 ? tx(`Try again in ${cooldown}s`, `${cooldown} सेकंड बाद दोबारा कोशिश करें`) : tx("Send code", "कोड भेजें")}</button>
         </form>
       ) : (
         <form onSubmit={verify} className="mt-6 space-y-4">
           {step === "signup" ? (
-            <p className="text-sm text-ink-700">+91 {phone} is verified. Tell us a little about you.</p>
+            <p className="text-sm text-ink-700">{hi ? `+91 ${phone} सत्यापित हो गया। अपने बारे में थोड़ा बताएँ।` : `+91 ${phone} is verified. Tell us a little about you.`}</p>
           ) : (<>
-          <p className="text-sm text-ink-700">Code sent to +91 {phone}. <button type="button" className="font-semibold text-brand-700" onClick={() => { setStep("phone"); setCode(""); setIdToken(""); }}>Change</button></p>
+          <p className="text-sm text-ink-700">{hi ? `कोड +91 ${phone} पर भेजा गया।` : `Code sent to +91 ${phone}.`} <button type="button" className="font-semibold text-brand-700" onClick={() => { setStep("phone"); setCode(""); setIdToken(""); }}>{tx("Change", "बदलें")}</button></p>
           <div>
-            <label className="label" htmlFor="code">6-digit code</label>
+            <label className="label" htmlFor="code">{tx("6-digit code", "6 अंकों का कोड")}</label>
             <input id="code" className="input text-center text-lg tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required
               value={code} autoFocus onChange={(e) => {
                 const v = e.target.value.replace(/\D/g, "").slice(0, 6);
@@ -143,13 +146,13 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           </>)}
           {isNew && (
             <>
-              <div><label className="label" htmlFor="name">Your name</label><input id="name" className="input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
-              <fieldset><legend className="label">What brings you here?</legend>
+              <div><label className="label" htmlFor="name">{tx("Your name", "आपका नाम")}</label><input id="name" className="input" required minLength={2} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
+              <fieldset><legend className="label">{tx("What brings you here?", "आप किसलिए आए हैं?")}</legend>
                 <div className="grid gap-2">
                   {ROLES.map(([v, t, d]) => (
                     <label key={v} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${role === v ? "border-brand-600 bg-brand-50" : "border-ink-300"}`}>
                       <input type="radio" name="role" className="mt-1 accent-brand-600" checked={role === v} onChange={() => setRole(v)} />
-                      <span><span className="block text-sm font-semibold">{t}</span><span className="text-xs text-ink-500">{d}</span></span>
+                      <span><span className="block text-sm font-semibold">{hi ? ROLES_HI[v][0] : t}</span><span className="text-xs text-ink-500">{hi ? ROLES_HI[v][1] : d}</span></span>
                     </label>
                   ))}
                 </div>
@@ -157,10 +160,10 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
             </>
           )}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || (step === "otp" && code.length !== 6) || (step === "signup" && name.trim().length < 2)}>{busy ? "Verifying…" : isNew ? "Create account" : "Log in"}</button>
+          <button className="btn-primary w-full" disabled={busy || (step === "otp" && code.length !== 6) || (step === "signup" && name.trim().length < 2)}>{busy ? tx("Verifying…", "जाँच हो रही है…") : isNew ? tx("Create account", "खाता बनाएँ") : tx("Log in", "लॉग इन करें")}</button>
           {step === "otp" && showRobot && <RobotBox boxRef={robotBox} ok={robotOk} />}
-          {step === "otp" && <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy || (!!fb && !robotOk)} onClick={() => send()}>{cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}</button>}
-          <p className="text-center text-xs text-ink-500">By continuing you agree to our <a href="/info/terms" className="underline">Terms</a> and <a href="/info/privacy" className="underline">Privacy policy</a>.</p>
+          {step === "otp" && <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy || (!!fb && !robotOk)} onClick={() => send()}>{cooldown > 0 ? tx(`Resend code in ${cooldown}s`, `${cooldown} सेकंड में दोबारा कोड भेजें`) : tx("Resend code", "कोड दोबारा भेजें")}</button>}
+          <p className="text-center text-xs text-ink-500">{hi ? <>आगे बढ़कर आप हमारे <a href="/info/terms" className="underline">नियम और शर्तें</a> और <a href="/info/privacy" className="underline">गोपनीयता नीति</a> से सहमत होते हैं।</> : <>By continuing you agree to our <a href="/info/terms" className="underline">Terms</a> and <a href="/info/privacy" className="underline">Privacy policy</a>.</>}</p>
         </form>
       )}
     </div>
@@ -169,10 +172,11 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
 
 /** Holder for Google's tick box (304 px wide; scaled down on very narrow phones). */
 function RobotBox({ boxRef, ok }: { boxRef: React.RefObject<HTMLDivElement | null>; ok: boolean }) {
+  const { t } = useTx();
   return (
     <div>
       <div ref={boxRef} className="min-h-[78px] origin-left max-[350px]:scale-90" />
-      {!ok && <p className="mt-1 text-xs text-ink-500">Tick &quot;I&apos;m not a robot&quot; to get your code.</p>}
+      {!ok && <p className="mt-1 text-xs text-ink-500">{t("Tick \"I'm not a robot\" to get your code.", "कोड पाने के लिए \"I'm not a robot\" पर टिक करें।")}</p>}
     </div>
   );
 }

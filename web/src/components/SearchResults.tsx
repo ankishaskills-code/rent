@@ -9,6 +9,7 @@ import { PropertyCard } from "./PropertyCard";
 import { ResultsToolbar } from "./ResultsToolbar";
 import { Icon } from "./Icon";
 import { NotifyMe } from "./NotifyMe";
+import { getTx } from "@/lib/tx";
 
 const MapView = dynamic(() => import("./MapView"), { loading: () => <div className="h-[520px] animate-pulse rounded-xl bg-ink-100" /> });
 
@@ -26,6 +27,7 @@ export function toApiParams(sp: SP, preset: Record<string, string | string[]>) {
 }
 
 export async function SearchResults({ city, sp, preset, basePath, locked = [] }: { city: City; sp: SP; preset: Record<string, string | string[]>; basePath: string; locked?: string[] }) {
+  const { t } = await getTx();
   const params = toApiParams(sp, preset);
   const view = (params.view as string) ?? "grid";
   const [localities, amenities, me] = await Promise.all([getLocalities(city.slug), getAmenities(), getMe()]);
@@ -48,8 +50,8 @@ export async function SearchResults({ city, sp, preset, basePath, locked = [] }:
     content = res.data.length ? (
       <>
         <MapView markers={res.data} center={[city.lat ?? 27.95, city.lng ?? 80.78]} />
-        {res.meta.capped && <p className="mt-2 text-xs text-ink-500">Showing the first 300 pins — zoom in or add filters to see more.</p>}
-        <p className="mt-2 text-xs text-ink-500">Pins show the approximate area. The exact address is shared by the owner after you connect.</p>
+        {res.meta.capped && <p className="mt-2 text-xs text-ink-500">{t("Showing the first 300 pins — zoom in or add filters to see more.", "पहले 300 निशान दिख रहे हैं — और देखने के लिए ज़ूम करें या फ़िल्टर लगाएँ।")}</p>}
+        <p className="mt-2 text-xs text-ink-500">{t("Pins show the approximate area. The exact address is shared by the owner after you connect.", "निशान लगभग इलाका दिखाते हैं। सही पता मालिक से जुड़ने के बाद मिलता है।")}</p>
       </>
     ) : <Empty basePath={basePath} notify={notify} />;
   } else {
@@ -78,16 +80,17 @@ export async function SearchResults({ city, sp, preset, basePath, locked = [] }:
   );
 }
 
-function Empty({ basePath, notify }: { basePath: string; notify: React.ReactNode }) {
+async function Empty({ basePath, notify }: { basePath: string; notify: React.ReactNode }) {
+  const { t } = await getTx();
   return (
     <>
     <div className="card grid place-items-center gap-3 p-10 text-center">
       <span className="grid h-14 w-14 place-items-center rounded-full bg-brand-50 text-brand-600"><Icon name="search" className="h-7 w-7" /></span>
-      <p className="text-lg font-bold">No listings match these filters</p>
-      <p className="max-w-md text-sm text-ink-500">Try a wider budget, another locality, or fewer filters. New places are added every day.</p>
+      <p className="text-lg font-bold">{t("No listings match these filters", "इन फ़िल्टर से कोई प्रॉपर्टी नहीं मिली")}</p>
+      <p className="max-w-md text-sm text-ink-500">{t("Try a wider budget, another locality, or fewer filters. New places are added every day.", "बजट बढ़ाकर, दूसरा मोहल्ला चुनकर या कम फ़िल्टर लगाकर देखें। हर दिन नई जगहें जुड़ती हैं।")}</p>
       <div className="flex flex-wrap justify-center gap-2">
-        <Link href={basePath} className="btn-outline">Clear filters</Link>
-        <Link href="/owner/listings/new" className="btn-ghost">Own a place? List it free</Link>
+        <Link href={basePath} className="btn-outline">{t("Clear filters", "फ़िल्टर हटाएँ")}</Link>
+        <Link href="/owner/listings/new" className="btn-ghost">{t("Own a place? List it free", "आपकी प्रॉपर्टी है? मुफ़्त में डालें")}</Link>
       </div>
     </div>
     {notify}

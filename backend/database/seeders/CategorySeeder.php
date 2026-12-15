@@ -53,7 +53,7 @@ class CategorySeeder extends Seeder
 
             foreach ($children as $j => [$childName, $slug]) {
                 PropertyCategory::updateOrCreate(['slug' => $slug], [
-                    'parent_id' => $parent->id, 'group' => $group, 'name' => $childName,
+                    'parent_id' => $parent->id, 'group' => $group, 'name' => $childName, 'name_hi' => \App\Support\HindiNames::CATEGORIES[$slug] ?? null,
                     'field_schema' => self::SCHEMAS[$group], 'sort' => $j, 'is_active' => true,
                 ]);
             }

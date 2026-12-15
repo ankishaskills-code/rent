@@ -20,7 +20,7 @@ class AmenitySeeder extends Seeder
     {
         foreach (self::AMENITIES as $group => $names) {
             foreach ($names as $i => $name) {
-                Amenity::updateOrCreate(['slug' => Str::slug($name)], ['name' => $name, 'group' => $group, 'sort' => $i, 'is_active' => true]);
+                Amenity::updateOrCreate(['slug' => Str::slug($name)], ['name' => $name, 'name_hi' => \App\Support\HindiNames::AMENITIES[Str::slug($name)] ?? null, 'group' => $group, 'sort' => $i, 'is_active' => true]);
             }
         }
     }

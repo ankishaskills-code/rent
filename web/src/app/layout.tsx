@@ -8,6 +8,7 @@ import { getMessages } from "@/lib/i18n";
 import { getAppInfo } from "@/lib/app-download";
 import { AppBanner } from "@/components/AppBanner";
 import { WhatsAppHelp } from "@/components/WhatsAppHelp";
+import { LocaleProvider } from "@/components/LocaleProvider";
 import { getSupport, whatsappLink } from "@/lib/catalog";
 
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
@@ -27,12 +28,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale === "hi" ? "hi-IN" : "en-IN"} className={jakarta.variable}>
       <body className="min-h-screen font-sans antialiased">
+        <LocaleProvider locale={locale}>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
         <Header />
         <main id="main">{children}</main>
         <Footer />
         {support.whatsapp && <WhatsAppHelp href={whatsappLink(support.whatsapp)} />}
         {app && <AppBanner labels={{ title: t.app.bannerTitle, sub: t.app.bannerSub, cta: t.app.bannerCta, close: t.app.close }} />}
+        </LocaleProvider>
       </body>
     </html>
   );
