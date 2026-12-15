@@ -230,7 +230,11 @@ class ListingService
         $owner = $property->owner;
         if (! $this->entitlements->canActivateAnother($owner, $property)) {
             $max = $this->entitlements->maxActiveListings($owner);
-            throw ValidationException::withMessages(['plan' => "Your plan allows {$max} active listing(s). Pause or mark another listing as rented, or upgrade your plan."])
+            $msg = "Your plan allows {$max} active listing(s). Pause or mark another listing as rented, or upgrade your plan.";
+            if (count(\App\Services\Devices\DeviceLinks::sharedUserIds($owner)) > 1 && $owner->properties()->whereIn('status', Property::QUOTA_STATUSES)->count() < (int) $max) {
+                $msg = "The {$max} free listings are counted per phone, and another account on this phone is already using them. Upgrade your plan to post more.";
+            }
+            throw ValidationException::withMessages(['plan' => $msg])
                 ->status(402);
         }
     }
@@ -307,14 +311,18 @@ class ListingService
         return ! $this->withinFreeApprovals($property);
     }
 
-    /** Is this among the owner's first N listings ever published? Deleted listings count, so re-posting doesn't reset it. */
+    /**
+     * Is this among the owner's first N listings ever published? Deleted listings count, so re-posting doesn't reset it.
+     * Counted per phone: listings by other accounts seen on the same phone count too.
+     */
     private function withinFreeApprovals(Property $property): bool
     {
         $free = (int) Setting::get('listings_without_approval', 3);
         if ($free <= 0) {
             return false;
         }
-        $earlier = Property::withTrashed()->where('user_id', $property->user_id)->whereNotNull('published_at')->whereKeyNot($property->getKey());
+        $owners = $property->owner ? \App\Services\Devices\DeviceLinks::sharedUserIds($property->owner) : [$property->user_id];
+        $earlier = Property::withTrashed()->whereIn('user_id', $owners)->whereNotNull('published_at')->whereKeyNot($property->getKey());
         if ($property->published_at) {
             $earlier->where(fn ($q) => $q->where('published_at', '<', $property->published_at)
                 ->orWhere(fn ($q) => $q->where('published_at', $property->published_at)->where($property->getKeyName(), '<', $property->getKey())));

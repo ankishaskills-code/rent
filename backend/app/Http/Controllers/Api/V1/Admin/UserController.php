@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\Admin\AccountService;
 use App\Services\Audit\AuditLogger;
 use App\Services\Auth\PhoneNumber;
+use App\Services\Devices\DeviceLinks;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,8 +35,13 @@ class UserController extends Controller
         }
         $q->when($f['role'] ?? null, fn ($q, $r) => $q->role($r))->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s));
         $page = $q->latest('id')->paginate(30);
+        // How many other accounts were seen on the same phone(s) as each user on this page.
+        $samePhone = DB::table('user_devices as a')
+            ->join('user_devices as b', fn ($j) => $j->on('a.device_hash', '=', 'b.device_hash')->on('b.user_id', '<>', 'a.user_id'))
+            ->whereIn('a.user_id', $page->getCollection()->pluck('id'))
+            ->groupBy('a.user_id')->selectRaw('a.user_id, COUNT(DISTINCT b.user_id) as n')->pluck('n', 'a.user_id');
 
-        return response()->json(['data' => $page->getCollection()->map(fn ($u) => $this->present($u))->values(),
+        return response()->json(['data' => $page->getCollection()->map(fn ($u) => $this->present($u) + ['same_phone_accounts' => (int) ($samePhone[$u->id] ?? 0)])->values(),
             'meta' => ['total' => $page->total(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
@@ -44,6 +51,10 @@ class UserController extends Controller
         AuditLogger::log('admin.user_viewed', $user);
 
         return response()->json(['data' => $this->present($user) + [
+            // Other accounts seen on the same phone (app only): a sign of extra accounts made for free listings.
+            'same_phone' => DeviceLinks::otherAccounts($user)->map(fn (User $o) => [
+                'id' => $o->id, 'name' => $o->name, 'phone' => $o->phone, 'status' => $o->deleted_at ? 'deleted' : $o->status, 'created_at' => $o->created_at,
+            ])->values(),
             'owner_profile' => $user->ownerProfile,
             'tenant_profile' => $user->tenantProfile,
             'counts' => [

@@ -6,6 +6,7 @@ use App\Models\Property;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Devices\DeviceLinks;
 
 /**
  * Resolves what a user / listing is allowed under their plans.
@@ -40,9 +41,15 @@ class Entitlements
         return $this->accountPlan($user)->max_active_listings;
     }
 
+    /**
+     * On the free plan the quota is per phone: listings of every account seen on the same phone count together,
+     * so a new SIM on the same phone doesn't get fresh free listings. Paid account plans count only their own.
+     */
     public function usedActiveListings(User $user, ?Property $except = null): int
     {
-        return $user->properties()->whereIn('status', Property::QUOTA_STATUSES)
+        $owners = $this->accountPlan($user)->code === 'free' ? DeviceLinks::sharedUserIds($user) : [$user->id];
+
+        return Property::whereIn('user_id', $owners)->whereIn('status', Property::QUOTA_STATUSES)
             ->when($except?->exists, fn ($q) => $q->whereKeyNot($except->id))->count();
     }
 

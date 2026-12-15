@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -28,7 +28,17 @@ class Api {
   String? _token;
   void Function()? onUnauthorized;
 
-  Future<void> load() async => _token = await _storage.read(key: _tokenKey);
+  String? _deviceId;
+
+  Future<void> load() async {
+    _token = await _storage.read(key: _tokenKey);
+    try {
+      // Same phone = same ID even after a SIM change; free listings are counted per phone.
+      _deviceId = await const MethodChannel('rentmyghar/device').invokeMethod<String>('androidId');
+    } catch (_) {
+      _deviceId = null; // not Android / tests
+    }
+  }
   bool get hasToken => _token != null;
   Future<void> setToken(String? t) async {
     _token = t;
@@ -52,6 +62,7 @@ class Api {
   Map<String, String> get _headers => {
         'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
+        if (_deviceId != null && _deviceId!.isNotEmpty) 'X-Device-Id': _deviceId!,
       };
 
   Future<dynamic> get(String path, [Map<String, dynamic>? query]) => _send(_http.get(uri(path, query), headers: _headers));

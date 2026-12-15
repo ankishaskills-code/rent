@@ -230,6 +230,7 @@ class AuthController extends Controller
     private function issueToken(User $user, Request $request, ?string $device, bool $isNew = false): JsonResponse
     {
         $user->forceFill(['last_login_at' => now()])->save();
+        \App\Services\Devices\DeviceLinks::record($user, $request);
         $token = $user->createToken(substr($device ?: ($request->userAgent() ?: 'device'), 0, 100));
 
         return response()->json([

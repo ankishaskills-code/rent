@@ -1,6 +1,7 @@
 package com.rentmyghar.app
 
 import android.os.Process
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -23,6 +24,13 @@ class MainActivity : FlutterActivity() {
                 }
                 runOnUiThread { result.success(text) }
             }
+        }
+    
+        // Android ID: stays the same when a new SIM is put in, so free listings are counted per phone.
+        // (Not the IMEI — apps can't read that.) The server only stores a keyed hash of it.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rentmyghar/device").setMethodCallHandler { call, result ->
+            if (call.method != "androidId") return@setMethodCallHandler result.notImplemented()
+            result.success(try { Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) } catch (e: Exception) { null })
         }
     }
 }

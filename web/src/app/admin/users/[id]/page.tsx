@@ -4,9 +4,11 @@ import { apiGetOrNull } from "@/lib/api";
 import { dateIN } from "@/lib/format";
 import { Action } from "@/components/dash/Action";
 import { PageHeader, Stat, StatusBadge } from "@/components/dash/Shell";
+import Link from "next/link";
 import { QuickForm } from "@/components/admin/QuickForm";
 
 type U = { id: number; name: string | null; phone: string; email: string | null; status: string; suspension_reason: string | null; roles: string[]; created_at: string; last_login_at: string | null;
+  same_phone: { id: number; name: string | null; phone: string; status: string; created_at: string }[];
   owner_profile: { type: string; business_name: string | null; verification_status: string } | null; counts: { properties: number; active_properties: number; enquiries_sent: number; reports_against: number } };
 
 export default async function AdminUser({ params }: { params: Promise<{ id: string }> }) {
@@ -20,6 +22,20 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
     <>
       <PageHeader title={u.name ?? `User #${u.id}`} sub={`+${u.phone}${u.email ? ` · ${u.email}` : ""} · joined ${dateIN(u.created_at)}`} />
       <div className="mb-4 flex flex-wrap items-center gap-2"><StatusBadge status={u.status} />{u.roles.map((x) => <span key={x} className="chip">{x}</span>)}{u.owner_profile && <span className="chip">verification: {u.owner_profile.verification_status}</span>}</div>
+      {u.same_phone.length > 0 && (
+        <section className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+          <p className="font-bold text-amber-900">📱 Same phone: {u.same_phone.length} other account{u.same_phone.length === 1 ? "" : "s"} used this phone</p>
+          <p className="mt-1 text-amber-900">Free listings are already counted together for these accounts. Family members can share a phone, so check before suspending.</p>
+          <ul className="mt-2 space-y-1">
+            {u.same_phone.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center gap-2">
+                <Link href={`/admin/users/${o.id}`} className="font-semibold text-brand-700 hover:underline">{o.name ?? `User #${o.id}`}</Link>
+                <span className="text-ink-700">+{o.phone}</span><StatusBadge status={o.status} /><span className="text-xs text-ink-500">joined {dateIN(o.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {u.suspension_reason && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">Suspended: {u.suspension_reason}</p>}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Listings" value={u.counts.properties} href={`/admin/listings?q=`} /><Stat label="Live listings" value={u.counts.active_properties} />
