@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ConfirmationResult } from "firebase/auth";
 import type { FirebaseWebConfig } from "@/lib/firebase-phone";
 import { useTx } from "./LocaleProvider";
+import { Modal } from "./Modal";
+import { ROLE_INFO } from "@/lib/role-info";
 
 type Step = "phone" | "otp" | "signup";
 export type AuthConfig = { phone_provider: "server" | "firebase"; firebase: FirebaseWebConfig | null };
@@ -38,6 +40,8 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState(0);
+  // New accounts: one confirmation of the chosen account type before it is created.
+  const [confirming, setConfirming] = useState(false);
   // Firebase: Google's "I'm not a robot" tick box. A tick works for one SMS, so it is drawn again for each send.
   const robotBox = useRef<HTMLDivElement | null>(null);
   const [robotOk, setRobotOk] = useState(false);
@@ -132,7 +136,7 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           <button className="btn-primary w-full" disabled={busy || phone.length !== 10 || cooldown > 0 || (!!fb && !robotOk)}>{busy ? tx("Sending…", "भेजा जा रहा है…") : cooldown > 0 ? tx(`Try again in ${cooldown}s`, `${cooldown} सेकंड बाद दोबारा कोशिश करें`) : tx("Send code", "कोड भेजें")}</button>
         </form>
       ) : (
-        <form onSubmit={verify} className="mt-6 space-y-4">
+        <form onSubmit={(e) => { if (isNew) { e.preventDefault(); setConfirming(true); return; } verify(e); }} className="mt-6 space-y-4">
           {step === "signup" ? (
             <p className="text-sm text-ink-700">{hi ? `+91 ${phone} सत्यापित हो गया। अपने बारे में थोड़ा बताएँ।` : `+91 ${phone} is verified. Tell us a little about you.`}</p>
           ) : (<>
@@ -169,6 +173,26 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           {step === "otp" && <button type="button" className="btn-ghost w-full" disabled={cooldown > 0 || busy || (!!fb && !robotOk)} onClick={() => send()}>{cooldown > 0 ? tx(`Resend code in ${cooldown}s`, `${cooldown} सेकंड में दोबारा कोड भेजें`) : tx("Resend code", "कोड दोबारा भेजें")}</button>}
           <p className="text-center text-xs text-ink-500">{hi ? <>आगे बढ़कर आप हमारे <a href="/info/terms" className="underline">नियम और शर्तें</a> और <a href="/info/privacy" className="underline">गोपनीयता नीति</a> से सहमत होते हैं।</> : <>By continuing you agree to our <a href="/info/terms" className="underline">Terms</a> and <a href="/info/privacy" className="underline">Privacy policy</a>.</>}</p>
         </form>
+      )}
+      {confirming && ROLE_INFO[role] && (
+        <Modal title={tx("Please check before you continue", "आगे बढ़ने से पहले जाँच लें")} onClose={() => setConfirming(false)}>
+          <div className="space-y-4 text-sm">
+            <section>
+              <p className="font-bold text-brand-700">{ROLE_INFO[role].title}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-700">{ROLE_INFO[role].points.map((x) => <li key={x}>{x}</li>)}</ul>
+            </section>
+            <section lang="hi" className="rounded-lg bg-brand-50 p-3">
+              <p className="font-bold text-brand-700">{ROLE_INFO[role].titleHi}</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-700">{ROLE_INFO[role].pointsHi.map((x) => <li key={x}>{x}</li>)}</ul>
+            </section>
+            <div className="flex flex-col gap-2 sm:flex-row-reverse">
+              <button type="button" className="btn-primary flex-1" disabled={busy} onClick={() => { setConfirming(false); void verify(); }}>
+                {tx("Yes, create this account", "हाँ, यही खाता बनाएँ")}
+              </button>
+              <button type="button" className="btn-outline flex-1" onClick={() => setConfirming(false)}>{tx("Change my choice", "विकल्प बदलें")}</button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

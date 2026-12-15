@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/api.dart';
+import '../core/role_info.dart';
 import '../core/theme.dart';
 import '../services/phone_auth.dart';
 import '../state/app_state.dart';
@@ -166,6 +167,38 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// New accounts: show what the chosen account type means (easy English + Hindi) and ask once more.
+  Future<void> _confirmAndCreate() async {
+    final info = roleInfo[role];
+    if (info == null) return verify();
+    Widget block(String title, List<String> points) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.teal)),
+          const SizedBox(height: 4),
+          for (final p in points) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('•  $p')),
+        ]);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Please check before you continue'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          block(info.title, info.points),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: Brand.teal.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
+            child: block(info.titleHi, info.pointsHi),
+          ),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Change / बदलें')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Yes, create / हाँ, बनाएँ')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) await verify();
+  }
+
   Future<void> verify() async {
     if (useFirebase) {
       if (idToken != null) return _finishFirebase(idToken!);
@@ -252,7 +285,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
           const SizedBox(height: 8),
-          FilledButton(onPressed: busy || (idToken == null && _code.text.length != 6) || (isNew && _name.text.trim().length < 2) ? null : verify, child: Text(busy ? 'Verifying…' : isNew ? 'Create account' : 'Log in')),
+          FilledButton(onPressed: busy || (idToken == null && _code.text.length != 6) || (isNew && _name.text.trim().length < 2) ? null : (isNew ? _confirmAndCreate : verify), child: Text(busy ? 'Verifying…' : isNew ? 'Create account' : 'Log in')),
           if (idToken == null) TextButton(onPressed: cooldown > 0 || busy ? null : send, child: Text(cooldown > 0 ? 'Resend code in ${cooldown}s' : 'Resend code')),
         ],
         if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: TextStyle(color: Colors.red.shade700))),

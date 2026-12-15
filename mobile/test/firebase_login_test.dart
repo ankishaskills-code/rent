@@ -90,6 +90,12 @@ void main() {
     await t.pump();
     await t.tap(find.text('Create account'));
     await t.pumpAndSettle();
+    // One more check of the chosen account type, in English and Hindi.
+    expect(find.text('Account to give your property on rent'), findsOneWidget);
+    expect(find.text('अपनी प्रॉपर्टी किराये पर देने का खाता'), findsOneWidget);
+    expect(state.signedIn, isFalse);
+    await t.tap(find.text('Yes, create / हाँ, बनाएँ'));
+    await t.pumpAndSettle();
 
     expect(state.signedIn, isTrue);
     expect(bodies.last, contains('"id_token":"fb-token"'));
