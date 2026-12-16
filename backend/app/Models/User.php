@@ -32,6 +32,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'also_tenant' => 'boolean',
             'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'deletion_requested_at' => 'datetime',
@@ -43,6 +44,21 @@ class User extends Authenticatable
     public function ownerProfile(): HasOne
     {
         return $this->hasOne(OwnerProfile::class);
+    }
+
+    /** Signed up only to find a roommate: must say yes to "also register as a tenant" before contacting owners. */
+    public function needsTenantRegistration(): bool
+    {
+        return $this->signup_as === 'roommate' && ! $this->also_tenant;
+    }
+
+    /** What this person uses the site for, shown on their account: roommate and/or tenant. */
+    public function seekerTypes(): array
+    {
+        return array_values(array_filter([
+            ($this->signup_as === 'roommate' || $this->roommateProfile()->exists()) ? 'roommate' : null,
+            ($this->hasRole('tenant') && ! $this->needsTenantRegistration()) ? 'tenant' : null,
+        ]));
     }
 
     public function tenantProfile(): HasOne

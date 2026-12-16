@@ -82,6 +82,11 @@ class ProfileController extends Controller
         AuthController::agentToOwner($request);
         $data = $request->validate(['role' => ['required', Rule::in(config('rentmatch.self_registration_roles'))]]);
         $user = $request->user();
+        if ($data['role'] === 'tenant' && $user->signup_as === 'roommate' && ! $user->also_tenant) {
+            // "Yes, register me as a tenant too": same account, same free unlocks.
+            $user->forceFill(['also_tenant' => true])->save();
+            AuditLogger::log('user.role_added', $user, null, ['role' => 'tenant', 'also' => 'roommate']);
+        }
         if (! $user->hasRole($data['role'])) {
             AuthController::assignSelfRole($user, $data['role']);
             AuditLogger::log('user.role_added', $user, null, ['role' => $data['role']]);

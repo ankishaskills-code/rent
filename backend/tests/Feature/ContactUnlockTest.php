@@ -96,6 +96,37 @@ class ContactUnlockTest extends TestCase
         $this->unlock($this->p)->assertOk();
     }
 
+    public function test_roommate_only_account_is_asked_to_also_register_as_tenant_then_uses_the_same_free_unlocks(): void
+    {
+        $this->tenant->forceFill(['signup_as' => 'roommate'])->save();
+        $this->completeProfile($this->tenant);
+        $this->actingAs($this->tenant)->getJson('/api/v1/me')->assertJsonPath('data.seeker_types', ['roommate'])
+            ->assertJsonPath('data.needs_tenant_registration', true);
+        $this->actingAs($this->tenant)->getJson("/api/v1/properties/{$this->p->public_id}/contact")->assertJsonPath('data.access.tenant_registered', false);
+
+        // Unlock, chat and visit all ask first.
+        $this->unlock($this->p)->assertStatus(409)->assertJsonPath('code', 'tenant_registration_needed');
+        $this->actingAs($this->tenant)->postJson("/api/v1/properties/{$this->p->public_id}/enquiries", ['message' => 'Is this available?'])
+            ->assertStatus(409)->assertJsonPath('code', 'tenant_registration_needed');
+        $this->actingAs($this->tenant)->postJson("/api/v1/properties/{$this->p->public_id}/visits", ['preferred_at' => now()->addDays(2)->setTime(11, 0)->toIso8601String()])
+            ->assertStatus(409);
+        $this->assertSame(0, ContactUnlock::count());
+
+        // "Yes": same account becomes roommate + tenant, with the normal free unlocks.
+        $this->actingAs($this->tenant)->postJson('/api/v1/me/roles', ['role' => 'tenant'])->assertOk()
+            ->assertJsonPath('data.seeker_types', ['roommate', 'tenant'])->assertJsonPath('data.needs_tenant_registration', false)
+            ->assertJsonPath('data.roles', ['tenant']);
+        $this->unlock($this->p)->assertOk()->assertJsonPath('data.used', 'free')->assertJsonPath('data.access.free_left', 2);
+        $this->actingAs($this->tenant)->postJson("/api/v1/properties/{$this->p->public_id}/enquiries", ['message' => 'Is this available?'])->assertSuccessful();
+    }
+
+    public function test_plain_tenants_are_never_asked(): void
+    {
+        $this->completeProfile($this->tenant);
+        $this->actingAs($this->tenant)->getJson('/api/v1/me')->assertJsonPath('data.seeker_types', ['tenant']);
+        $this->unlock($this->p)->assertOk();
+    }
+
     public function test_three_free_unlocks_then_plan_required(): void
     {
         $this->completeProfile($this->tenant);

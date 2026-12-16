@@ -27,6 +27,7 @@ class VisitController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ]);
         $user = $request->user();
+        \App\Services\Engagement\ContactAccess::requireTenant($user);
         $property = Property::published()->where('public_id', strtolower($id))->firstOrFail();
         abort_if($property->user_id === $user->id, 422, 'You can\'t request a visit to your own listing.');
         abort_if(Block::between($user->id, $property->user_id), 403, 'You can\'t contact this owner.');

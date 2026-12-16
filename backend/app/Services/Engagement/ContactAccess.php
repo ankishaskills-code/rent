@@ -66,6 +66,7 @@ class ContactAccess
         $missing = $this->missingProfile($user);
 
         return [
+            'tenant_registered' => ! $user->needsTenantRegistration(),
             'profile_complete' => $missing === [],
             'missing_fields' => $missing,
             'free_total' => $freeTotal,
@@ -94,8 +95,18 @@ class ContactAccess
      * Idempotent: an already-unlocked listing costs nothing. Throws a JSON 422 (profile incomplete),
      * 402 (no free unlocks or credits left) or 429 (daily cap).
      */
+    /** Roommate-only accounts are asked to also register as a tenant before contacting owners (409, code below). */
+    public static function requireTenant(User $user): void
+    {
+        if ($user->needsTenantRegistration()) {
+            throw new HttpResponseException(response()->json(['code' => 'tenant_registration_needed',
+                'message' => 'You signed up to find a roommate. Register as a tenant too (same account) to contact owners.'], 409));
+        }
+    }
+
     public function unlock(User $user, Property $property): ContactUnlock
     {
+        self::requireTenant($user);
         if ($existing = ContactUnlock::where('user_id', $user->id)->where('property_id', $property->id)->first()) {
             return $existing;
         }

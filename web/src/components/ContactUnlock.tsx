@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { AlsoTenant } from "./AlsoTenant";
 import { useTx } from "./LocaleProvider";
 
 export type ContactDetails = {
@@ -11,7 +12,7 @@ export type ContactDetails = {
   address: string | null; locality: string | null; city: string | null; location: { lat: number; lng: number } | null; safety_tip: string;
 };
 export type ContactAccess = {
-  profile_complete: boolean; missing_fields: string[]; free_total: number; free_used: number; free_left: number;
+  tenant_registered?: boolean; profile_complete: boolean; missing_fields: string[]; free_total: number; free_used: number; free_left: number;
   plan_credits_left: number; plans: { code: string; name: string; credits_left: number; credits_total: number; ends_at: string }[];
 };
 type Status = { unlocked: boolean; contact: ContactDetails | null; access: ContactAccess };
@@ -60,6 +61,7 @@ export function ContactUnlock({ id, path }: { id: string; path: string }) {
       {open && !status?.unlocked && (
         <Modal title={t("Unlock owner contact", "मालिक का नंबर देखें")} onClose={() => setOpen(false)}>
           {!status ? <p className="text-sm text-ink-500">{t("Loading…", "लोड हो रहा है…")}</p>
+            : a?.tenant_registered === false ? <AlsoTenant onYes={load} onNo={() => setOpen(false)} />
             : !a?.profile_complete ? <CompleteProfile missing={a?.missing_fields ?? []} onDone={load} />
             : needPlan || (a.free_left === 0 && a.plan_credits_left === 0) ? (
               <div className="space-y-3">

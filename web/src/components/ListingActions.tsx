@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
+import { AlsoTenant } from "./AlsoTenant";
 import { ContactUnlock } from "./ContactUnlock";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
@@ -26,13 +27,18 @@ export function ListingActions({ id, title, signedIn, isOwn, saved: savedInit, p
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  // Set when the server says this roommate-only account must first say yes to "register as a tenant too".
+  const [askTenant, setAskTenant] = useState<null | (() => Promise<void>)>(null);
 
   const loginHref = `/login?next=${encodeURIComponent(path)}`;
   const close = () => { setModal(null); setError(""); setDone(""); };
 
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError("");
-    try { await fn(); } catch (e) { setError(e instanceof ClientApiError ? e.message : t("Something went wrong.", "कुछ ग़लत हो गया।")); } finally { setBusy(false); }
+    try { await fn(); } catch (e) {
+      if (e instanceof ClientApiError && e.body?.code === "tenant_registration_needed") setAskTenant(() => fn);
+      else setError(e instanceof ClientApiError ? e.message : t("Something went wrong.", "कुछ ग़लत हो गया।"));
+    } finally { setBusy(false); }
   }
 
   if (isOwn) {
@@ -68,6 +74,12 @@ export function ListingActions({ id, title, signedIn, isOwn, saved: savedInit, p
         <button className="btn-ghost flex-1 text-ink-500" onClick={() => setModal("report")}><Icon name="flag" className="h-4 w-4" />{t("Report", "शिकायत")}</button>
       </div>
       {error && !modal && <p role="alert" className="text-sm text-red-700">{error}</p>}
+
+      {askTenant && (
+        <Modal title={t("One more step", "बस एक कदम")} onClose={() => setAskTenant(null)}>
+          <AlsoTenant onNo={() => { setAskTenant(null); close(); }} onYes={async () => { const retry = askTenant; setAskTenant(null); await run(retry); router.refresh(); }} />
+        </Modal>
+      )}
 
       {modal === "enquiry" && (
         <Modal title={t("Message the owner", "मालिक को संदेश भेजें")} onClose={close}>

@@ -135,6 +135,8 @@ class Me {
         email = _s(j['email']),
         roles = (j['roles'] as List? ?? []).map((e) => '$e').toList(),
         lookingForRoommate = j['looking_for_roommate'] == true,
+        seekerTypes = (j['seeker_types'] as List?)?.map((e) => '$e').toList(),
+        needsTenantRegistration = j['needs_tenant_registration'] == true,
         verificationStatus = _s(_m(j['owner_profile'])['verification_status']);
   final int id;
   final String? name, email, verificationStatus;
@@ -142,13 +144,17 @@ class Me {
   final List<String> roles;
   /// Signed up as "looking for a roommate" (or made a roommate profile): shown as Roommate instead of Tenant.
   final bool lookingForRoommate;
+  /// ['roommate'], ['tenant'] or both — from the server (null on an older server).
+  final List<String>? seekerTypes;
+  /// Signed up only for a roommate: asked "also register as a tenant?" before contacting an owner.
+  final bool needsTenantRegistration;
   bool get isOwner => roles.any((r) => const ['owner', 'pg_owner', 'agent'].contains(r));
   bool get isAdmin => roles.any((r) => r == 'admin' || r == 'super_admin');
 
   /// Roles in plain words, e.g. "Super admin, Owner".
   String get rolesLabel => rolesText(false);
   String rolesText(bool hi) => roles
-      .map((r) => r == 'tenant' && lookingForRoommate ? 'roommate' : r)
+      .expand((r) => r != 'tenant' ? [r] : (seekerTypes ?? [lookingForRoommate ? 'roommate' : 'tenant']))
       .map((r) => (hi
               ? const {'tenant': 'किरायेदार', 'roommate': 'रूममेट', 'owner': 'मालिक', 'pg_owner': 'पीजी मालिक', 'agent': 'एजेंट', 'admin': 'एडमिन', 'super_admin': 'सुपर एडमिन'}
               : const {'tenant': 'Tenant', 'roommate': 'Roommate', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'})[r] ??

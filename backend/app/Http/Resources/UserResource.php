@@ -22,6 +22,9 @@ class UserResource extends JsonResource
             'roles' => $this->getRoleNames()->values(),
             // Signed up as "looking for a roommate", or has made a roommate profile: shown as a roommate, not a tenant.
             'looking_for_roommate' => $this->signup_as === 'roommate' || $this->roommateProfile()->exists(),
+            // ['roommate'], ['tenant'] or ['roommate', 'tenant'] — shown on the account as "Roommate, Tenant".
+            'seeker_types' => $this->seekerTypes(),
+            'needs_tenant_registration' => $this->needsTenantRegistration(),
             'permissions' => $this->when($this->isAdmin(), fn () => $this->getAllPermissions()->pluck('name')->values()),
             'owner_profile' => $this->whenLoaded('ownerProfile', fn () => $this->ownerProfile?->only(
                 ['type', 'business_name', 'rera_number', 'gstin', 'about', 'verification_status'])),

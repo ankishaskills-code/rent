@@ -21,11 +21,15 @@ const contact = {
   'location': {'lat': 27.95, 'lng': 80.78}, 'safety_tip': 'Never pay before visiting.',
 };
 
-Future<void> pumpHost(WidgetTester t, FakeBackend be) async {
+Future<void> pumpHost(WidgetTester t, FakeBackend be, {bool signedIn = false}) async {
   t.view.physicalSize = const Size(1080, 2400);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   final state = AppState(Api(client: be.client));
+  if (signedIn) {
+    await state.api.setToken('1|tok');
+    await state.refreshMe();
+  }
   await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: Scaffold(
     body: Builder(builder: (c) => Center(child: FilledButton(onPressed: () => ContactUnlock.open(c, id), child: const Text('Open')))),
   ))));
@@ -112,5 +116,36 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Your free unlocks are used'), findsOneWidget);
     expect(find.textContaining('Call +'), findsNothing);
+  });
+
+  testWidgets('A roommate-only account is asked to also register as a tenant; yes keeps the same account', (t) async {
+    var registered = false;
+    Map<String, dynamic> me() => {'data': {'id': 1, 'name': 'Raj', 'phone': '+916000000001', 'roles': ['tenant'],
+          'seeker_types': registered ? ['roommate', 'tenant'] : ['roommate'], 'needs_tenant_registration': !registered}};
+    final be = FakeBackend()
+      ..on('GET me', (_) => (200, me()))
+      ..on('POST me/roles', (r) { registered = true; return (200, me()); })
+      ..on('GET properties/$id/contact', (_) => (200, {'data': {'unlocked': false, 'contact': null, 'access': access()}}))
+      ..on('POST properties/$id/contact', (_) => (200, {'data': {'unlocked': true, 'used': 'free', 'contact': contact, 'access': access(freeLeft: 2)}}));
+
+    // "No" stops before anything is spent.
+    await pumpHost(t, be, signedIn: true);
+    expect(find.text('Register as a tenant too?'), findsOneWidget);
+    await t.tap(find.text('No'));
+    await t.pumpAndSettle();
+    expect(be.requests.where((r) => r.method == 'POST'), isEmpty);
+
+    // "Yes" registers the same account as a tenant too and carries on to the normal free unlock.
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Yes, register'));
+    await t.pumpAndSettle();
+    expect(registered, isTrue);
+    expect(be.requests.firstWhere((r) => r.method == 'POST').body, contains('"role":"tenant"'));
+    expect(find.text('Unlock owner contact?'), findsOneWidget);
+    await t.tap(find.text('Unlock'));
+    await t.pumpAndSettle();
+    expect(find.text('Call +919839011111'), findsOneWidget);
+    expect(AppScope.read(t.element(find.byType(Scaffold).first)).me!.rolesText(false), 'Roommate, Tenant');
   });
 }

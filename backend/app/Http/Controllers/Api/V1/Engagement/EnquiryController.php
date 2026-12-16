@@ -29,6 +29,7 @@ class EnquiryController extends Controller
     {
         $data = $request->validate(['message' => ['required', 'string', 'min:5', 'max:1000']]);
         $user = $request->user();
+        \App\Services\Engagement\ContactAccess::requireTenant($user);
         $property = Property::published()->where('public_id', strtolower($id))->firstOrFail();
 
         abort_if($property->user_id === $user->id, 422, 'You can\'t enquire on your own listing.');

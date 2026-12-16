@@ -56,7 +56,7 @@ class _ListingScreenState extends State<ListingScreen> {
 
   Future<void> enquire() async {
     if (!await _auth(context.t('Log in to chat with the owner.', 'मालिक से चैट करने के लिए लॉग इन करें।'))) return;
-    if (!mounted) return;
+    if (!mounted || !await ContactUnlock.ensureTenant(context) || !mounted) return;
     final ctrl = TextEditingController(text: context.t('Hi, is this still available? I\'d like to know more.', 'नमस्ते, क्या यह अभी उपलब्ध है? मुझे और जानकारी चाहिए।'));
     final msg = await showDialog<String>(context: context, builder: (c) => AlertDialog(
       title: Text(context.t('Message the owner', 'मालिक को संदेश भेजें')),
@@ -80,7 +80,7 @@ class _ListingScreenState extends State<ListingScreen> {
 
   Future<void> requestVisit() async {
     if (!await _auth(context.t('Log in to request a visit.', 'विज़िट का अनुरोध करने के लिए लॉग इन करें।'))) return;
-    if (!mounted) return;
+    if (!mounted || !await ContactUnlock.ensureTenant(context) || !mounted) return;
     final now = DateTime.now();
     final day = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 59)), initialDate: now.add(const Duration(days: 1)), helpText: context.t('Visit date', 'विज़िट की तारीख़'));
     if (day == null || !mounted) return;

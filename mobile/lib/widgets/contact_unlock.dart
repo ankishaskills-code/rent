@@ -11,8 +11,36 @@ import 'common.dart';
 /// it checks registration, spends a free unlock or a plan credit, and only then returns details.
 /// The app never shows contact details it did not get from the server.
 class ContactUnlock {
+  /// Someone who signed up only to find a roommate is asked, before contacting an owner (chat, visit or number),
+  /// whether to register as a tenant too. "Yes" adds it to the same account (same free unlocks); "No" stops here.
+  static Future<bool> ensureTenant(BuildContext context) async {
+    final state = AppScope.read(context);
+    if (state.me?.needsTenantRegistration != true) return true;
+    final yes = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: Text(context.t('Register as a tenant too?', 'क्या आप किरायेदार के रूप में भी रजिस्टर करना चाहते हैं?')),
+      content: Text(context.t(
+          'You signed up to find a roommate. To chat with owners, ask for a visit or see their number, your same account will also be registered as a tenant. You get the same free contact unlocks — nothing else changes.',
+          'आपने रूममेट खोजने के लिए रजिस्टर किया है। मालिक से चैट करने, विज़िट माँगने या नंबर देखने के लिए आपका यही खाता किरायेदार के रूप में भी रजिस्टर हो जाएगा। मुफ़्त संपर्क वही रहेंगे — और कुछ नहीं बदलेगा।')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.t('No', 'नहीं'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(context.t('Yes, register', 'हाँ, रजिस्टर करें'))),
+      ],
+    ));
+    if (yes != true || !context.mounted) return false;
+    try {
+      await state.api.post('me/roles', {'role': 'tenant'});
+      await state.refreshMe();
+      if (context.mounted) toast(context, context.t('Done — your account is now Roommate + Tenant.', 'हो गया — आपका खाता अब रूममेट + किरायेदार है।'));
+      return true;
+    } catch (e) {
+      if (context.mounted) toast(context, errText(e), error: true);
+      return false;
+    }
+  }
+
   static Future<void> open(BuildContext context, String propertyId) async {
     final api = AppScope.read(context).api;
+    if (!await ensureTenant(context) || !context.mounted) return;
     try {
       var d = Map<String, dynamic>.from((await api.get('properties/$propertyId/contact'))['data']);
       if (!context.mounted) return;
