@@ -24,6 +24,8 @@ class _RoommateScreenState extends State<RoommateScreen> {
   List<Map<String, dynamic>> matches = [], requests = [], sent = [], connected = [];
   String? disclaimer;
   bool loading = true, loadingMore = false, sameExam = false;
+  /// Owners, PG owners and agents can't use roommate matching (the server says so in meta.allowed).
+  bool notAllowed = false;
   int minScore = 0, page = 1, lastPage = 1, total = 0;
 
   @override
@@ -32,7 +34,7 @@ class _RoommateScreenState extends State<RoommateScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!await LoginScreen.require(context, reason: context.t('Log in to find a roommate.', 'रूममेट ढूँढने के लिए लॉग इन करें।'))) { if (mounted) Navigator.pop(context); return; }
       await load();
-      if (widget.openForm && mounted && mine == null) {
+      if (widget.openForm && mounted && mine == null && !notAllowed) {
         await Navigator.push(context, MaterialPageRoute(builder: (_) => const RoommateProfileForm()));
         if (mounted) load();
       }
@@ -48,7 +50,8 @@ class _RoommateScreenState extends State<RoommateScreen> {
     try {
       final p = await api.get('roommate/profile');
       mine = p['data'] == null ? null : Map<String, dynamic>.from(p['data']);
-      if (mine != null) {
+      notAllowed = (p['meta'] as Map?)?['allowed'] == false;
+      if (mine != null && !notAllowed) {
         page = 1;
         final r = await Future.wait([api.get('roommate/matches', _matchQuery), api.get('roommate/connections', {'type': 'received'}),
           api.get('roommate/connections', {'type': 'sent'}), api.get('roommate/connections', {'type': 'accepted'})]);
@@ -159,6 +162,11 @@ class _RoommateScreenState extends State<RoommateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (notAllowed) {
+      return Scaffold(appBar: AppBar(title: Text(context.t('Roommates', 'रूममेट'))), body: EmptyState(icon: Icons.block, title: context.t('Not for property owners', 'प्रॉपर्टी मालिकों के लिए नहीं'),
+          text: context.t('Roommate matching is only for people looking for a place to stay. Owners, PG owners and agents can\'t use it — tenants contact you through your listing.',
+              'रूममेट खोज सिर्फ़ उनके लिए है जिन्हें रहने की जगह चाहिए। मालिक, पीजी मालिक और एजेंट इसका इस्तेमाल नहीं कर सकते — किरायेदार आपसे आपकी लिस्टिंग के ज़रिए संपर्क करेंगे।')));
+    }
     if (loading && mine == null) return Scaffold(appBar: AppBar(title: Text(context.t('Roommates', 'रूममेट'))), body: const Center(child: CircularProgressIndicator()));
     if (mine == null) {
       return Scaffold(appBar: AppBar(title: Text(context.t('Roommates', 'रूममेट'))), body: EmptyState(icon: Icons.person_add_alt, title: context.t('Create your roommate profile', 'अपनी रूममेट प्रोफ़ाइल बनाएँ'), text: context.t('Tell us your budget, mohallas, move-in time and habits.', 'अपना बजट, मोहल्ले, शिफ़्ट होने का समय और आदतें बताएँ।'),

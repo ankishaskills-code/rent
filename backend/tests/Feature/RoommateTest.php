@@ -124,6 +124,38 @@ class RoommateTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson('/api/v1/roommate/matches')->assertStatus(409);
     }
 
+    public function test_owners_cannot_use_roommate_matching_to_skip_the_listing_unlock(): void
+    {
+        $seeker = $this->userWithProfile();
+        $owner = User::factory()->withRole('owner')->create();
+        foreach (['pg_owner', 'agent'] as $role) {
+            $this->actingAs(User::factory()->withRole($role)->create())->putJson('/api/v1/roommate/profile', $this->profilePayload())->assertForbidden();
+        }
+
+        // An owner can't make a profile, see matches or send requests; the app is told why.
+        $this->actingAs($owner)->getJson('/api/v1/roommate/profile')->assertJsonPath('meta.allowed', false);
+        $this->actingAs($owner)->putJson('/api/v1/roommate/profile', $this->profilePayload())->assertForbidden();
+        $this->actingAs($owner)->getJson('/api/v1/roommate/matches')->assertForbidden();
+        $this->actingAs($owner)->postJson('/api/v1/roommate/connections', ['profile_id' => $seeker->roommateProfile->id])->assertForbidden();
+        $this->actingAs($seeker)->getJson('/api/v1/roommate/profile')->assertJsonPath('meta.allowed', true);
+
+        // A roommate who later adds an owner role disappears from matches and can't be connected to.
+        $other = $this->userWithProfile([], 'Rohit Kumar');
+        $this->actingAs($seeker)->getJson('/api/v1/roommate/matches')->assertJsonCount(1, 'data');
+        $this->actingAs($other)->postJson('/api/v1/me/roles', ['role' => 'owner'])->assertOk();
+        $this->actingAs($seeker)->getJson('/api/v1/roommate/matches')->assertJsonCount(0, 'data');
+        $this->actingAs($seeker)->postJson('/api/v1/roommate/connections', ['profile_id' => $other->roommateProfile->id])->assertNotFound();
+
+        // ...and if they were already connected, the numbers are hidden and phone numbers in that chat are masked.
+        $third = $this->userWithProfile([], 'Vikas Gupta');
+        $connId = $this->actingAs($seeker)->postJson('/api/v1/roommate/connections', ['profile_id' => $third->roommateProfile->id])->json('data.id');
+        $convId = $this->actingAs($third)->patchJson("/api/v1/roommate/connections/{$connId}", ['action' => 'accept'])->json('data.conversation_id');
+        $this->actingAs($seeker)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.phone', '+'.$third->phone);
+        $this->actingAs($third)->postJson('/api/v1/me/roles', ['role' => 'owner'])->assertOk();
+        $this->actingAs($seeker)->getJson('/api/v1/roommate/connections?type=accepted')->assertJsonPath('data.0.with.phone', null);
+        $this->assertFalse(app(\App\Services\Engagement\ContactAccess::class)->conversationOpen(Conversation::find($convId)));
+    }
+
     public function test_connection_request_accept_opens_chat(): void
     {
         $a = $this->userWithProfile();

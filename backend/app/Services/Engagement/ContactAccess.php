@@ -143,6 +143,11 @@ class ContactAccess
      */
     public function conversationOpen(Conversation $conv): bool
     {
+        // A roommate chat where one side is (now) an owner / PG owner / agent: numbers in messages stay hidden,
+        // so roommate matching can't be used to skip the listing's contact unlock.
+        if ($conv->context_type === 'roommate') {
+            return ! $conv->participants()->with('user')->get()->contains(fn ($p) => \App\Models\RoommateProfile::isLister($p->user));
+        }
         if ($conv->context_type !== 'enquiry' || ! $conv->property_id) {
             return true;
         }

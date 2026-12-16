@@ -26,14 +26,17 @@ class RoommateProfileController extends Controller
     public function mine(Request $request): JsonResponse
     {
         $p = $request->user()->roommateProfile()->with(self::WITH)->first();
+        $blocked = RoommateProfile::isLister($request->user());
 
-        return response()->json(['data' => $p ? $this->present($p, own: true) : null]);
+        return response()->json(['data' => $p ? $this->present($p, own: true) : null,
+            'meta' => ['allowed' => ! $blocked, 'reason' => $blocked ? RoommateProfile::OWNERS_NOT_ALLOWED : null]]);
     }
 
     /** PUT /roommate/profile — create or update my profile + lifestyle + preferred localities. */
     public function upsert(Request $request): JsonResponse
     {
         $user = $request->user();
+        abort_if(RoommateProfile::isLister($user), 403, RoommateProfile::OWNERS_NOT_ALLOWED);
         $data = $request->validate([
             'display_name' => ['required', 'string', 'min:2', 'max:40'],
             'age' => ['required', 'integer', 'between:18,80'],
@@ -155,6 +158,7 @@ class RoommateProfileController extends Controller
     public function matches(Request $request): JsonResponse
     {
         $f = $request->validate(['min_score' => ['nullable', 'integer', 'between:0,100'], 'page' => ['nullable', 'integer', 'min:1'], 'same_exam' => ['nullable', 'boolean']]);
+        abort_if(RoommateProfile::isLister($request->user()), 403, RoommateProfile::OWNERS_NOT_ALLOWED);
         $me = $request->user()->roommateProfile()->first();
         abort_unless($me, 409, 'Create your roommate profile first.');
 

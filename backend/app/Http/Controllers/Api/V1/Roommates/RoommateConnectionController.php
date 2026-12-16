@@ -27,6 +27,7 @@ class RoommateConnectionController extends Controller
     {
         $data = $request->validate(['profile_id' => ['required', 'integer'], 'message' => ['nullable', 'string', 'max:300']]);
         $me = $request->user();
+        abort_if(RoommateProfile::isLister($me), 403, RoommateProfile::OWNERS_NOT_ALLOWED);
         abort_unless($me->roommateProfile()->exists(), 409, 'Create your roommate profile first.');
 
         $target = RoommateProfile::discoverable()->findOrFail($data['profile_id']);
@@ -100,6 +101,7 @@ class RoommateConnectionController extends Controller
     private function accept(RoommateConnection $c, User $me): JsonResponse
     {
         abort_if(Block::between($c->requester_id, $c->receiver_id), 403, 'You can\'t connect with this user.');
+        abort_if(RoommateProfile::isLister($c->requester) || RoommateProfile::isLister($c->receiver), 403, RoommateProfile::OWNERS_NOT_ALLOWED);
         DB::transaction(function () use ($c) {
             $c->update(['status' => 'accepted', 'responded_at' => now()]);
             $this->messaging->open('roommate', $c->id, [$c->requester_id, $c->receiver_id]);
@@ -115,7 +117,9 @@ class RoommateConnectionController extends Controller
         $sent = $c->requester_id === $me->id;
         $other = $sent ? $c->receiver : $c->requester;
         // Mobile numbers are shared only once the request is accepted (both agreed), and never across a block.
-        $phone = $c->status === 'accepted' && ! Block::between($c->requester_id, $c->receiver_id) ? $other->phone : null;
+        // Nor once either side has become an owner / PG owner / agent: they are reached through a listing instead.
+        $phone = $c->status === 'accepted' && ! Block::between($c->requester_id, $c->receiver_id)
+            && ! RoommateProfile::isLister($c->requester) && ! RoommateProfile::isLister($c->receiver) ? $other->phone : null;
 
         return [
             'id' => $c->id,

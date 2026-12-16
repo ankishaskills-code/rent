@@ -14,7 +14,17 @@ export default async function RoommatePage({ searchParams }: { searchParams: Pro
   const { tab = "matches", min = "0", page = "1" } = await searchParams;
   const exam = (await searchParams).exam === "1";
   const { t: tx, hi, name } = await getTx();
-  const mine = (await apiGet<{ data: RoommateProfile | null }>("roommate/profile", { auth: true })).data;
+  const res = await apiGet<{ data: RoommateProfile | null; meta?: { allowed?: boolean } }>("roommate/profile", { auth: true });
+  const mine = res.data;
+  if (res.meta?.allowed === false) {
+    const T = tx;
+    return (
+      <>
+        <PageHeader title={T("Find a roommate", "रूममेट खोजें")} />
+        <EmptyState icon="user-plus" title={T("Not for property owners", "प्रॉपर्टी मालिकों के लिए नहीं")} text={T("Roommate matching is only for people looking for a place to stay. Owners, PG owners and agents can't use it — tenants contact you through your listing.", "रूममेट खोज सिर्फ़ उनके लिए है जिन्हें रहने की जगह चाहिए। मालिक, पीजी मालिक और एजेंट इसका इस्तेमाल नहीं कर सकते — किरायेदार आपसे आपकी लिस्टिंग के ज़रिए संपर्क करेंगे।")} />
+      </>
+    );
+  }
   if (!mine) {
     return (
       <>

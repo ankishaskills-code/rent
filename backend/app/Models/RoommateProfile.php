@@ -18,6 +18,19 @@ class RoommateProfile extends Model
         'qualification', 'qualification_subject', 'activities', 'course', 'college', 'exams', 'exam_other', 'coaching',
         'home_state', 'home_district', 'home_village'];
 
+    /**
+     * Roommate matching is free and shares numbers once both accept, so it is only for people looking for a
+     * place. Owners, PG owners and agents can't use it — tenants reach them through a listing (paid unlock).
+     */
+    public const LISTER_ROLES = ['owner', 'pg_owner', 'agent'];
+
+    public const OWNERS_NOT_ALLOWED = 'Roommate matching is only for people looking for a place to stay. Property owners, PG owners and agents can\'t use it — tenants contact you through your listing.';
+
+    public static function isLister(?User $user): bool
+    {
+        return $user !== null && $user->hasAnyRole(self::LISTER_ROLES);
+    }
+
     public const MOVE_IN_CHOICES = ['now' => 0, '15_days' => 15, 'next_month' => 30, '2_3_months' => 75, 'flexible' => 30];
 
     public const QUALIFICATIONS = ['10th', '12th', 'diploma', 'iti', 'graduate', 'post_graduate', 'professional', 'other'];
@@ -60,7 +73,8 @@ class RoommateProfile extends Model
     public function scopeDiscoverable(Builder $q): Builder
     {
         return $q->where('is_visible', true)->where('status', 'active')
-            ->whereHas('user', fn ($u) => $u->where('status', User::STATUS_ACTIVE));
+            ->whereHas('user', fn ($u) => $u->where('status', User::STATUS_ACTIVE))
+            ->whereDoesntHave('user.roles', fn ($r) => $r->whereIn('name', self::LISTER_ROLES));
     }
 
     /** Move-in date, never earlier than today (a past date means "ready now"). */
