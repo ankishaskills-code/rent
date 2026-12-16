@@ -119,6 +119,20 @@ class RoommateProfileController extends Controller
             $profile->save();
 
             $profile->preferences()->updateOrCreate([], $data['lifestyle'] ?? []);
+
+            // Same person, same details: fill the blanks of the tenant profile (used for contact unlocks) and the
+            // account name, never overwriting what they already entered there.
+            $tp = $user->tenantProfile()->firstOrNew();
+            foreach (['gender', 'occupation_type', 'occupation'] as $k) {
+                if (! $tp->{$k} && ! empty($data[$k])) {
+                    $tp->{$k} = $data[$k];
+                }
+            }
+            $tp->user_id = $user->id;
+            $tp->save();
+            if (trim((string) $user->name) === '') {
+                $user->forceFill(['name' => $data['display_name']])->save();
+            }
             if (array_key_exists('locality_ids', $data)) {
                 $profile->localities()->sync($localityIds->all());
             }

@@ -33,14 +33,16 @@ class ContactAccess
     public function missingProfile(User $user): array
     {
         $tp = $user->tenantProfile()->first(); // fresh read: the profile may have just been completed
+        // A roommate profile already has these, so a roommate is never asked for them a second time.
+        $rp = $user->roommateProfile()->first();
         $missing = [];
         if (trim((string) $user->name) === '') {
             $missing[] = 'name';
         }
-        if (! $tp?->gender) {
+        if (! ($tp?->gender ?? $rp?->gender)) {
             $missing[] = 'gender';
         }
-        if (! $tp?->occupation_type) {
+        if (! ($tp?->occupation_type ?? $rp?->occupation_type)) {
             $missing[] = 'occupation_type';
         }
 

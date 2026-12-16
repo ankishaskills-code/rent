@@ -74,6 +74,28 @@ class ContactUnlockTest extends TestCase
         $this->unlock($this->p)->assertOk()->assertJsonPath('data.used', 'free');
     }
 
+    public function test_a_roommate_is_not_asked_again_for_details_already_in_their_roommate_profile(): void
+    {
+        $locality = \App\Models\Locality::where('slug', 'kashi-nagar')->value('id');
+        $this->actingAs($this->tenant)->putJson('/api/v1/roommate/profile', [
+            'display_name' => 'Neha', 'age' => 22, 'gender' => 'female', 'looking_for_gender' => 'female', 'occupation_type' => 'student',
+            'city_id' => 1, 'budget_min' => 300000, 'budget_max' => 500000, 'move_in_when' => 'next_month', 'sharing_pref' => 'shared',
+            'locality_ids' => [$locality], 'lifestyle' => ['food' => 'veg', 'smoking' => 'no'],
+        ])->assertSuccessful();
+
+        $this->assertSame('female', $this->tenant->tenantProfile()->first()->gender); // copied for the unlock check
+        $this->unlock($this->p)->assertOk()->assertJsonPath('data.used', 'free'); // no second form
+        $this->assertSame([], app(\App\Services\Engagement\ContactAccess::class)->missingProfile($this->tenant));
+    }
+
+    public function test_roommates_who_saved_their_profile_before_this_change_are_not_asked_either(): void
+    {
+        \App\Models\RoommateProfile::forceCreate(['user_id' => $this->tenant->id, 'display_name' => 'Neha', 'age' => 22, 'gender' => 'female',
+            'looking_for_gender' => 'any', 'occupation_type' => 'working', 'city_id' => 1, 'budget_min' => 300000, 'budget_max' => 500000,
+            'move_in_date' => now()->addDays(20), 'sharing_pref' => 'any']);
+        $this->unlock($this->p)->assertOk();
+    }
+
     public function test_three_free_unlocks_then_plan_required(): void
     {
         $this->completeProfile($this->tenant);
