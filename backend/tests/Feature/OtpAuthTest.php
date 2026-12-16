@@ -58,6 +58,19 @@ class OtpAuthTest extends TestCase
         ])->assertCreated()->assertJsonPath('user.roles', ['owner']);
     }
 
+    public function test_roommate_sign_up_is_remembered_and_shown_as_roommate(): void
+    {
+        $this->sendOtp()->assertOk();
+        $res = $this->postJson('/api/v1/auth/otp/verify', [
+            'phone' => self::PHONE, 'code' => $this->sms->lastCodeFor(self::NORMALISED), 'name' => 'Raj', 'role' => 'tenant', 'signup_as' => 'roommate',
+        ])->assertCreated()->assertJsonPath('user.roles', ['tenant'])->assertJsonPath('user.looking_for_roommate', true);
+        $this->withToken($res->json('token'))->getJson('/api/v1/me')->assertJsonPath('data.looking_for_roommate', true);
+
+        // A plain tenant is not a roommate until they make a roommate profile.
+        $u = User::factory()->withRole('tenant')->create();
+        $this->actingAs($u)->getJson('/api/v1/me')->assertJsonPath('data.looking_for_roommate', false);
+    }
+
     public function test_cannot_self_register_as_admin(): void
     {
         $this->sendOtp();

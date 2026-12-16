@@ -70,6 +70,7 @@ class AuthController extends Controller
             'code' => ['required', 'digits:'.config('rentmatch.otp.length')],
             'name' => ['nullable', 'string', 'min:2', 'max:80'],
             'role' => ['nullable', Rule::in(config('rentmatch.self_registration_roles'))],
+            'signup_as' => ['nullable', Rule::in(['roommate'])],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
         if ($this->usesFirebase()) {
@@ -89,6 +90,7 @@ class AuthController extends Controller
             'id_token' => ['required', 'string', 'max:4096'],
             'name' => ['nullable', 'string', 'min:2', 'max:80'],
             'role' => ['nullable', Rule::in(config('rentmatch.self_registration_roles'))],
+            'signup_as' => ['nullable', Rule::in(['roommate'])],
             'device_name' => ['nullable', 'string', 'max:100'],
         ]);
         abort_unless($this->usesFirebase(), 404);
@@ -119,6 +121,9 @@ class AuthController extends Controller
             $isNew = true;
             $user = DB::transaction(function () use ($phone, $data) {
                 $user = User::create(['phone' => $phone, 'name' => $data['name'] ?? null]);
+                if (($data['signup_as'] ?? null) === 'roommate') {
+                    $user->forceFill(['signup_as' => 'roommate'])->save();
+                }
                 $user->forceFill(['phone_verified_at' => now()])->save();
                 $this->assignSelfRole($user, $data['role'] ?? 'tenant');
 

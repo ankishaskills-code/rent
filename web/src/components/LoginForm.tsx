@@ -107,10 +107,10 @@ export function LoginForm({ next, auth }: { next: string | null; auth?: AuthConf
           token = await confirmFirebaseCode(fb, confirmation.current, codeOverride ?? code);
           setIdToken(token);
         }
-        const r = await post("firebase", { id_token: token, ...(step === "signup" ? { name, role: serverRole } : {}), device_name: "Web browser" });
+        const r = await post("firebase", { id_token: token, ...(step === "signup" ? { name, role: serverRole, ...(role === "roommate" ? { signup_as: "roommate" } : {}) } : {}), device_name: "Web browser" });
         if (r.needs_signup) { setIsNew(true); setStep("signup"); setBusy(false); return; }
       } else {
-        await post("otp-verify", { phone, code: codeOverride ?? code, ...(isNew ? { name, role: serverRole } : {}), device_name: "Web browser" });
+        await post("otp-verify", { phone, code: codeOverride ?? code, ...(isNew ? { name, role: serverRole, ...(role === "roommate" ? { signup_as: "roommate" } : {}) } : {}), device_name: "Web browser" });
       }
       // A new "looking for a roommate" account goes straight to the roommate profile form.
       window.location.href = isNew && role === "roommate" && !next ? "/dashboard/roommate/edit" : safeNext(next);

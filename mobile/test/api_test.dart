@@ -7,6 +7,14 @@ import 'package:rentmatch/core/models.dart';
 import 'fakes.dart';
 
 void main() {
+  test('A roommate sign-up shows as Roommate, not Tenant', () {
+    Me me(bool roommate, List<String> roles) => Me.from({'id': 1, 'phone': '+916000000001', 'roles': roles, 'looking_for_roommate': roommate});
+    expect(me(true, ['tenant']).rolesText(false), 'Roommate');
+    expect(me(true, ['tenant']).rolesText(true), 'रूममेट');
+    expect(me(false, ['tenant']).rolesText(false), 'Tenant');
+    expect(me(true, ['tenant', 'owner']).rolesText(false), 'Roommate, Owner');
+  });
+
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
   test('query arrays use the API\'s name[] convention and empty values are dropped', () {

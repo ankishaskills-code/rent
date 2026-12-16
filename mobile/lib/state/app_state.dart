@@ -85,8 +85,8 @@ class AppState extends ChangeNotifier {
 
   /// Logs in with a Firebase ID token. Returns false when this is a new number and
   /// we still need the user's name and role (call again with them, same token).
-  Future<bool> firebaseLogin(String idToken, {String? name, String? role}) async {
-    final r = await api.post('auth/firebase', {'id_token': idToken, 'device_name': 'Android app', 'name': ?name, 'role': ?role});
+  Future<bool> firebaseLogin(String idToken, {String? name, String? role, String? signupAs}) async {
+    final r = await api.post('auth/firebase', {'id_token': idToken, 'device_name': 'Android app', 'name': ?name, 'role': ?role, 'signup_as': ?signupAs});
     if (r['needs_signup'] == true) return false;
     await _signedIn(r);
     return true;
@@ -102,11 +102,12 @@ class AppState extends ChangeNotifier {
 
   Future<Map<String, dynamic>> sendOtp(String phone) async => Map<String, dynamic>.from(await api.post('auth/otp/send', {'phone': phone}));
 
-  Future<void> verifyOtp(String phone, String code, {String? name, String? role}) async {
+  Future<void> verifyOtp(String phone, String code, {String? name, String? role, String? signupAs}) async {
     final r = await api.post('auth/otp/verify', {
       'phone': phone, 'code': code, 'device_name': 'Android app',
       'name': ?name,
       'role': ?role,
+      'signup_as': ?signupAs,
     });
     await _signedIn(r);
   }

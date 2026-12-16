@@ -139,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _finishFirebase(String token) async {
     setState(() { busy = true; error = null; idToken = token; });
     try {
-      final ok = await AppScope.read(context).firebaseLogin(token, name: isNew ? _name.text.trim() : null, role: isNew ? _serverRole : null);
+      final ok = await AppScope.read(context).firebaseLogin(token, name: isNew ? _name.text.trim() : null, role: isNew ? _serverRole : null, signupAs: isNew && role == 'roommate' ? 'roommate' : null);
       if (!ok) {
         if (mounted) setState(() => isNew = true);
         return;
@@ -213,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     setState(() { busy = true; error = null; });
     try {
-      await AppScope.read(context).verifyOtp(_phone.text, _code.text, name: isNew ? _name.text.trim() : null, role: isNew ? _serverRole : null);
+      await AppScope.read(context).verifyOtp(_phone.text, _code.text, name: isNew ? _name.text.trim() : null, role: isNew ? _serverRole : null, signupAs: isNew && role == 'roommate' ? 'roommate' : null);
       _done();
     } on ApiException catch (e) {
       setState(() => error = e.message);

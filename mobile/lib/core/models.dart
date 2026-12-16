@@ -134,20 +134,24 @@ class Me {
         phone = j['phone'] as String,
         email = _s(j['email']),
         roles = (j['roles'] as List? ?? []).map((e) => '$e').toList(),
+        lookingForRoommate = j['looking_for_roommate'] == true,
         verificationStatus = _s(_m(j['owner_profile'])['verification_status']);
   final int id;
   final String? name, email, verificationStatus;
   final String phone;
   final List<String> roles;
+  /// Signed up as "looking for a roommate" (or made a roommate profile): shown as Roommate instead of Tenant.
+  final bool lookingForRoommate;
   bool get isOwner => roles.any((r) => const ['owner', 'pg_owner', 'agent'].contains(r));
   bool get isAdmin => roles.any((r) => r == 'admin' || r == 'super_admin');
 
   /// Roles in plain words, e.g. "Super admin, Owner".
   String get rolesLabel => rolesText(false);
   String rolesText(bool hi) => roles
+      .map((r) => r == 'tenant' && lookingForRoommate ? 'roommate' : r)
       .map((r) => (hi
-              ? const {'tenant': 'किरायेदार', 'owner': 'मालिक', 'pg_owner': 'पीजी मालिक', 'agent': 'एजेंट', 'admin': 'एडमिन', 'super_admin': 'सुपर एडमिन'}
-              : const {'tenant': 'Tenant', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'})[r] ??
+              ? const {'tenant': 'किरायेदार', 'roommate': 'रूममेट', 'owner': 'मालिक', 'pg_owner': 'पीजी मालिक', 'agent': 'एजेंट', 'admin': 'एडमिन', 'super_admin': 'सुपर एडमिन'}
+              : const {'tenant': 'Tenant', 'roommate': 'Roommate', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'})[r] ??
           r)
       .join(', ');
 }
