@@ -5,7 +5,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { BRAND, SITE_URL } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
-import { getAppInfo } from "@/lib/app-download";
+import { getAppInfo, sizeLabel } from "@/lib/app-download";
 import { AppBanner } from "@/components/AppBanner";
 import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { LocaleProvider } from "@/components/LocaleProvider";
@@ -34,7 +34,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main id="main">{children}</main>
         <Footer />
         {support.whatsapp && <WhatsAppHelp href={whatsappLink(support.whatsapp)} />}
-        {app && <AppBanner labels={{ title: t.app.bannerTitle, sub: t.app.bannerSub, cta: t.app.bannerCta, close: t.app.close }} />}
+        {app && (
+          <AppBanner
+            size={sizeLabel(app.size)}
+            labels={{ title: t.app.bannerTitle, sub: t.app.bannerSub, cta: t.app.bannerCta, close: t.app.close,
+              popTitle: t.app.popTitle, popSub: t.app.popSub, popCta: t.app.popCta, popLater: t.app.popLater, popStarted: t.app.popStarted,
+              more: t.app.more, f1: t.app.f1, f2: t.app.f2, f3: t.app.f3 }}
+          />
+        )}
         </LocaleProvider>
       </body>
     </html>
