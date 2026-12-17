@@ -18,7 +18,7 @@ void main() {
       ..on('GET cities/lakhimpur-kheri/localities', (_) => (200, {'data': []}))
       ..on('GET properties', (r) {
         final q = r.url.queryParameters;
-        if (q['sort'] == 'featured' || q['category'] == 'pg') return (200, page([]));
+        if (q['sort'] == 'featured' || q['category'] != 'room') return (200, page([])); // only rooms are listed
         final p = int.parse(q['page'] ?? '1');
         return (200, {
           'data': [for (var i = 0; i < 8; i++) card(id: id(p * 10 + i), title: 'Home ${p * 10 + i}')],
@@ -33,10 +33,15 @@ void main() {
     await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: HomeScreen(onSearch: (f) => viewAll = f))));
     await t.pumpAndSettle();
 
-    final first = be.requests.firstWhere((r) => r.url.path.endsWith('properties') && r.url.queryParameters['sort'] == 'random').url.queryParameters;
+    // Each kind of place gets its own section; empty ones stay hidden.
+    final cats = be.requests.where((r) => r.url.queryParameters['sort'] == 'random').map((r) => r.url.queryParameters['category']).toSet();
+    expect(cats, {'room', 'pg', 'hostel', 'home', 'flat', 'coliving', 'roommate'});
+    final first = be.requests.firstWhere((r) => r.url.path.endsWith('properties') && r.url.queryParameters['category'] == 'room').url.queryParameters;
     expect(first['seed'], isNotNull);
     expect(first['page'], '1');
-    expect(find.text('Homes for you'), findsOneWidget);
+    expect(find.text('Rooms for rent'), findsOneWidget);
+    expect(find.text('PGs'), findsNothing);
+    expect(find.text('Houses for rent'), findsNothing);
     expect(find.text('Home 10'), findsOneWidget);
 
     // It glides to the next card on its own.
@@ -51,12 +56,12 @@ void main() {
     await t.pumpAndSettle();
     await t.drag(strip, const Offset(-3000, 0));
     await t.pumpAndSettle();
-    final p2 = be.requests.lastWhere((r) => r.url.queryParameters['page'] == '2').url.queryParameters;
+    final p2 = be.requests.lastWhere((r) => r.url.queryParameters['page'] == '2' && r.url.queryParameters['category'] == 'room').url.queryParameters;
     expect(p2['seed'], first['seed']);
     expect(find.text('Home 27'), findsOneWidget);
 
     // After the last listing comes a "View all" card that opens Search in the same order.
     await t.tap(find.text('View all').last);
-    expect(viewAll, {'sort': 'random', 'seed': int.parse(first['seed']!)});
+    expect(viewAll, {'category': 'room', 'sort': 'random', 'seed': int.parse(first['seed']!)});
   });
 }

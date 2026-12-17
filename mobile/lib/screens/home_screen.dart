@@ -134,8 +134,15 @@ class _HomeScreenState extends State<HomeScreen> {
           if (loading) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           strip(context.t('Featured', 'फ़ीचर्ड'), featured, {'sort': 'featured'}),
           if (!loading) ...[
-            carousel(context.t('Homes for you', 'आपके लिए घर'), {}),
-            carousel(context.t('PGs with beds free', 'जिन पीजी में बेड खाली हैं'), {'category': 'pg', 'beds_available': 1}),
+            // One section per kind of place, so a room, a PG and a whole house are never mixed together.
+            // A section with nothing listed yet hides itself.
+            carousel(context.t('Rooms for rent', 'किराये के कमरे'), {'category': 'room'}),
+            carousel(context.t('PGs', 'पीजी'), {'category': 'pg'}),
+            carousel(context.t('Hostels', 'हॉस्टल'), {'category': 'hostel'}),
+            carousel(context.t('Houses for rent', 'किराये के मकान'), {'category': 'home'}),
+            carousel(context.t('Flats for rent', 'किराये के फ़्लैट'), {'category': 'flat'}),
+            carousel(context.t('Co-living', 'को-लिविंग'), {'category': 'coliving'}),
+            carousel(context.t('Rooms with a roommate', 'रूममेट के साथ कमरे'), {'category': 'roommate'}),
           ],
           Padding(
             padding: const EdgeInsets.all(16),

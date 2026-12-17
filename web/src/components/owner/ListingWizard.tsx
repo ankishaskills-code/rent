@@ -8,13 +8,13 @@ import type { Amenity, Category, FurnishingItem, Locality, PhotoLabel } from "@/
 import { shrinkImage } from "@/lib/shrink-image";
 import { Icon } from "../Icon";
 
-type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number };
+type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number; roles?: string[] };
 
 const STEPS = ["Basics", "Details & rent", "Description", "Photos", "Review"];
 const rupees = (paise: number | null | undefined) => (paise ? String(Math.round(paise / 100)) : "");
 const paise = (r: string) => (r.trim() === "" ? null : Math.round(Number(r.replace(/[^\d.]/g, "")) * 100));
 
-export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0 }: Props) {
+export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [] }: Props) {
   const router = useRouter();
   const [step, setStep] = useState(initial ? Math.min(startStep, 4) : 0);
   const [p, setP] = useState<OwnerProperty | null>(initial);
@@ -44,6 +44,12 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
   // For a furnished listing, furniture (Bed, AC…) is in the checklist on step 2, not in amenities.
   const amenityChoices = furnished ? amenities.filter((a) => !a.furnishing_key) : amenities;
 
+  // A PG owner sees PG / hostel / co-living; a property owner sees home / flat / room (+ roommate). "List another type" shows all.
+  const [allTypes, setAllTypes] = useState(false);
+  const isPgOwner = roles.includes("pg_owner"), isOwner = roles.includes("owner") || roles.includes("agent");
+  const pgGroup = (slug: string) => ["pg", "hostel", "coliving"].includes(slug);
+  const shownGroups = allTypes || isPgOwner === isOwner || (f.group !== "" && pgGroup(f.group) !== isPgOwner)
+    ? categories : categories.filter((g) => pgGroup(g.slug) === isPgOwner);
   const group = categories.find((g) => g.slug === f.group);
   const sub = group?.children?.find((c) => c.id === f.category_id);
   const schema = sub?.field_schema ?? group?.field_schema ?? {};
@@ -116,13 +122,16 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
             <fieldset>
               <legend className="label">What are you listing?</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {categories.map((g) => (
+                {shownGroups.map((g) => (
                   <button key={g.slug} type="button" onClick={() => { set("group", g.slug); set("category_id", g.children?.length === 1 ? g.children[0].id : 0); }}
                     aria-pressed={f.group === g.slug} className={`flex flex-col items-center gap-1 rounded-lg border p-3 text-sm font-semibold ${f.group === g.slug ? "border-brand-600 bg-brand-50 text-brand-700" : "border-ink-300"}`}>
                     <Icon name={g.icon ?? "home"} />{g.name}
                   </button>
                 ))}
               </div>
+              {shownGroups.length < categories.length && (
+                <button type="button" className="mt-2 text-sm font-semibold text-brand-700 underline" onClick={() => setAllTypes(true)}>List another type</button>
+              )}
             </fieldset>
             {group && (group.children?.length ?? 0) > 1 && (
               <fieldset>

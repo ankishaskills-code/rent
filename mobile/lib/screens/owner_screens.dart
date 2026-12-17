@@ -322,16 +322,32 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     );
   }
 
+  /// PG / hostel / co-living are run by PG owners; home / flat / room / roommate by property owners.
+  static const pgGroups = ['pg', 'hostel', 'coliving'];
+  bool allTypes = false;
+
+  /// The types that fit how this person signed up (PG owner or property owner). "Other type" shows all.
+  List<Category> get shownGroups {
+    final roles = AppScope.read(context).me?.roles ?? const <String>[];
+    final pg = roles.contains('pg_owner'), owner = roles.contains('owner') || roles.contains('agent');
+    if (allTypes || pg == owner || (group.isNotEmpty && pgGroups.contains(group) != pg)) return groups;
+    return groups.where((g) => pgGroups.contains(g.slug) == pg).toList();
+  }
+
   List<Widget> _basics() => [
         Text(context.t('What are you listing?', 'आप क्या लिस्ट कर रहे हैं?'), style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
-        Wrap(spacing: 6, runSpacing: 6, children: [for (final g in groups) ChoiceChip(label: Text(context.nm(g.name, g.nameHi)), selected: group == g.slug, onSelected: (_) => setState(() { group = g.slug; categoryId = g.children.length == 1 ? g.children.first.id : 0; }))]),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final g in shownGroups) ChoiceChip(label: Text(context.nm(g.name, g.nameHi)), selected: group == g.slug, onSelected: (_) => setState(() { group = g.slug; categoryId = g.children.length == 1 ? g.children.first.id : 0; }))]),
+        if (shownGroups.length < groups.length)
+          Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => setState(() => allTypes = true), child: Text(context.t('List another type', 'कोई और प्रकार लिस्ट करें')))),
         if ((grp?.children.length ?? 0) > 1) ...[
           const SizedBox(height: 12),
           Wrap(spacing: 6, runSpacing: 6, children: [for (final c in grp!.children) ChoiceChip(label: Text(context.nm(c.name, c.nameHi)), selected: categoryId == c.id, onSelected: (_) => setState(() => categoryId = c.id))]),
         ],
         const SizedBox(height: 16),
-        TextField(controller: title, maxLength: 150, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.t('Listing title', 'लिस्टिंग का शीर्षक'), hintText: context.t('e.g. 2 BHK family flat in Kashi Nagar', 'जैसे: काशी नगर में 2 BHK फ़ैमिली फ़्लैट'), errorText: err('title'))),
+        TextField(controller: title, maxLength: 150, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.t('Listing title', 'लिस्टिंग का शीर्षक'), hintText: pgGroups.contains(group)
+            ? context.t('e.g. Girls PG with homely food near Kashi Nagar', 'जैसे: काशी नगर के पास घर जैसे खाने वाला गर्ल्स पीजी')
+            : context.t('e.g. 2 BHK family flat in Kashi Nagar', 'जैसे: काशी नगर में 2 BHK फ़ैमिली फ़्लैट'), errorText: err('title'))),
         DropdownButtonFormField<int>(
           initialValue: localityId == 0 ? null : localityId,
           decoration: InputDecoration(labelText: context.t('Locality / mohalla', 'इलाका / मोहल्ला'), errorText: err('locality_id')),

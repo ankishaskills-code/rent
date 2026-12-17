@@ -15,18 +15,30 @@ export const revalidate = 60;
 
 const CATEGORY_LINKS: Record<string, string> = { home: "homes-for-rent", flat: "flats-for-rent", room: "rooms-for-rent", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
 
+/** Home page strips, one per kind of place: [category, English title, Hindi title]. Empty ones are hidden. */
+const HOME_SECTIONS: [string, string, string][] = [
+  ["room", "Rooms for rent", "किराये के कमरे"],
+  ["pg", "PGs", "पीजी"],
+  ["hostel", "Hostels", "हॉस्टल"],
+  ["home", "Houses for rent", "किराये के मकान"],
+  ["flat", "Flats for rent", "किराये के फ़्लैट"],
+  ["coliving", "Co-living", "को-लिविंग"],
+  ["roommate", "Rooms with a roommate", "रूममेट के साथ कमरे"],
+];
+
 export default async function HomePage() {
   const city = DEFAULT_CITY;
   // Degrade gracefully: if the API is briefly unavailable, still render the page shell and search.
   const settle = async <T,>(p: Promise<T>, fallback: T): Promise<[T, boolean]> => { try { return [await p, true]; } catch { return [fallback, false]; } };
   const empty = { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 0 } } as Paginated<Card>;
   const [{ t, locale }, app] = await Promise.all([getMessages(), getAppInfo()]);
-  const [[cats], [localities], [featured, ok1], [latest, ok2], [pgs], [banners], [config]] = await Promise.all([
+  const [[cats], [localities], [featured, ok1], [latest, ok2], [sections], [banners], [config]] = await Promise.all([
     settle(getCategories(), []),
     settle(getLocalities(city), []),
     settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "featured", per_page: "8" } }), empty),
-    settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "latest", per_page: "8" } }), empty),
-    settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, category: "pg", beds_available: "1", per_page: "4" } }), empty),
+    settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "latest", per_page: "1" } }), empty),
+    // One strip per kind of place (room, PG, hostel, house…), so they are never mixed together.
+    settle(Promise.all(HOME_SECTIONS.map(([category]) => apiGet<Paginated<Card>>("properties", { searchParams: { city, category, sort: "latest", per_page: "8" } }).catch(() => empty))), [] as Paginated<Card>[]),
     settle(apiGet<{ data: { id: number; title: string; image_url: string; link_url: string | null }[] }>("banners", { searchParams: { placement: "home" } }), { data: [] }),
     settle(apiGet<{ data: { settings: Record<string, unknown> } }>("config", { revalidate: 600 }), { data: { settings: {} } }),
   ]);
@@ -132,12 +144,13 @@ export default async function HomePage() {
       {apiDown && (
         <section className="container-page mt-10"><div role="status" className="card p-6 text-center text-ink-700">{tt("Listings couldn't be loaded right now. Please refresh in a minute — search still works.", "अभी प्रॉपर्टी लोड नहीं हो सकीं। एक मिनट बाद पेज रीफ़्रेश करें — खोज अभी भी काम कर रही है।")}</div></section>
       )}
-      {apiDown ? null : latest.data.length > 0 ? (
-        <Strip title={t.home.latest} items={latest.data} href={`/${city}/property-for-rent?sort=latest`} more={t.home.viewAll} />
+      {apiDown ? null : latest.meta.total > 0 ? (
+        HOME_SECTIONS.map(([category, en, h], i) => (sections[i]?.data.length ?? 0) > 0 && (
+          <Strip key={category} title={tt(en, h)} items={sections[i].data} href={`/${city}/${CATEGORY_LINKS[category] ?? category}`} more={t.home.viewAll} />
+        ))
       ) : (
         <section className="container-page mt-10"><div className="card p-8 text-center text-ink-700">{t.home.empty} <Link href="/owner/listings/new" className="font-semibold text-brand-700 underline">{t.home.listCta}</Link></div></section>
       )}
-      {pgs.data.length > 0 && <Strip title={t.home.pg} items={pgs.data} href={`/${city}/pg?beds_available=1`} more={t.home.viewAll} />}
 
       <section className="container-page mt-12">
         <div className="card grid items-center gap-6 bg-brand-900 p-6 text-white sm:p-10 md:grid-cols-[1.4fr_1fr]">
