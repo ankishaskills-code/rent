@@ -33,9 +33,11 @@ class PostEntryScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(context.t('Get enquiries on chat, WhatsApp or call — your number stays private unless you choose.', 'चैट, WhatsApp या कॉल पर पूछताछ पाएँ — आपका नंबर तब तक छिपा रहता है जब तक आप न चाहें।'), textAlign: TextAlign.center, style: TextStyle(color: Brand.muted)),
             const SizedBox(height: 24),
-            FilledButton(onPressed: () => become('owner'), child: Text(context.t('I own a home / flat / room', 'मेरा घर / फ़्लैट / कमरा है'))),
+            FilledButton(onPressed: () => become('owner'), child: Text(context.t('Post your home / rooms', 'अपना घर / कमरे डालें'))),
             const SizedBox(height: 8),
-            OutlinedButton(onPressed: () => become('pg_owner'), child: Text(context.t('I run a PG / hostel', 'मैं पीजी / हॉस्टल चलाता हूँ'))),
+            OutlinedButton(onPressed: () => become('pg_owner'), child: Text(context.t('Post your PG or hostel', 'अपना पीजी या हॉस्टल डालें'))),
+            const SizedBox(height: 8),
+            OutlinedButton(onPressed: () => become('agent'), child: Text(context.t('Post property / plot (dealer)', 'प्रॉपर्टी / प्लॉट डालें (डीलर)'))),
           ]),
         ),
       );

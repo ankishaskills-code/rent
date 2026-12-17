@@ -8,7 +8,8 @@ return [
 
     // Roles a user may pick when self-registering. Admin roles are never self-assignable.
     // 'agent' is no longer offered at sign-up; admins can still give it. See AuthController::agentToOwner().
-    'self_registration_roles' => ['tenant', 'owner', 'pg_owner'],
+    // agent = property dealer (plots, shops, land, buildings — for sale or rent)
+    'self_registration_roles' => ['tenant', 'owner', 'pg_owner', 'agent'],
 
     'otp' => [
         'length' => (int) env('OTP_LENGTH', 6),

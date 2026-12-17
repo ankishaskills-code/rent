@@ -25,7 +25,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
 
   // Form state (rupees in the UI, paise in the API)
   const [f, setF] = useState(() => absorbFurniture(amenities, {
-    group: initial?.category.group ?? "", category_id: initial?.category_id ?? 0, title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
+    group: initial?.category.group ?? "", category_id: initial?.category_id ?? 0, purpose: initial?.purpose ?? "sale", title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
     rent: rupees(initial?.rent), deposit: rupees(initial?.deposit), advance_months: String(initial?.advance_months ?? 0), maintenance: rupees(initial?.maintenance),
     available_from: (() => { const today = new Date().toISOString().slice(0, 10); const d = initial?.available_from; return d && d > today ? d : today; })(),
     bedrooms: initial?.bedrooms?.toString() ?? "", bathrooms: initial?.bathrooms?.toString() ?? "", furnishing: initial?.furnishing ?? "",
@@ -44,13 +44,16 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
   // For a furnished listing, furniture (Bed, AC…) is in the checklist on step 2, not in amenities.
   const amenityChoices = furnished ? amenities.filter((a) => !a.furnishing_key) : amenities;
 
-  // A PG owner sees PG / hostel / co-living; a property owner sees home / flat / room (+ roommate). "List another type" shows all.
+  // PG owner → PG / hostel; property dealer → property / plot; owner → home / flat / room (+ roommate). "List another type" shows all.
   const [allTypes, setAllTypes] = useState(false);
-  const isPgOwner = roles.includes("pg_owner"), isOwner = roles.includes("owner") || roles.includes("agent");
-  const pgGroup = (slug: string) => ["pg", "hostel", "coliving"].includes(slug);
-  const shownGroups = allTypes || isPgOwner === isOwner || (f.group !== "" && pgGroup(f.group) !== isPgOwner)
-    ? categories : categories.filter((g) => pgGroup(g.slug) === isPgOwner);
+  const kindOf = (slug: string) => (["pg", "hostel", "coliving"].includes(slug) ? "pg" : slug === "property" ? "dealer" : "owner");
+  const kinds = new Set([...(roles.includes("pg_owner") ? ["pg"] : []), ...(roles.includes("agent") ? ["dealer"] : []), ...(roles.includes("owner") ? ["owner"] : [])]);
+  const shownGroups = allTypes || kinds.size === 0 || (f.group !== "" && !kinds.has(kindOf(f.group)))
+    ? categories : categories.filter((g) => kinds.has(kindOf(g.slug)));
   const group = categories.find((g) => g.slug === f.group);
+  // Property / Plot (dealers) can be sold or rented; everything else is a rental.
+  const saleGroup = !!(group?.field_schema?.sale);
+  const selling = saleGroup && f.purpose === "sale";
   const sub = group?.children?.find((c) => c.id === f.category_id);
   const schema = sub?.field_schema ?? group?.field_schema ?? {};
   const hidden = (k: string) => schema.hidden?.includes(k);
@@ -62,16 +65,17 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
 
   function payloadFor(s: number): Record<string, unknown> {
     const n = (v: string) => (v.trim() === "" ? null : Number(v));
-    if (s === 0) return { category_id: f.category_id, title: f.title.trim(), locality_id: f.locality_id };
+    if (s === 0) return { category_id: f.category_id, purpose: saleGroup ? f.purpose : "rent", title: f.title.trim(), locality_id: f.locality_id };
     if (s === 1) return {
-      rent: paise(f.rent), deposit: paise(f.deposit) ?? 0, advance_months: Number(f.advance_months), maintenance: paise(f.maintenance) ?? 0, available_from: f.available_from || null,
+      purpose: saleGroup ? f.purpose : "rent", rent: paise(f.rent),
+      ...(selling ? {} : { deposit: paise(f.deposit) ?? 0, advance_months: Number(f.advance_months), maintenance: paise(f.maintenance) ?? 0, available_from: f.available_from || null }),
       ...(hidden("bedrooms") ? {} : { bedrooms: n(f.bedrooms) }), bathrooms: n(f.bathrooms), furnishing: f.furnishing || null,
       ...(f.furnishing === "semi" || f.furnishing === "full"
         ? { furnishing_items: f.furnishing_items, furnishing_other: f.furnishing_other.trim() || null }
         : { furnishing_items: {}, furnishing_other: null }),
       floor: n(f.floor), total_floors: n(f.total_floors), area_sqft: n(f.area_sqft), parking: f.parking || null, water_supply: f.water_supply || null,
       power_backup: f.power_backup, electricity_included: f.electricity_included, food_available: f.food_available,
-      gender_pref: f.gender_pref, ...(hidden("tenant_pref") ? {} : { tenant_pref: f.tenant_pref }),
+      ...(saleGroup ? {} : { gender_pref: f.gender_pref }), ...(hidden("tenant_pref") ? {} : { tenant_pref: f.tenant_pref }),
     };
     if (s === 2) return {
       description: f.description || null, rules: f.rules || null, address: f.address || null, contact_pref: f.contact_pref, amenity_ids: f.amenity_ids,
@@ -145,8 +149,19 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
                 {fieldErr("category_id") && <p className="mt-1 text-sm text-red-700">{fieldErr("category_id")}</p>}
               </fieldset>
             )}
+            {saleGroup && (
+              <fieldset>
+                <legend className="label">Sell or give on rent? / बेचना है या किराये पर?</legend>
+                <div className="flex flex-wrap gap-2">
+                  {([["sale", "For sale / बेचना है"], ["rent", "For rent / किराये पर"]] as const).map(([v, l]) => (
+                    <button key={v} type="button" onClick={() => set("purpose", v)} aria-pressed={f.purpose === v}
+                      className={`chip px-3 py-2 text-sm ${f.purpose === v ? "bg-brand-600 text-white" : ""}`}>{l}</button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <label className="block"><span className="label">Listing title</span>
-              <input className="input" maxLength={150} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder={group?.slug === "pg" ? "e.g. Girls PG with homely food near Kashi Nagar" : "e.g. 2 BHK family flat with balcony in Kashi Nagar"} />
+              <input className="input" maxLength={150} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder={group?.slug === "property" ? "e.g. 1000 sq ft residential plot near main road" : group?.slug === "pg" ? "e.g. Girls PG with homely food near Kashi Nagar" : "e.g. 2 BHK family flat with balcony in Kashi Nagar"} />
               <span className="mt-1 block text-xs text-ink-500">{f.title.length}/150 · at least 10 characters</span>
               {fieldErr("title") && <span className="text-sm text-red-700">{fieldErr("title")}</span>}
             </label>
@@ -159,21 +174,23 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
           <>
             {hasRooms && <p className="rounded-lg bg-brand-50 p-3 text-sm">For PGs and hostels, add room types with per-bed rent in the next screen after saving — the listing shows the lowest bed rent automatically. Enter an indicative rent here.</p>}
             <div className="grid gap-4 sm:grid-cols-3">
-              <Money label={hasRooms ? "Rent per bed (₹/month)" : "Monthly rent (₹)"} value={f.rent} onChange={(v) => set("rent", v)} required error={fieldErr("rent")} />
+              <Money label={selling ? "Total price (₹)" : hasRooms ? "Rent per bed (₹/month)" : "Monthly rent (₹)"} value={f.rent} onChange={(v) => set("rent", v)} required error={fieldErr("rent")} />
+              {!selling && <>
               <Sel label="Advance rent" v={f.advance_months} on={(v) => set("advance_months", v)} err={fieldErr("advance_months")}
                 opts={[["0", "No advance"], ["1", "1 month"], ["2", "2 months"], ["3", "3 months"], ["6", "6 months"]]} />
               <Money label="Security deposit (₹, refundable)" value={f.deposit} onChange={(v) => set("deposit", v)} required={req("deposit")} error={fieldErr("deposit")} />
               <Money label="Maintenance (₹/month)" value={f.maintenance} onChange={(v) => set("maintenance", v)} error={fieldErr("maintenance")} />
               <label><span className="label">Available from *</span><input type="date" className="input" value={f.available_from} min={new Date().toISOString().slice(0, 10)} onChange={(e) => set("available_from", e.target.value)} />{fieldErr("available_from") && <span className="text-sm text-red-700">{fieldErr("available_from")}</span>}</label>
+              </>}
               {!hidden("bedrooms") && <Num label="Bedrooms" v={f.bedrooms} on={(v) => set("bedrooms", v)} required={req("bedrooms")} err={fieldErr("bedrooms")} />}
               {!hidden("bathrooms") && <Num label="Bathrooms" v={f.bathrooms} on={(v) => set("bathrooms", v)} required={req("bathrooms")} err={fieldErr("bathrooms")} />}
-              <Sel label="Furnishing" v={f.furnishing} on={(v) => set("furnishing", v)} required={req("furnishing")} opts={[["", "Select"], ["unfurnished", "Unfurnished"], ["semi", "Semi-furnished"], ["full", "Fully furnished"]]} err={fieldErr("furnishing")} />
+              {!hidden("furnishing") && <Sel label="Furnishing" v={f.furnishing} on={(v) => set("furnishing", v)} required={req("furnishing")} opts={[["", "Select"], ["unfurnished", "Unfurnished"], ["semi", "Semi-furnished"], ["full", "Fully furnished"]]} err={fieldErr("furnishing")} />}
               <Num label="Floor (0 = ground)" v={f.floor} on={(v) => set("floor", v)} required={req("floor")} err={fieldErr("floor")} />
               <Num label="Total floors" v={f.total_floors} on={(v) => set("total_floors", v)} err={fieldErr("total_floors")} />
-              <Num label="Area (sq ft)" v={f.area_sqft} on={(v) => set("area_sqft", v)} err={fieldErr("area_sqft")} />
+              <Num label="Area (sq ft)" v={f.area_sqft} on={(v) => set("area_sqft", v)} required={req("area_sqft")} err={fieldErr("area_sqft")} />
               <Sel label="Parking" v={f.parking} on={(v) => set("parking", v)} opts={[["", "Select"], ["none", "No parking"], ["bike", "Bike"], ["car", "Car"], ["both", "Car & bike"]]} />
               <Sel label="Water supply" v={f.water_supply} on={(v) => set("water_supply", v)} opts={[["", "Select"], ["24x7", "24×7"], ["municipal", "Municipal"], ["borewell", "Borewell"], ["both", "Municipal + borewell"]]} />
-              <Sel label="Available for" v={f.gender_pref} on={(v) => set("gender_pref", v)} required={req("gender_pref")} opts={[["any", "Anyone"], ["male", "Boys / men"], ["female", "Girls / women"]]} />
+              {!saleGroup && <Sel label="Available for" v={f.gender_pref} on={(v) => set("gender_pref", v)} required={req("gender_pref")} opts={[["any", "Anyone"], ["male", "Boys / men"], ["female", "Girls / women"]]} />}
               {!hidden("tenant_pref") && <Sel label="Preferred tenants" v={f.tenant_pref} on={(v) => set("tenant_pref", v)} opts={[["any", "Family & bachelors"], ["family", "Family only"], ["bachelor", "Bachelors only"]]} />}
             </div>
             {(f.furnishing === "semi" || f.furnishing === "full") && furnishingItems.length > 0 && (

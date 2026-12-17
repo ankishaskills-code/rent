@@ -5,6 +5,16 @@ final _inr = NumberFormat.decimalPattern('en_IN');
 /// API money is in paise.
 String inr(int? paise) => paise == null ? '—' : '₹${_inr.format((paise / 100).round())}';
 
+/// Big prices the Indian way: ₹25 lakh, ₹1.2 crore (sale listings). Smaller amounts as [inr].
+String inrShort(int? paise, {bool hi = false}) {
+  if (paise == null) return '—';
+  final rs = paise / 100;
+  String n(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(v < 10 ? 2 : 1).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  if (rs >= 10000000) return '₹${n(rs / 10000000)} ${hi ? 'करोड़' : 'crore'}';
+  if (rs >= 100000) return '₹${n(rs / 100000)} ${hi ? 'लाख' : 'lakh'}';
+  return inr(paise);
+}
+
 const _monthsHi = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 
 String dateIN(String? iso, {bool time = false, bool hi = false}) {

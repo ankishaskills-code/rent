@@ -15,8 +15,9 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
           <h1 className="text-2xl font-bold">List your property on RentMyGhar</h1>
           <p className="mt-2 text-ink-700">Add an owner profile to your account. You can still search and chat as a tenant.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Action path="me/roles" body={{ role: "owner" }} label="I own a home / flat / room" className="btn-primary" />
-            <Action path="me/roles" body={{ role: "pg_owner" }} label="I run a PG / hostel" className="btn-outline" />
+            <Action path="me/roles" body={{ role: "owner" }} label="Post your home / rooms" className="btn-primary" />
+            <Action path="me/roles" body={{ role: "pg_owner" }} label="Post your PG or hostel" className="btn-outline" />
+            <Action path="me/roles" body={{ role: "agent" }} label="Post property / plot (dealer)" className="btn-outline" />
           </div>
         </div>
       </div>

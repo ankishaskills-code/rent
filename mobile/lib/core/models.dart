@@ -34,6 +34,7 @@ class PropertyCard {
         categoryGroup = _m(j['category'])['group'] as String,
         locality = _m(j['locality'])['name'] as String,
         city = _m(j['city'])['name'] as String,
+        forSale = j['purpose'] == 'sale',
         rent = _i(j['rent']) ?? 0,
         deposit = _i(j['deposit']) ?? 0,
         advanceMonths = _i(j['advance_months']) ?? 0,
@@ -62,6 +63,8 @@ class PropertyCard {
   final String? furnishing;
   final int? bedrooms, bedsTotal, bedsAvailable, photosCount;
   final bool foodAvailable, featured, premium, verifiedOwner;
+  /// For sale (property dealers): [rent] is then the total asking price.
+  final bool forSale;
   final Media? thumbnail;
   final double? lat, lng;
   bool get isPg => bedsTotal != null;
@@ -156,8 +159,8 @@ class Me {
   String rolesText(bool hi) => roles
       .expand((r) => r != 'tenant' ? [r] : (seekerTypes ?? [lookingForRoommate ? 'roommate' : 'tenant']))
       .map((r) => (hi
-              ? const {'tenant': 'किरायेदार', 'roommate': 'रूममेट', 'owner': 'मालिक', 'pg_owner': 'पीजी मालिक', 'agent': 'एजेंट', 'admin': 'एडमिन', 'super_admin': 'सुपर एडमिन'}
-              : const {'tenant': 'Tenant', 'roommate': 'Roommate', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Agent', 'admin': 'Admin', 'super_admin': 'Super admin'})[r] ??
+              ? const {'tenant': 'किरायेदार', 'roommate': 'रूममेट', 'owner': 'मालिक', 'pg_owner': 'पीजी मालिक', 'agent': 'प्रॉपर्टी डीलर', 'admin': 'एडमिन', 'super_admin': 'सुपर एडमिन'}
+              : const {'tenant': 'Tenant', 'roommate': 'Roommate', 'owner': 'Owner', 'pg_owner': 'PG owner', 'agent': 'Property dealer', 'admin': 'Admin', 'super_admin': 'Super admin'})[r] ??
           r)
       .join(', ');
 }
@@ -185,12 +188,15 @@ class Category {
         required = (_m(j['field_schema'])['required'] as List? ?? []).map((e) => '$e').toSet(),
         hidden = (_m(j['field_schema'])['hidden'] as List? ?? []).map((e) => '$e').toSet(),
         hasRooms = _m(j['field_schema'])['has_rooms'] == true,
+        sale = _m(j['field_schema'])['sale'] == true,
         children = _l(j['children']).map(Category.from).toList();
   final int id;
   final String group, name, slug;
   final String? nameHi;
   final Set<String> required, hidden;
   final bool hasRooms;
+  /// Property / Plot types: can be for sale or for rent.
+  final bool sale;
   final List<Category> children;
 }
 

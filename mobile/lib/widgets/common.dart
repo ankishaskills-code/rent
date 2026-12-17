@@ -95,8 +95,8 @@ class PropertyTile extends StatelessWidget {
               Row(children: [
                 Expanded(child: Text.rich(maxLines: 1, overflow: TextOverflow.ellipsis, TextSpan(children: [
                   if (p.isPg) TextSpan(text: context.t('from ', 'शुरुआत '), style: const TextStyle(fontSize: 12, color: Brand.muted)),
-                  TextSpan(text: inr(p.rent), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  TextSpan(text: p.isPg ? context.t('/bed', '/बेड') : context.t('/mo', '/महीना'), style: const TextStyle(fontSize: 12, color: Brand.muted)),
+                  TextSpan(text: p.forSale ? inrShort(p.rent, hi: context.hi) : inr(p.rent), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  TextSpan(text: p.forSale ? context.t(' · for sale', ' · बिक्री') : p.isPg ? context.t('/bed', '/बेड') : context.t('/mo', '/महीना'), style: const TextStyle(fontSize: 12, color: Brand.muted)),
                 ]))),
                 if (p.verifiedOwner) Row(children: [const Icon(Icons.verified_user_outlined, size: 14, color: Brand.teal), const SizedBox(width: 2), Text(context.t('Verified', 'सत्यापित'), style: const TextStyle(fontSize: 12, color: Brand.teal, fontWeight: FontWeight.w600))]),
               ]),

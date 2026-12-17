@@ -14,7 +14,11 @@ const seg = (title: string, titleHi: string, en: string, hi: string, filters: Re
 
 export const SEGMENTS: Record<string, Segment> = {
   "property-for-rent": seg("Property for rent", "किराये पर प्रॉपर्टी", "Property for rent in", "किराये पर प्रॉपर्टी", {}),
-  "houses-and-flats": seg("Property for rent", "किराये की प्रॉपर्टी", "Houses, flats & co-living for rent in", "किराये पर मकान, फ़्लैट और को-लिविंग", { category: "home,flat,coliving" }),
+  // Home page sections: owners' homes & rooms, PGs & hostels, dealers' property & plots (sale or rent).
+  "homes-and-rooms": seg("Homes & rooms for rent", "किराये के घर / कमरे", "Homes & rooms for rent in", "किराये के घर और कमरे", { category: "home,flat,room" }),
+  "pg-and-hostels": seg("PGs & hostels", "पीजी / हॉस्टल", "PGs & hostels in", "पीजी और हॉस्टल", { category: "pg,hostel" }),
+  "property-and-plots": seg("Property & plots", "प्रॉपर्टी / प्लॉट", "Property & plots in", "प्रॉपर्टी और प्लॉट", { category: "property" }),
+  "property-for-sale": seg("Property for sale", "बिकाऊ प्रॉपर्टी", "Property & plots for sale in", "बिकाऊ प्रॉपर्टी और प्लॉट", { category: "property", purpose: "sale" }),
   "homes-for-rent": seg("Homes for rent", "किराये पर मकान", "Houses & homes for rent in", "किराये पर मकान", { category: "home" }),
   "flats-for-rent": seg("Flats for rent", "किराये पर फ़्लैट", "Flats for rent in", "किराये पर फ़्लैट", { category: "flat" }),
   "rooms-for-rent": seg("Rooms for rent", "किराये पर कमरे", "Rooms for rent in", "किराये पर कमरे", { category: "room" }),
@@ -24,7 +28,6 @@ export const SEGMENTS: Record<string, Segment> = {
   hostels: seg("Hostels", "हॉस्टल", "Hostels in", "हॉस्टल", { category: "hostel" }),
   "boys-hostel": seg("Boys hostel", "लड़कों का हॉस्टल", "Boys hostels in", "लड़कों का हॉस्टल", { category: "boys-hostel" }),
   "girls-hostel": seg("Girls hostel", "लड़कियों का हॉस्टल", "Girls hostels in", "लड़कियों का हॉस्टल", { category: "girls-hostel" }),
-  coliving: seg("Co-living", "को-लिविंग", "Co-living spaces in", "को-लिविंग जगहें", { category: "coliving" }),
   "rooms-with-roommates": seg("Rooms with roommates", "रूममेट के साथ कमरे", "Rooms shared by roommates in", "रूममेट के साथ साझा कमरे", { category: "roommate" }),
 };
 

@@ -86,7 +86,7 @@ void main() {
     expect(state.signedIn, isFalse);
 
     await t.enterText(find.widgetWithText(TextField, 'Your name'), 'Neha Singh');
-    await t.tap(find.text('I\'m a property owner'));
+    await t.tap(find.text('I give my home / rooms on rent'));
     await t.pump();
     await t.tap(find.text('Create account'));
     await t.pumpAndSettle();

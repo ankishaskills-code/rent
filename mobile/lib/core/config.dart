@@ -8,5 +8,6 @@ class AppConfig {
   static const brand = 'RentMyGhar';
 }
 
-/// The home page's "Property" section: whole houses, flats and co-living together (search takes several types).
-const propertyTypes = 'home,flat,coliving';
+/// Home page sections (search takes several types at once): owners' homes and rooms, and PGs with hostels.
+const homeTypes = 'home,flat,room';
+const pgTypes = 'pg,hostel';

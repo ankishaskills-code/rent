@@ -19,7 +19,12 @@ class CategorySeeder extends Seeder
         'hostel' => ['required' => ['gender_pref', 'food_available'], 'hidden' => ['bedrooms', 'tenant_pref'], 'has_rooms' => true],
         'coliving' => ['required' => ['gender_pref', 'furnishing'], 'hidden' => ['tenant_pref'], 'has_rooms' => true],
         'roommate' => ['required' => ['gender_pref'], 'hidden' => ['tenant_pref'], 'roommate' => true],
+        // Posted by property dealers: for sale or for rent (listing "purpose"). Size matters, food / tenant type don't.
+        'property' => ['required' => ['area_sqft'], 'hidden' => ['food_available', 'tenant_pref', 'furnishing'], 'sale' => true],
     ];
+
+    /** Groups no longer offered: kept in the table (old links keep working) but switched off. */
+    private const RETIRED = ['coliving'];
 
     private const TREE = [
         ['home', 'Home', 'घर', 'home', [
@@ -41,6 +46,11 @@ class CategorySeeder extends Seeder
             ['Find Male Roommate', 'male-roommate'], ['Find Female Roommate', 'female-roommate'],
             ['Find Any Compatible Roommate', 'any-roommate'],
         ]],
+        ['property', 'Property / Plot', 'प्रॉपर्टी / प्लॉट', 'map', [
+            ['Residential Plot', 'residential-plot'], ['Commercial Plot', 'commercial-plot'], ['Agricultural Land', 'agricultural-land'],
+            ['House / Building', 'house-building'], ['Shop / Showroom', 'shop-showroom'], ['Office Space', 'office-space'],
+            ['Warehouse / Godown', 'warehouse-godown'],
+        ]],
     ];
 
     public function run(): void
@@ -48,13 +58,13 @@ class CategorySeeder extends Seeder
         foreach (self::TREE as $i => [$group, $name, $nameHi, $icon, $children]) {
             $parent = PropertyCategory::updateOrCreate(['slug' => $group], [
                 'group' => $group, 'name' => $name, 'name_hi' => $nameHi, 'icon' => $icon,
-                'field_schema' => self::SCHEMAS[$group], 'sort' => $i, 'is_active' => true,
+                'field_schema' => self::SCHEMAS[$group], 'sort' => $i, 'is_active' => ! in_array($group, self::RETIRED, true),
             ]);
 
             foreach ($children as $j => [$childName, $slug]) {
                 PropertyCategory::updateOrCreate(['slug' => $slug], [
                     'parent_id' => $parent->id, 'group' => $group, 'name' => $childName, 'name_hi' => \App\Support\HindiNames::CATEGORIES[$slug] ?? null,
-                    'field_schema' => self::SCHEMAS[$group], 'sort' => $j, 'is_active' => true,
+                    'field_schema' => self::SCHEMAS[$group], 'sort' => $j, 'is_active' => ! in_array($group, self::RETIRED, true),
                 ]);
             }
         }

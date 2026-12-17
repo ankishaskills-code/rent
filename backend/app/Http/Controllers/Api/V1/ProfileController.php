@@ -79,7 +79,6 @@ class ProfileController extends Controller
     /** POST /me/roles — add a self-registrable role (e.g. a tenant who also wants to list a property). */
     public function addRole(Request $request): UserResource
     {
-        AuthController::agentToOwner($request);
         $data = $request->validate(['role' => ['required', Rule::in(config('rentmatch.self_registration_roles'))]]);
         $user = $request->user();
         if ($data['role'] === 'tenant' && $user->signup_as === 'roommate' && ! $user->also_tenant) {

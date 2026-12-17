@@ -2,7 +2,7 @@ import type { MediaUrls } from "./types";
 
 export type OwnerProperty = {
   id: string; url_path: string; status: string; rejection_reason: string | null;
-  category_id: number; category: { id: number; name: string; slug: string; group: string };
+  category_id: number; category: { id: number; name: string; slug: string; group: string; sale?: boolean }; purpose?: "rent" | "sale";
   locality_id: number; locality: { id: number; name: string; slug: string; approved: boolean }; city: { id: number; name: string; slug: string };
   title: string; description: string | null; address: string | null; lat: number | null; lng: number | null;
   rent: number | null; deposit: number | null; advance_months?: number; maintenance: number | null; available_from: string | null;

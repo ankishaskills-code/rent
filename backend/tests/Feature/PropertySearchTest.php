@@ -41,8 +41,9 @@ class PropertySearchTest extends TestCase
         $this->assertEqualsCanonicalizing([$id($b)], $this->ids($this->getJson('/api/v1/properties?min_rent=10000&max_rent=13000')));
         $this->assertEqualsCanonicalizing([$id($c)], $this->ids($this->getJson('/api/v1/properties?category=pg')));
         $this->assertEqualsCanonicalizing([$id($c)], $this->ids($this->getJson('/api/v1/properties?category=boys-pg&food=1')));
-        // Several types at once (the home page's Property section); an unknown type is a 404, not "everything".
+        // Several types at once; a switched-off type (co-living) adds nothing; an unknown type is a 404, not "everything".
         $this->assertEqualsCanonicalizing([$id($a), $id($b), $id($d)], $this->ids($this->getJson('/api/v1/properties?category=home,flat,coliving')));
+        $this->assertSame([], $this->ids($this->getJson('/api/v1/properties?category=coliving')));
         $this->assertEqualsCanonicalizing([$id($a), $id($c)], $this->ids($this->getJson('/api/v1/properties?category=1-bhk,pg')));
         $this->getJson('/api/v1/properties?category=home,nope')->assertNotFound();
         $this->assertEqualsCanonicalizing([$id($b), $id($d)], $this->ids($this->getJson('/api/v1/properties?bhk[]=3&bhk[]=4')));

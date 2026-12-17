@@ -9,7 +9,7 @@ type Suggestion = { type: "locality" | "category"; label: string; label_hi?: str
 
 const TYPES = [
   { value: "", label: "All types", hi: "सभी प्रकार" }, { value: "home", label: "Home", hi: "मकान" }, { value: "flat", label: "Flat", hi: "फ़्लैट" },
-  { value: "room", label: "Room", hi: "कमरा" }, { value: "pg", label: "PG", hi: "पीजी" }, { value: "hostel", label: "Hostel", hi: "हॉस्टल" }, { value: "coliving", label: "Co-living", hi: "को-लिविंग" },
+  { value: "room", label: "Room", hi: "कमरा" }, { value: "pg", label: "PG", hi: "पीजी" }, { value: "hostel", label: "Hostel", hi: "हॉस्टल" }, { value: "property", label: "Property / Plot", hi: "प्रॉपर्टी / प्लॉट" },
 ];
 const BUDGETS = [
   { value: "", label: "Any budget", hi: "कोई भी बजट" }, { value: "3000", label: "Up to ₹3,000", hi: "₹3,000 तक" }, { value: "5000", label: "Up to ₹5,000", hi: "₹5,000 तक" },

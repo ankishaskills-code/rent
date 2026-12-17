@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { apiGetOrNull, getMe } from "@/lib/api";
 import { BRAND, SITE_URL } from "@/lib/config";
-import { dateIN, furnishingLabel, genderLabel, inr, monthsLabel, tenantLabel } from "@/lib/format";
+import { dateIN, furnishingLabel, genderLabel, inr, monthsLabel, tenantLabel, inrShort } from "@/lib/format";
 import { Breadcrumbs } from "@/lib/seo-page";
 import { getToken } from "@/lib/session";
 import type { PropertyCard as Card, PropertyDetail } from "@/lib/types";
@@ -31,9 +31,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const r = await load(slug);
   if (!r) return { title: "Listing not found" };
   const p = r.data;
-  const desc = `${inr(p.rent)}/month · ${p.category.name} in ${p.locality.name}, ${p.city.name}. ${(p.description ?? "").slice(0, 120)}`;
+  const price = p.purpose === "sale" ? `${inrShort(p.rent)} (for sale)` : `${inr(p.rent)}/month`;
+  const desc = `${price} · ${p.category.name} in ${p.locality.name}, ${p.city.name}. ${(p.description ?? "").slice(0, 120)}`;
   return {
-    title: `${p.title} — ${inr(p.rent)}/mo`,
+    title: `${p.title} — ${p.purpose === "sale" ? inrShort(p.rent) : `${inr(p.rent)}/mo`}`,
     description: desc,
     alternates: { canonical: `${SITE_URL}${p.url_path}` },
     robots: r.meta.is_public ? undefined : { index: false },
@@ -94,6 +95,13 @@ export default async function ListingPage({ params }: P) {
             <p className="mt-1 flex items-center gap-1 text-ink-500"><Icon name="pin" className="h-4 w-4" />{name(p.locality)}, {name(p.city)} <span className="text-xs">{t("(exact address shared after the owner confirms a visit)", "(सही पता मालिक के विज़िट पक्का करने के बाद मिलेगा)")}</span></p>
           </div>
 
+          {p.purpose === "sale" ? (
+            <section className="card grid grid-cols-2 divide-x divide-ink-100 overflow-hidden text-center sm:grid-cols-3">
+              <div className="p-4"><p className="text-xs text-ink-500">{t("Price", "कीमत")}</p><p className="text-xl font-bold">{inrShort(p.rent, hi)}</p><p className="text-xs text-ink-500">{inr(p.rent)}</p></div>
+              {p.area_sqft ? <div className="p-4"><p className="text-xs text-ink-500">{t("Per sq ft", "प्रति वर्ग फ़ुट")}</p><p className="text-xl font-bold">{inr(Math.round(p.rent / p.area_sqft))}</p><p className="text-xs text-ink-500">{p.area_sqft} {t("sq ft", "वर्ग फ़ुट")}</p></div> : null}
+              <div className="p-4"><p className="text-xs text-ink-500">{t("For", "किसलिए")}</p><p className="text-xl font-bold">{t("Sale", "बिक्री")}</p></div>
+            </section>
+          ) : (
           <section className="card overflow-hidden">
             <div className="grid grid-cols-2 divide-ink-100 text-center sm:grid-cols-4 sm:divide-x [&>div]:border-ink-100 max-sm:[&>div:nth-child(odd)]:border-r max-sm:[&>div:nth-child(-n+2)]:border-b">
               <div className="p-4"><p className="text-xs text-ink-500">{isPg ? t("Rent from", "किराया शुरुआत") : t("Rent", "किराया")}</p><p className="text-xl font-bold">{inr(p.rent)}</p><p className="text-xs text-ink-500">{isPg ? t("per bed / month", "प्रति बेड / महीना") : t("per month", "प्रति महीना")}</p></div>
@@ -108,6 +116,7 @@ export default async function ListingPage({ params }: P) {
               </p>
             )}
           </section>
+          )}
 
           {isPg && (
             <section aria-labelledby="rooms-h">
@@ -169,7 +178,7 @@ export default async function ListingPage({ params }: P) {
               <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-100 font-bold text-brand-700">{p.owner.display_name.charAt(0)}</span>
               <div>
                 <p className="font-semibold">{p.owner.business_name ?? p.owner.display_name}</p>
-                <p className="text-xs text-ink-500">{p.owner.type === "agent" ? t("Agent", "एजेंट") : p.owner.type === "pg_owner" ? t("PG owner", "पीजी मालिक") : t("Owner", "मालिक")} · {t("member since", "सदस्य")} {dateIN(p.owner.member_since, false, hi)} {t("", "से")}</p>
+                <p className="text-xs text-ink-500">{p.owner.type === "agent" ? t("Property dealer", "प्रॉपर्टी डीलर") : p.owner.type === "pg_owner" ? t("PG owner", "पीजी मालिक") : t("Owner", "मालिक")} · {t("member since", "सदस्य")} {dateIN(p.owner.member_since, false, hi)} {t("", "से")}</p>
               </div>
             </div>
             {p.owner.verified && (

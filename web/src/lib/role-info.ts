@@ -61,17 +61,17 @@ export const ROLE_INFO: Record<string, RoleInfo> = {
     ],
   },
   agent: {
-    title: "Account for a property agent",
+    title: "Account for a property dealer",
     points: [
-      "Post properties for owners who have asked you to.",
-      "Only post a property when the owner has agreed.",
-      "Your listings show \"Agent\", so people know you are not the owner.",
+      "Post plots, land, shops, offices and buildings — for sale or for rent.",
+      "Only post a property when its owner has agreed.",
+      "Buyers and tenants will chat with you or call you.",
     ],
-    titleHi: "प्रॉपर्टी एजेंट का खाता",
+    titleHi: "प्रॉपर्टी डीलर का खाता",
     pointsHi: [
-      "उन मालिकों की प्रॉपर्टी डालें जिन्होंने आपसे कहा है।",
+      "प्लॉट, ज़मीन, दुकान, ऑफ़िस और बिल्डिंग डालें — बेचने या किराये के लिए।",
       "मालिक की मंज़ूरी के बिना कोई प्रॉपर्टी न डालें।",
-      "आपकी प्रॉपर्टी पर \"एजेंट\" लिखा दिखेगा, ताकि लोग जानें कि आप मालिक नहीं हैं।",
+      "ख़रीदार और किरायेदार आपसे चैट या कॉल करेंगे।",
     ],
   },
 };

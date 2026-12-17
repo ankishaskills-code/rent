@@ -184,6 +184,15 @@ class ListingService
     /** Hidden fields are cleared; category-implied gender is enforced. */
     private function applyCategoryRules(Property $property): void
     {
+        // Only Property / Plot listings can be for sale; a sale has no deposit, advance or maintenance.
+        if (! ($property->category->field_schema['sale'] ?? false)) {
+            $property->purpose = 'rent';
+        }
+        if ($property->forSale()) {
+            $property->deposit = 0;
+            $property->advance_months = 0;
+            $property->maintenance = 0;
+        }
         foreach ($property->category->field_schema['hidden'] ?? [] as $field) {
             if (in_array($field, Property::OWNER_FIELDS, true)) {
                 $property->{$field} = in_array($field, ['food_available', 'power_backup', 'electricity_included'], true) ? false : null;
@@ -207,8 +216,11 @@ class ListingService
             }
         }
         foreach (['title', 'description', 'rent', 'available_from'] as $field) {
+            if ($field === 'available_from' && $property->forSale()) {
+                continue; // a sale has no "available from" date
+            }
             if (blank($property->{$field})) {
-                $missing[$field] = "The {$field} field is required before submitting.";
+                $missing[$field] = $field === 'rent' && $property->forSale() ? 'Enter the price before submitting.' : "The {$field} field is required before submitting.";
             }
         }
         if (mb_strlen((string) $property->description) < 30) {

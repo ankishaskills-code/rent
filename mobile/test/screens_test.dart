@@ -35,8 +35,9 @@ void main() {
     expect(find.text('Create your account'), findsOneWidget);
     await t.enterText(find.widgetWithText(TextField, '6-digit code'), '123456');
     await t.enterText(find.widgetWithText(TextField, 'Your name'), 'Neha Singh');
-    await t.tap(find.text('I\'m a property owner'));
+    await t.tap(find.text('I give my home / rooms on rent'));
     await t.pump();
+    await t.scrollUntilVisible(find.text('Create account'), 200, scrollable: find.byType(Scrollable).first);
     await t.tap(find.text('Create account'));
     await t.pumpAndSettle();
     // One more check of the chosen account type, in English and Hindi.

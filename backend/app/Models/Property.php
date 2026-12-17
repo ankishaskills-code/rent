@@ -30,16 +30,24 @@ class Property extends Model
     public const QUOTA_STATUSES = [self::PENDING, self::ACTIVE];
 
     /** Fields an owner may set. Everything else (status, flags, counters) is system-controlled. */
-    public const OWNER_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'lat', 'lng',
+    public const OWNER_FIELDS = ['category_id', 'purpose', 'locality_id', 'title', 'description', 'address', 'lat', 'lng',
         'rent', 'deposit', 'advance_months', 'maintenance', 'available_from', 'furnishing', 'furnishing_items', 'furnishing_other', 'bedrooms', 'bathrooms', 'floor',
         'total_floors', 'area_sqft', 'parking', 'water_supply', 'power_backup', 'electricity_included',
         'gender_pref', 'tenant_pref', 'food_available', 'rules', 'contact_pref'];
+
+    /** rent: monthly rent. sale: the "rent" column holds the total asking price (Property / Plot listings only). */
+    public const PURPOSES = ['rent', 'sale'];
+
+    public function forSale(): bool
+    {
+        return $this->purpose === 'sale';
+    }
 
     /** Allowed "advance rent" choices, in months (0 = no advance). */
     public const ADVANCE_MONTHS = [0, 1, 2, 3, 6];
 
     /** Changing these on a live listing sends it back for review. */
-    public const REVIEW_FIELDS = ['category_id', 'locality_id', 'title', 'description', 'address', 'rent', 'deposit', 'advance_months', 'rules'];
+    public const REVIEW_FIELDS = ['category_id', 'purpose', 'locality_id', 'title', 'description', 'address', 'rent', 'deposit', 'advance_months', 'rules'];
 
     protected $fillable = self::OWNER_FIELDS;
 

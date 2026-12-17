@@ -6,6 +6,16 @@ export function inr(paise: number | null | undefined, opts: { compact?: boolean 
   return "₹" + rupees.toLocaleString("en-IN", { maximumFractionDigits: 0 });
 }
 
+/** Big prices the Indian way: ₹25 lakh, ₹1.2 crore (sale listings). Smaller amounts as inr(). */
+export function inrShort(paise: number | null | undefined, hi = false): string {
+  if (paise === null || paise === undefined) return "—";
+  const rs = paise / 100;
+  const n = (v: number) => String(Number(v.toFixed(v < 10 ? 2 : 1)));
+  if (rs >= 10000000) return `₹${n(rs / 10000000)} ${hi ? "करोड़" : "crore"}`;
+  if (rs >= 100000) return `₹${n(rs / 100000)} ${hi ? "लाख" : "lakh"}`;
+  return inr(paise);
+}
+
 export function dateIN(iso: string | null | undefined, withTime = false, hi = false): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString(hi ? "hi-IN" : "en-IN", {

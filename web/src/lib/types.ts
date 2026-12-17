@@ -7,6 +7,8 @@ export type PropertyCard = {
   category: { name: string; slug: string; group: string };
   locality: { name: string; name_hi: string | null; slug: string };
   city: { name: string; slug: string };
+  /** sale: "rent" is the total asking price (property dealers' plots, land, shops). */
+  purpose?: "rent" | "sale";
   rent: number;
   deposit: number;
   /** Months of rent paid in advance at move-in (0 = none). Separate from the refundable deposit. */
@@ -61,7 +63,7 @@ export type Paginated<T> = {
 
 export type City = { id: number; name: string; name_hi: string | null; slug: string; lat: number | null; lng: number | null; is_launched: boolean };
 export type Locality = { id: number; city_id: number; name: string; name_hi: string | null; slug: string; is_popular: boolean };
-export type Category = { id: number; group: string; name: string; name_hi: string | null; slug: string; icon: string | null; children?: Category[]; field_schema?: { required?: string[]; hidden?: string[]; has_rooms?: boolean } };
+export type Category = { id: number; group: string; name: string; name_hi: string | null; slug: string; icon: string | null; children?: Category[]; field_schema?: { required?: string[]; hidden?: string[]; has_rooms?: boolean; sale?: boolean } };
 export type Amenity = {
   id: number; name: string; name_hi: string | null; slug: string; icon: string | null; group: string;
   /** Furniture covered by the furnishing checklist (hidden from amenities for furnished listings). */

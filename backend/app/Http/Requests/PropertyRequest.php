@@ -27,6 +27,8 @@ class PropertyRequest extends FormRequest
             }
         };
 
+        $sale = $this->purposeIsSale();
+
         return [
             'category_id' => [$req, 'integer', Rule::exists(PropertyCategory::class, 'id')->whereNotNull('parent_id')->where('is_active', true)],
             'locality_id' => [$req, 'integer', function ($attr, $value, $fail) use ($userId) {
@@ -41,7 +43,9 @@ class PropertyRequest extends FormRequest
             'address' => ['sometimes', 'nullable', 'string', 'max:500'],
             'lat' => ['sometimes', 'nullable', 'numeric', 'between:6,38', 'required_with:lng'],   // India bounding box
             'lng' => ['sometimes', 'nullable', 'numeric', 'between:68,98', 'required_with:lat'],
-            'rent' => ['sometimes', 'nullable', 'integer', 'between:50000,100000000'],             // ₹500 – ₹10 lakh
+            'purpose' => ['sometimes', Rule::in(\App\Models\Property::PURPOSES)],
+            // Rent: ₹500 – ₹10 lakh a month. Sale price (purpose=sale): ₹10,000 – ₹500 crore.
+            'rent' => ['sometimes', 'nullable', 'integer', $sale ? 'between:1000000,500000000000' : 'between:50000,100000000'],
             'deposit' => ['sometimes', 'nullable', 'integer', 'between:0,1000000000'],
             'advance_months' => ['sometimes', 'nullable', 'integer', Rule::in(\App\Models\Property::ADVANCE_MONTHS)],   // months of rent in advance
             'maintenance' => ['sometimes', 'nullable', 'integer', 'between:0,10000000'],
@@ -74,10 +78,27 @@ class PropertyRequest extends FormRequest
         ];
     }
 
+    /** For sale if this request (or, editing without saying, the listing) says so — and only for a Property / Plot type. */
+    private function purposeIsSale(): bool
+    {
+        $p = $this->route('property');
+        $p = $p instanceof \App\Models\Property ? $p : null;
+        $purpose = $this->has('purpose') ? $this->input('purpose') : $p?->purpose;
+        if ($purpose !== 'sale') {
+            return false;
+        }
+        $categoryId = $this->input('category_id', $p?->category_id);
+        $schema = $categoryId ? PropertyCategory::find($categoryId)?->field_schema : null;
+
+        return (bool) ($schema['sale'] ?? false);
+    }
+
     public function messages(): array
     {
         return [
-            'rent.between' => 'Rent must be between ₹500 and ₹10,00,000 (send the value in paise).',
+            'rent.between' => $this->purposeIsSale()
+                ? 'Price must be between ₹10,000 and ₹500 crore.'
+                : 'Rent must be between ₹500 and ₹10,00,000 a month.',
             'lat.between' => 'Location must be within India.',
             'lng.between' => 'Location must be within India.',
         ];

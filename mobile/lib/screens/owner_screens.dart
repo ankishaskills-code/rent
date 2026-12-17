@@ -148,6 +148,9 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
       description = TextEditingController(), rules = TextEditingController(), address = TextEditingController(),
       furnOther = TextEditingController();
   String advance = '0';
+  /// Property / Plot types only: 'sale' or 'rent'.
+  String purpose = 'sale';
+  final area = TextEditingController();
   String furnishing = '', gender = 'any', tenant = 'any', contact = 'chat';
   bool food = false, power = false;
   DateTime available = DateTime.now();
@@ -169,6 +172,9 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   Category? get grp => groups.where((g) => g.slug == group).firstOrNull;
   Category? get sub => grp?.children.where((c) => c.id == categoryId).firstOrNull;
   bool hidden(String f) => (sub ?? grp)?.hidden.contains(f) ?? false;
+  /// Property / Plot (dealer) types can be sold or rented; everything else is a rental.
+  bool get saleGroup => (sub ?? grp)?.sale ?? false;
+  bool get selling => saleGroup && purpose == 'sale';
   bool req(String f) => (sub ?? grp)?.required.contains(f) ?? false;
 
   @override
@@ -200,6 +206,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     if (!localities.any((l) => l.id == localityId)) localities.add(Locality.from({'id': localityId, 'name': (p['locality'] as Map)['name'], 'slug': (p['locality'] as Map)['slug']}));
     title.text = p['title'] ?? '';
     advance = '${p['advance_months'] ?? 0}';
+    purpose = p['purpose'] as String? ?? 'rent';
+    area.text = '${p['area_sqft'] ?? ''}';
     rent.text = rs(p['rent']); deposit.text = rs(p['deposit']); maintenance.text = rs(p['maintenance']);
     bedrooms.text = '${p['bedrooms'] ?? ''}'; bathrooms.text = '${p['bathrooms'] ?? ''}'; floor.text = '${p['floor'] ?? ''}'; totalFloors.text = '${p['total_floors'] ?? ''}';
     description.text = p['description'] ?? ''; rules.text = p['rules'] ?? ''; address.text = p['address'] ?? '';
@@ -218,15 +226,16 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   int? _paise(TextEditingController c) => _n(c) == null ? null : _n(c)! * 100;
 
   Map<String, dynamic> _payload() => switch (step) {
-        0 => {'category_id': categoryId, 'locality_id': localityId, 'title': title.text.trim()},
+        0 => {'category_id': categoryId, 'purpose': saleGroup ? purpose : 'rent', 'locality_id': localityId, 'title': title.text.trim()},
         1 => {
-            'rent': _paise(rent), 'deposit': _paise(deposit) ?? 0, 'advance_months': int.parse(advance), 'maintenance': _paise(maintenance) ?? 0,
-            'available_from': available.toIso8601String().substring(0, 10),
+            'purpose': saleGroup ? purpose : 'rent', 'rent': _paise(rent), 'area_sqft': _n(area),
+            if (!selling) ...{'deposit': _paise(deposit) ?? 0, 'advance_months': int.parse(advance), 'maintenance': _paise(maintenance) ?? 0,
+              'available_from': available.toIso8601String().substring(0, 10)},
             if (!hidden('bedrooms')) 'bedrooms': _n(bedrooms), 'bathrooms': _n(bathrooms), 'furnishing': furnishing.isEmpty ? null : furnishing,
             'furnishing_items': furnished ? furnItems : <String, int>{},
             'furnishing_other': furnished && furnOther.text.trim().isNotEmpty ? furnOther.text.trim() : null,
-            'floor': _n(floor), 'total_floors': _n(totalFloors), 'gender_pref': gender, if (!hidden('tenant_pref')) 'tenant_pref': tenant,
-            'food_available': food, 'power_backup': power,
+            'floor': _n(floor), 'total_floors': _n(totalFloors), if (!saleGroup) 'gender_pref': gender, if (!hidden('tenant_pref')) 'tenant_pref': tenant,
+            if (!hidden('food_available')) 'food_available': food, 'power_backup': power,
           },
         2 => {'description': description.text.trim(), 'rules': rules.text.trim().isEmpty ? null : rules.text.trim(), 'address': address.text.trim().isEmpty ? null : address.text.trim(), 'contact_pref': contact, 'amenity_ids': amenityIds.toList(), if (furnished) 'furnishing_items': furnItems},
         _ => {},
@@ -322,16 +331,18 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     );
   }
 
-  /// PG / hostel / co-living are run by PG owners; home / flat / room / roommate by property owners.
+  /// Which listing types fit each kind of account: PG owner → PG / hostel; dealer → property / plot;
+  /// owner → home / flat / room (+ roommate).
   static const pgGroups = ['pg', 'hostel', 'coliving'];
+  static String kindOf(String group) => pgGroups.contains(group) ? 'pg' : group == 'property' ? 'dealer' : 'owner';
   bool allTypes = false;
 
-  /// The types that fit how this person signed up (PG owner or property owner). "Other type" shows all.
+  /// The types that fit how this person signed up. "List another type" shows all.
   List<Category> get shownGroups {
     final roles = AppScope.read(context).me?.roles ?? const <String>[];
-    final pg = roles.contains('pg_owner'), owner = roles.contains('owner') || roles.contains('agent');
-    if (allTypes || pg == owner || (group.isNotEmpty && pgGroups.contains(group) != pg)) return groups;
-    return groups.where((g) => pgGroups.contains(g.slug) == pg).toList();
+    final kinds = {if (roles.contains('pg_owner')) 'pg', if (roles.contains('agent')) 'dealer', if (roles.contains('owner')) 'owner'};
+    if (allTypes || kinds.isEmpty || (group.isNotEmpty && !kinds.contains(kindOf(group)))) return groups;
+    return groups.where((g) => kinds.contains(kindOf(g.slug))).toList();
   }
 
   List<Widget> _basics() => [
@@ -344,8 +355,15 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
           const SizedBox(height: 12),
           Wrap(spacing: 6, runSpacing: 6, children: [for (final c in grp!.children) ChoiceChip(label: Text(context.nm(c.name, c.nameHi)), selected: categoryId == c.id, onSelected: (_) => setState(() => categoryId = c.id))]),
         ],
+        if (saleGroup) ...[
+          const SizedBox(height: 12),
+          choice(context.t('Sell or give on rent?', 'बेचना है या किराये पर देना है?'), purpose,
+              [('sale', context.t('For sale', 'बेचना है')), ('rent', context.t('For rent', 'किराये पर'))], (v) => purpose = v),
+        ],
         const SizedBox(height: 16),
-        TextField(controller: title, maxLength: 150, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.t('Listing title', 'लिस्टिंग का शीर्षक'), hintText: pgGroups.contains(group)
+        TextField(controller: title, maxLength: 150, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: context.t('Listing title', 'लिस्टिंग का शीर्षक'), hintText: group == 'property'
+            ? context.t('e.g. 1000 sq ft residential plot near main road', 'जैसे: मेन रोड के पास 1000 वर्ग फ़ुट का आवासीय प्लॉट')
+            : pgGroups.contains(group)
             ? context.t('e.g. Girls PG with homely food near Kashi Nagar', 'जैसे: काशी नगर के पास घर जैसे खाने वाला गर्ल्स पीजी')
             : context.t('e.g. 2 BHK family flat in Kashi Nagar', 'जैसे: काशी नगर में 2 BHK फ़ैमिली फ़्लैट'), errorText: err('title'))),
         DropdownButtonFormField<int>(
@@ -374,20 +392,23 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
 
   List<Widget> _details() => [
         if (sub?.hasRooms ?? grp?.hasRooms ?? false) Text(context.t('For PGs/hostels, add room types after saving (My listings → Rooms & beds). Enter an indicative bed rent here.', 'पीजी/हॉस्टल के लिए सेव करने के बाद कमरों के प्रकार जोड़ें (मेरी लिस्टिंग → कमरे और बेड)। यहाँ एक अनुमानित बेड किराया लिखें।'), style: TextStyle(color: Brand.muted)),
-        num(context.t('Monthly rent', 'मासिक किराया'), rent, k: 'rent', prefix: '₹ '),
+        num(selling ? context.t('Total price', 'कुल कीमत') : context.t('Monthly rent', 'मासिक किराया'), rent, k: 'rent', prefix: '₹ '),
+        num('${context.t('Area (sq ft)', 'क्षेत्रफल (वर्ग फ़ुट)')}${req('area_sqft') ? ' *' : ''}', area, k: 'area_sqft'),
+        if (!selling) ...[
         choice(context.t('Advance rent', 'एडवांस किराया'), advance, [('0', context.t('No advance', 'कोई एडवांस नहीं')), ('1', context.t('1 month', '1 महीना')), ('2', context.t('2 months', '2 महीने')), ('3', context.t('3 months', '3 महीने')), ('6', context.t('6 months', '6 महीने'))], (v) => advance = v),
         num(context.t('Security deposit (refundable)', 'सिक्योरिटी डिपॉज़िट (वापसी योग्य)'), deposit, k: 'deposit', prefix: '₹ '),
         num(context.t('Maintenance / month', 'मेंटेनेंस / महीना'), maintenance, prefix: '₹ '),
         ListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Available from', 'कब से उपलब्ध')), subtitle: Text(dateIN(available.toIso8601String())), trailing: const Icon(Icons.calendar_today),
             onTap: () async { final d = await showDatePicker(context: context, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 364)), initialDate: available.isBefore(DateTime.now()) ? DateTime.now() : available); if (d != null) setState(() => available = d); }),
+        ],
         if (!hidden('bedrooms')) num(context.t('Bedrooms', 'बेडरूम'), bedrooms, k: 'bedrooms'),
         num(context.t('Bathrooms', 'बाथरूम'), bathrooms, k: 'bathrooms'),
         Row(children: [Expanded(child: num(context.t('Floor (0 = ground)', 'मंज़िल (0 = भूतल)'), floor, k: 'floor')), const SizedBox(width: 12), Expanded(child: num(context.t('Total floors', 'कुल मंज़िलें'), totalFloors, k: 'total_floors'))]),
-        choice('${context.t('Furnishing', 'फ़र्निशिंग')}${req('furnishing') ? ' *' : ''}', furnishing, [('unfurnished', context.t('Unfurnished', 'बिना फ़र्नीचर')), ('semi', context.t('Semi', 'सेमी')), ('full', context.t('Full', 'पूरा'))], (v) { furnishing = v; _absorbFurniture(); }),
+        if (!hidden('furnishing')) choice('${context.t('Furnishing', 'फ़र्निशिंग')}${req('furnishing') ? ' *' : ''}', furnishing, [('unfurnished', context.t('Unfurnished', 'बिना फ़र्नीचर')), ('semi', context.t('Semi', 'सेमी')), ('full', context.t('Full', 'पूरा'))], (v) { furnishing = v; _absorbFurniture(); }),
         if (furnished && furnishingDefs.isNotEmpty) ..._furnishingPicker(),
-        choice(context.t('Available for', 'किसके लिए'), gender, [('any', context.t('Anyone', 'कोई भी')), ('male', context.t('Boys / men', 'लड़के / पुरुष')), ('female', context.t('Girls / women', 'लड़कियाँ / महिलाएँ'))], (v) => gender = v),
+        if (!saleGroup) choice(context.t('Available for', 'किसके लिए'), gender, [('any', context.t('Anyone', 'कोई भी')), ('male', context.t('Boys / men', 'लड़के / पुरुष')), ('female', context.t('Girls / women', 'लड़कियाँ / महिलाएँ'))], (v) => gender = v),
         if (!hidden('tenant_pref')) choice(context.t('Preferred tenants', 'पसंदीदा किरायेदार'), tenant, [('any', context.t('Any', 'कोई भी')), ('family', context.t('Family', 'परिवार')), ('bachelor', context.t('Bachelors', 'बैचलर'))], (v) => tenant = v),
-        SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Food available', 'खाना उपलब्ध')), value: food, onChanged: (v) => setState(() => food = v)),
+        if (!hidden('food_available')) SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Food available', 'खाना उपलब्ध')), value: food, onChanged: (v) => setState(() => food = v)),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(context.t('Power backup', 'पावर बैकअप')), value: power, onChanged: (v) => setState(() => power = v)),
       ];
 

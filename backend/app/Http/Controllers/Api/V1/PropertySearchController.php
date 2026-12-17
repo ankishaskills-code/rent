@@ -43,6 +43,7 @@ class PropertySearchController extends Controller
             'tenant' => ['nullable', Rule::in(['family', 'bachelor'])],
             'food' => ['nullable', 'boolean'],
             'beds_available' => ['nullable', 'boolean'],
+            'purpose' => ['nullable', Rule::in(\App\Models\Property::PURPOSES)],
             'available_by' => ['nullable', 'date'],
             'amenities' => ['nullable', 'array', 'max:15'], 'amenities.*' => ['string', 'max:60'],
             'verified' => ['nullable', 'boolean'],
@@ -139,10 +140,15 @@ class PropertySearchController extends Controller
         if (! empty($f['category'])) {
             // One slug, or several joined by commas ("home,flat,coliving" = the home page's Property section).
             $slugs = array_values(array_unique(array_filter(array_map('trim', explode(',', $f['category'])))));
-            $cats = PropertyCategory::whereIn('slug', $slugs)->where('is_active', true)->get();
+            // An unknown type is a 404; a switched-off one (co-living) simply adds nothing, so older apps keep working.
+            $cats = PropertyCategory::whereIn('slug', $slugs)->get();
             abort_if($slugs === [] || $cats->count() !== count($slugs), 404);
+            $cats = $cats->where('is_active', true);
             $ids = $cats->flatMap(fn ($cat) => $cat->parent_id ? [$cat->id] : PropertyCategory::where('parent_id', $cat->id)->pluck('id')->all())->all();
             $q->whereIn('category_id', $ids);
+        }
+        if (! empty($f['purpose'])) {
+            $q->where('purpose', $f['purpose']);
         }
         if (isset($f['min_rent'])) {
             $q->where('rent', '>=', $f['min_rent'] * 100);

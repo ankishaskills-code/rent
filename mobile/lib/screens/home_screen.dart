@@ -29,7 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? error;
 
   static const _types = [('home', 'Home', Icons.home_outlined, 'मकान'), ('flat', 'Flat', Icons.apartment, 'फ़्लैट'), ('room', 'Room', Icons.bed_outlined, 'कमरा'), ('pg', 'PG', Icons.business_outlined, 'पीजी'),
-    ('hostel', 'Hostel', Icons.house_siding, 'हॉस्टल'), ('coliving', 'Co-living', Icons.groups_outlined, 'को-लिविंग')];
+    ('hostel', 'Hostel', Icons.house_siding, 'हॉस्टल'), ('property', 'Property / Plot', Icons.map_outlined, 'प्रॉपर्टी / प्लॉट')];
 
   @override
   void initState() {
@@ -143,11 +143,11 @@ class _HomeScreenState extends State<HomeScreen> {
           if (!loading) ...[
             // One section per kind of place, so a room, a PG and a whole house are never mixed together.
             // A section with nothing listed yet hides itself.
-            carousel(context.t('Rooms for rent', 'किराये के कमरे'), {'category': 'room'}),
-            carousel(context.t('PGs', 'पीजी'), {'category': 'pg'}),
-            carousel(context.t('Hostels', 'हॉस्टल'), {'category': 'hostel'}),
-            // Houses, flats and co-living together in one "Property" section.
-            carousel(context.t('Property for rent', 'किराये की प्रॉपर्टी'), {'category': propertyTypes}),
+            // Three sections, matching the three kinds of accounts that post: owners (home / rooms),
+            // PG owners (PG / hostel) and property dealers (plots, land, shops — for sale or rent).
+            carousel(context.t('Homes & rooms for rent', 'किराये के घर / कमरे'), {'category': homeTypes}),
+            carousel(context.t('PGs & hostels', 'पीजी / हॉस्टल'), {'category': pgTypes}),
+            carousel(context.t('Property / plots', 'प्रॉपर्टी / प्लॉट'), {'category': 'property'}),
           ],
           Padding(
             padding: const EdgeInsets.all(16),

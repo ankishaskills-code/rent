@@ -153,7 +153,7 @@ class _FilterSheetState extends State<FilterSheet> {
   List<String> list(String k) => ((f[k] as List?) ?? []).map((e) => '$e').toList();
   void toggle(String k, String v) => setState(() { final l = list(k); l.contains(v) ? l.remove(v) : l.add(v); f[k] = l; });
   Widget chips(String k, List<(String, String)> opts) => Wrap(spacing: 6, runSpacing: 6, children: [for (final o in opts) FilterChip(label: Text(o.$2), selected: list(k).contains(o.$1), onSelected: (_) => toggle(k, o.$1))]);
-  Widget single(String k, List<(String, String)> opts) => Wrap(spacing: 6, children: [for (final o in opts) ChoiceChip(label: Text(o.$2), selected: (f[k] ?? '') == o.$1, onSelected: (_) => setState(() => o.$1.isEmpty ? f.remove(k) : f[k] = o.$1))]);
+  Widget single(String k, List<(String, String)> opts) => Wrap(spacing: 6, children: [for (final o in opts) ChoiceChip(label: Text(o.$2), selected: (f[k] ?? '') == o.$1, onSelected: (_) => setState(() { o.$1.isEmpty ? f.remove(k) : f[k] = o.$1; if (k == 'category') f.remove('purpose'); }))]);
   Widget h(String t) => Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w600)));
 
   @override
@@ -163,7 +163,9 @@ class _FilterSheetState extends State<FilterSheet> {
       Expanded(
         child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
           h(context.t('Type', 'प्रकार')),
-          single('category', [('', context.t('Any', 'कोई भी')), ('home', context.t('Home', 'मकान')), ('flat', context.t('Flat', 'फ़्लैट')), ('room', context.t('Room', 'कमरा')), ('pg', context.t('PG', 'पीजी')), ('hostel', context.t('Hostel', 'हॉस्टल')), ('coliving', context.t('Co-living', 'को-लिविंग')), (propertyTypes, context.t('Property (house, flat, co-living)', 'प्रॉपर्टी (मकान, फ़्लैट, को-लिविंग)'))]),
+          single('category', [('', context.t('Any', 'कोई भी')), ('home', context.t('Home', 'मकान')), ('flat', context.t('Flat', 'फ़्लैट')), ('room', context.t('Room', 'कमरा')), ('pg', context.t('PG', 'पीजी')), ('hostel', context.t('Hostel', 'हॉस्टल')), (homeTypes, context.t('Homes & rooms', 'घर / कमरे')), (pgTypes, context.t('PG & hostel', 'पीजी / हॉस्टल')), ('property', context.t('Property / plot', 'प्रॉपर्टी / प्लॉट'))]),
+          // Property dealers' listings can be for sale or for rent.
+          if (f['category'] == 'property') single('purpose', [('', context.t('Sale or rent', 'बिक्री या किराया')), ('sale', context.t('For sale', 'बिक्री')), ('rent', context.t('For rent', 'किराया'))]),
           h(context.t('Locality', 'मोहल्ला')),
           chips('locality', widget.localities.map((l) => (l.slug, context.nm(l.name, l.nameHi))).toList()),
           h(context.t('Monthly rent (₹)', 'मासिक किराया (₹)')),

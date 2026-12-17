@@ -19,11 +19,11 @@ class OwnerPropertyResource extends JsonResource
             'status' => $this->status,
             'rejection_reason' => $this->rejection_reason,
             'category_id' => $this->category_id,
-            'category' => $this->category->only(['id', 'name', 'slug', 'group']),
+            'category' => $this->category->only(['id', 'name', 'slug', 'group']) + ['sale' => (bool) ($this->category->field_schema['sale'] ?? false)],
             'locality_id' => $this->locality_id,
             'locality' => $this->locality->only(['id', 'name', 'slug']) + ['approved' => $this->locality->is_active],
             'city' => $this->city->only(['id', 'name', 'slug']),
-            ...collect(\App\Models\Property::OWNER_FIELDS)->except([0, 1])->mapWithKeys(fn ($f) => [$f => $this->{$f}])->all(),
+            ...collect(\App\Models\Property::OWNER_FIELDS)->reject(fn ($f) => in_array($f, ['category_id', 'locality_id'], true))->mapWithKeys(fn ($f) => [$f => $this->{$f}])->all(),
             'available_from' => $this->available_from?->toDateString(),
             'furnishing_items' => (object) ($this->furnishing_items ?? []),   // always a JSON object
             'amenity_ids' => $this->amenities->pluck('id'),

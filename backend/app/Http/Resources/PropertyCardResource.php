@@ -20,6 +20,7 @@ class PropertyCardResource extends JsonResource
             'category' => ['name' => $this->category->name, 'name_hi' => $this->category->name_hi, 'slug' => $this->category->slug, 'group' => $this->category->group],
             'locality' => ['name' => $this->locality->name, 'name_hi' => $this->locality->name_hi, 'slug' => $this->locality->slug],
             'city' => ['name' => $this->city->name, 'name_hi' => $this->city->name_hi, 'slug' => $this->city->slug],
+            'purpose' => $this->purpose ?? 'rent', // sale: "rent" is the total asking price
             'rent' => $this->rent,
             'deposit' => $this->deposit,
             'advance_months' => (int) ($this->advance_months ?? 0),

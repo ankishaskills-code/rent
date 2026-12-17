@@ -179,6 +179,14 @@ class _ListingScreenState extends State<ListingScreen> {
               const SizedBox(height: 4),
               Text(context.t('${p.locality}, ${p.city} · exact address shared after visit confirmation', '${context.nm(p.locality, p.localityHi)}, ${context.nm(p.city, p.cityHi)} · पूरा पता विज़िट पक्की होने के बाद मिलेगा'), style: const TextStyle(color: Brand.muted)),
               const SizedBox(height: 16),
+              if (p.forSale)
+                Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Row(children: [
+                  _price(context.t('Price', 'कीमत'), inrShort(p.rent, hi: hi), inr(p.rent)),
+                  if (p.areaSqft != null && p.areaSqft! > 0)
+                    _price(context.t('Per sq ft', 'प्रति वर्ग फ़ुट'), inr((p.rent / p.areaSqft!).round()), context.t('${p.areaSqft} sq ft', '${p.areaSqft} वर्ग फ़ुट')),
+                  _price(context.t('For', 'किसलिए'), context.t('Sale', 'बिक्री'), ''),
+                ])))
+              else ...[
               Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Row(children: [
                 _price(p.isPg ? context.t('Rent from', 'किराया शुरुआत') : context.t('Rent', 'किराया'), inr(p.rent), p.isPg ? context.t('per bed', 'प्रति बेड') : context.t('per month', 'प्रति माह')),
                 _price(context.t('Advance', 'एडवांस'), p.advanceMonths > 0 ? context.t('${p.advanceMonths} mo', '${p.advanceMonths} माह') : context.t('None', 'नहीं'), p.advanceMonths > 0 ? inr(p.rent * p.advanceMonths) : ''),
@@ -191,6 +199,7 @@ class _ListingScreenState extends State<ListingScreen> {
                       ? 'शिफ़्ट होते समय: ${inr(p.rent * p.advanceMonths + p.deposit)} (${[if (p.advanceMonths > 0) '${p.advanceMonths} माह एडवांस ${inr(p.rent * p.advanceMonths)}', if (p.deposit > 0) 'डिपॉज़िट ${inr(p.deposit)}'].join(' + ')})'
                       : 'To move in: ${inr(p.rent * p.advanceMonths + p.deposit)} (${[if (p.advanceMonths > 0) '${p.advanceMonths} month${p.advanceMonths == 1 ? '' : 's'} advance ${inr(p.rent * p.advanceMonths)}', if (p.deposit > 0) 'deposit ${inr(p.deposit)}'].join(' + ')})',
                   style: const TextStyle(fontWeight: FontWeight.w600))),
+              ],
               if (p.rooms.isNotEmpty) ...[
                 _h(context.t('Rooms & beds', 'कमरे और बेड')),
                 for (final r in p.rooms)

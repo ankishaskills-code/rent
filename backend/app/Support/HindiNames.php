@@ -27,6 +27,8 @@ class HindiNames
         'boys-pg' => 'लड़कों का पीजी', 'girls-pg' => 'लड़कियों का पीजी', 'coliving-pg' => 'को-लिविंग पीजी',
         'working-professionals-pg' => 'नौकरी वालों का पीजी', 'student-pg' => 'छात्रों का पीजी',
         'boys-hostel' => 'लड़कों का हॉस्टल', 'girls-hostel' => 'लड़कियों का हॉस्टल', 'coliving-space' => 'को-लिविंग स्पेस',
+        'residential-plot' => 'आवासीय प्लॉट', 'commercial-plot' => 'कमर्शियल प्लॉट', 'agricultural-land' => 'खेती की ज़मीन',
+        'house-building' => 'मकान / बिल्डिंग', 'shop-showroom' => 'दुकान / शोरूम', 'office-space' => 'ऑफ़िस', 'warehouse-godown' => 'गोदाम',
         'male-roommate' => 'पुरुष रूममेट', 'female-roommate' => 'महिला रूममेट', 'any-roommate' => 'कोई भी उपयुक्त रूममेट',
     ];
 }

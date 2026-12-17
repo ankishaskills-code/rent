@@ -13,7 +13,7 @@ class MetaAndRbacTest extends TestCase
         $this->getJson('/api/v1/cities/lakhimpur-kheri/localities')->assertOk()->assertJsonCount(12, 'data')->assertJsonPath('data.0.is_popular', true);
         $this->getJson('/api/v1/cities/nowhere/localities')->assertNotFound();
         $cats = $this->getJson('/api/v1/categories')->assertOk()->json('data');
-        $this->assertSame(['home', 'flat', 'room', 'pg', 'hostel', 'coliving', 'roommate'], array_column($cats, 'slug'));
+        $this->assertSame(['home', 'flat', 'room', 'pg', 'hostel', 'roommate', 'property'], array_column($cats, 'slug'));
         $this->assertCount(5, $cats[3]['children']); // PG subcategories
         $this->getJson('/api/v1/amenities')->assertOk();
         $this->getJson('/api/v1/plans')->assertOk()->assertJsonPath('data.1.price', 19900);

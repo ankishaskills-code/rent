@@ -69,7 +69,7 @@ class NotifySearchAlerts implements ShouldQueue
 
     private function summary(Property $p): string
     {
-        $rent = $p->rent ? ' · ₹'.number_format(intdiv((int) $p->rent, 100)).'/month' : '';
+        $rent = $p->rent ? ' · ₹'.number_format(intdiv((int) $p->rent, 100)).($p->purpose === 'sale' ? ' (for sale)' : '/month') : '';
 
         $area = $p->locality && ! str_contains(mb_strtolower($p->title), mb_strtolower($p->locality->name)) ? ' in '.$p->locality->name : '';
 

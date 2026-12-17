@@ -73,9 +73,10 @@ export function ProfileForms({ me, sessions, blocks }: { me: Me; sessions: Sessi
       {!isOwner && (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-5">
           <div><h2 className="font-bold">{t("Want to list a property?", "प्रॉपर्टी किराये पर देनी है?")}</h2><p className="text-sm text-ink-500">{t("Add an owner profile to your account — you keep your tenant features too.", "अपने खाते में मालिक प्रोफ़ाइल जोड़ें — किराएदार वाली सुविधाएँ भी बनी रहेंगी।")}</p></div>
-          <div className="flex gap-2">
-            <Action path="me/roles" body={{ role: "owner" }} label={t("I'm an owner", "मैं मालिक हूँ")} className="btn-primary px-3 py-2 text-sm" />
-            <Action path="me/roles" body={{ role: "pg_owner" }} label={t("I run a PG", "मैं पीजी चलाता हूँ")} className="btn-outline px-3 py-2 text-sm" />
+          <div className="flex flex-wrap gap-2">
+            <Action path="me/roles" body={{ role: "owner" }} label={t("Home / rooms", "घर / कमरे")} className="btn-primary px-3 py-2 text-sm" />
+            <Action path="me/roles" body={{ role: "pg_owner" }} label={t("PG / hostel", "पीजी / हॉस्टल")} className="btn-outline px-3 py-2 text-sm" />
+            <Action path="me/roles" body={{ role: "agent" }} label={t("Property dealer", "प्रॉपर्टी डीलर")} className="btn-outline px-3 py-2 text-sm" />
           </div>
         </div>
       )}

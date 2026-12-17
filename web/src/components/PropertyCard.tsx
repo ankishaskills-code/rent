@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PropertyCard as Card } from "@/lib/types";
-import { inr, propertyFacts, moveInTerms } from "@/lib/format";
+import { inr, inrShort, propertyFacts, moveInTerms } from "@/lib/format";
 import { Icon } from "./Icon";
 import { getTx } from "@/lib/tx";
 
@@ -30,7 +30,9 @@ export async function PropertyCard({ p, layout = "grid" }: { p: Card; layout?: "
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-lg font-bold text-ink-900">
             {isPg && <span className="text-xs font-medium text-ink-500">{t("from ", "शुरुआत ")}</span>}
-            {inr(p.rent)}<span className="text-xs font-medium text-ink-500">/{isPg ? t("bed", "बेड") : t("mo", "महीना")}</span>
+            {p.purpose === "sale"
+              ? <>{inrShort(p.rent, hi)}<span className="text-xs font-medium text-ink-500"> · {t("for sale", "बिक्री")}</span></>
+              : <>{inr(p.rent)}<span className="text-xs font-medium text-ink-500">/{isPg ? t("bed", "बेड") : t("mo", "महीना")}</span></>}
           </p>
           {p.badges.verified_owner && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700" title={t("Owner identity verified", "मालिक की पहचान सत्यापित")}><Icon name="shield" className="h-3.5 w-3.5" />{t("Verified", "सत्यापित")}</span>
@@ -41,7 +43,7 @@ export async function PropertyCard({ p, layout = "grid" }: { p: Card; layout?: "
         <div className="mt-3 flex flex-wrap gap-1.5">
           {propertyFacts(p, hi).slice(0, 4).map((f) => <span key={f} className="chip">{f}</span>)}
         </div>
-        {moveInTerms(p, hi) && <p className="mt-auto pt-3 text-xs text-ink-500">{moveInTerms(p, hi)}</p>}
+        {p.purpose !== "sale" && moveInTerms(p, hi) && <p className="mt-auto pt-3 text-xs text-ink-500">{moveInTerms(p, hi)}</p>}
       </div>
     </article>
   );
