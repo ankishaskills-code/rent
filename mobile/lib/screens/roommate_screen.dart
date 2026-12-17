@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
+import '../core/contact_check.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/roommate_labels.dart';
@@ -107,14 +108,29 @@ class _RoommateScreenState extends State<RoommateScreen> {
 
   Future<void> connect(Map m) async {
     final note = TextEditingController();
-    final ok = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
+    String? noteError;
+    final ok = await showDialog<bool>(context: context, builder: (d) => StatefulBuilder(builder: (d, setD) => AlertDialog(
       title: Text(context.t('Connect with ${m['display_name']}?', '${m['display_name']} से जुड़ें?')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: note, maxLength: 300, maxLines: 3, decoration: InputDecoration(hintText: context.t('Say hi (optional)', 'नमस्ते लिखें (ज़रूरी नहीं)'))),
-        Text(context.t('Your mobile number stays hidden. It is shared only if they accept.', 'आपका नंबर छिपा रहेगा, स्वीकार करने पर ही दिखेगा।'), style: const TextStyle(fontSize: 12, color: Brand.muted)),
+        TextField(controller: note, maxLength: 300, maxLines: 3, autofocus: false, onChanged: (_) { if (noteError != null) setD(() => noteError = null); },
+            decoration: InputDecoration(hintText: context.t('Say hi (optional)', 'नमस्ते लिखें (ज़रूरी नहीं)'), errorText: noteError, errorMaxLines: 4)),
+        Text(context.t("Don't write your phone number. It is shared automatically, only if they accept.", 'अपना फ़ोन नंबर न लिखें। स्वीकार होने पर ही नंबर अपने-आप दिखेगा।'),
+            style: const TextStyle(fontSize: 12, color: Brand.muted)),
       ]),
-      actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(context.t('Send request', 'अनुरोध भेजें')))],
-    ));
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(context.t('Cancel', 'रद्द करें'))),
+        FilledButton(
+          onPressed: () {
+            if (hasContact(note.text)) {
+              setD(() => noteError = context.t("Please remove the phone number, email or link. Your number is shared automatically once they accept.",
+                  'कृपया फ़ोन नंबर, ईमेल या लिंक हटाएँ। स्वीकार होने पर आपका नंबर अपने-आप दिख जाएगा।'));
+              return;
+            }
+            Navigator.pop(d, true);
+          },
+          child: Text(context.t('Send request', 'अनुरोध भेजें'))),
+      ],
+    )));
     if (ok != true || !mounted) return;
     try {
       await AppScope.read(context).api.post('roommate/connections', {'profile_id': m['id'], if (note.text.trim().isNotEmpty) 'message': note.text.trim()});
@@ -320,6 +336,8 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
   int? _num(TextEditingController c) => int.tryParse(c.text.replaceAll(RegExp(r'[^0-9]'), ''));
 
   String _msg(String field) => switch (field) {
+        'no_contact' => context.t("Please don't write a phone number, email or link here. Your number is shared automatically once a request is accepted.",
+            'यहाँ फ़ोन नंबर, ईमेल या लिंक न लिखें। अनुरोध स्वीकार होने पर आपका नंबर अपने-आप दिख जाएगा।'),
         'display_name' => context.t('Enter your name (at least 2 letters).', 'अपना नाम लिखें (कम से कम 2 अक्षर)।'),
         'age' => context.t('Enter your age (18 to 80).', 'अपनी उम्र लिखें (18 से 80)।'),
         'budget_min' => context.t('Enter "Budget from" between ₹500 and ₹1,00,000.', '"बजट कम से कम" ₹500 से ₹1,00,000 के बीच लिखें।'),
@@ -332,7 +350,11 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
 
   Map<String, String> _check() {
     final e = <String, String>{};
-    if (name.text.trim().length < 2) e['display_name'] = _msg('display_name');
+    if (name.text.trim().length < 2) {
+      e['display_name'] = _msg('display_name');
+    } else if (hasContact(name.text)) {
+      e['display_name'] = _msg('no_contact');
+    }
     final a = _num(age);
     if (a == null || a < 18 || a > 80) e['age'] = _msg('age');
     final lo = _num(bmin), hi = _num(bmax);
@@ -343,6 +365,7 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
       e['budget_max'] = _msg('budget_order');
     }
     if (moveIn == null) e['move_in_when'] = _msg('move_in_when');
+    if (hasContact(intro.text)) e['intro'] = _msg('no_contact');
     return e;
   }
 
@@ -398,7 +421,9 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
       if (mounted) Navigator.pop(context);
     } on ApiException catch (e) {
       // The server's own check failed: point at the same fields (in the app's language) when we know them.
-      final known = {for (final k in e.errors.keys) if (_keys.containsKey(k)) k: k == 'budget_max' && (e.errors[k]?.first ?? '').contains('more than') ? _msg('budget_order') : _msg(k)};
+      final known = {for (final k in e.errors.keys) if (_keys.containsKey(k)) k: (e.errors[k]?.first ?? '').contains('phone number')
+          ? _msg('no_contact')
+          : k == 'budget_max' && (e.errors[k]?.first ?? '').contains('more than') ? _msg('budget_order') : _msg(k)};
       if (!mounted) return;
       if (known.isNotEmpty) {
         _showErrors(known);

@@ -290,4 +290,36 @@ class RoommateTest extends TestCase
         $u = $this->userWithProfile(['move_in_date' => now()->addDays(80)->toDateString()]);
         $this->actingAs($u)->getJson('/api/v1/roommate/profile')->assertJsonPath('data.move_in', '2_3_months')->assertJsonPath('data.move_in_when', null);
     }
+
+    public function test_no_phone_number_in_request_or_profile_before_accept(): void
+    {
+        $a = $this->userWithProfile([], 'Room One');
+        $b = $this->userWithProfile([], 'Room Two');
+
+        // Typing a number in the request is refused with a plain message.
+        $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $b->roommateProfile->id, 'message' => 'hi pls contact me 9335375488'])
+            ->assertStatus(422)->assertJsonPath('errors.message.0', RoommateProfile::NO_CONTACT);
+        $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $b->roommateProfile->id, 'message' => 'mail me at a.b@gmail.com'])
+            ->assertStatus(422);
+        // Same in the profile's free text.
+        $this->actingAs($a)->putJson('/api/v1/roommate/profile', $this->profilePayload(['intro' => 'call 93353 75488']))
+            ->assertStatus(422)->assertJsonPath('errors.intro.0', RoommateProfile::NO_CONTACT);
+        $this->actingAs($a)->putJson('/api/v1/roommate/profile', $this->profilePayload(['display_name' => 'Ram 9335375488']))->assertStatus(422)->assertJsonPath('errors.display_name.0', RoommateProfile::NO_CONTACT);
+
+        // A request saved before this check: the number stays hidden until accepted, then shows.
+        $id = $this->actingAs($a)->postJson('/api/v1/roommate/connections', ['profile_id' => $b->roommateProfile->id, 'message' => 'hi, rent 4500 ok?'])
+            ->assertCreated()->assertJsonPath('data.message', 'hi, rent 4500 ok?')->json('data.id');
+        \App\Models\RoommateConnection::whereKey($id)->update(['message' => 'hi pls contact me 9335375488']);
+        $b->roommateProfile->update(['intro' => 'whatsapp 9335375488']);
+        $this->actingAs($b)->getJson('/api/v1/roommate/connections?type=received')
+            ->assertJsonPath('data.0.message', 'hi pls contact me '.\App\Support\ContactMasker::MASK);
+        $this->actingAs($a)->getJson('/api/v1/roommate/profiles/'.$b->roommateProfile->id)
+            ->assertJsonPath('data.intro', 'whatsapp '.\App\Support\ContactMasker::MASK);
+        $this->actingAs($b)->getJson('/api/v1/roommate/profile')->assertJsonPath('data.intro', 'whatsapp 9335375488'); // own
+
+        $this->actingAs($b)->patchJson("/api/v1/roommate/connections/{$id}", ['action' => 'accept'])->assertOk()
+            ->assertJsonPath('data.message', 'hi pls contact me 9335375488');
+        $this->actingAs($a)->getJson('/api/v1/roommate/profiles/'.$b->roommateProfile->id)
+            ->assertJsonPath('data.intro', 'whatsapp 9335375488');
+    }
 }

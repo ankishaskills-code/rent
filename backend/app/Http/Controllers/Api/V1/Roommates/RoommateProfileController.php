@@ -10,6 +10,7 @@ use App\Models\RoommateProfile;
 use App\Models\User;
 use App\Services\Roommates\CompatibilityScorer;
 use App\Services\Roommates\MatchFinder;
+use App\Support\ContactMasker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class RoommateProfileController extends Controller
         $user = $request->user();
         abort_if(RoommateProfile::isLister($user), 403, RoommateProfile::OWNERS_NOT_ALLOWED);
         $data = $request->validate([
-            'display_name' => ['required', 'string', 'min:2', 'max:40'],
+            'display_name' => ['required', 'string', 'min:2', 'max:40', RoommateProfile::noContactRule()],
             'age' => ['required', 'integer', 'between:18,80'],
             'gender' => ['required', Rule::in(['male', 'female', 'other'])],
             'looking_for_gender' => ['required', Rule::in(['male', 'female', 'any'])],
@@ -54,19 +55,19 @@ class RoommateProfileController extends Controller
             'qualification_subject' => ['sometimes', 'nullable', 'string', 'max:80'],
             'activities' => ['sometimes', 'nullable', 'array', 'max:4'],
             'activities.*' => ['distinct', Rule::in(RoommateProfile::ACTIVITIES)],
-            'course' => ['sometimes', 'nullable', 'string', 'max:80'],
-            'college' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'course' => ['sometimes', 'nullable', 'string', 'max:80', RoommateProfile::noContactRule()],
+            'college' => ['sometimes', 'nullable', 'string', 'max:120', RoommateProfile::noContactRule()],
             'exams' => ['sometimes', 'nullable', 'array', 'max:5'],
             'exams.*' => ['distinct', Rule::in(RoommateProfile::EXAMS)],
-            'exam_other' => ['sometimes', 'nullable', 'string', 'max:60'],
-            'coaching' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'exam_other' => ['sometimes', 'nullable', 'string', 'max:60', RoommateProfile::noContactRule()],
+            'coaching' => ['sometimes', 'nullable', 'string', 'max:120', RoommateProfile::noContactRule()],
             'home_state' => ['sometimes', 'nullable', 'string', 'max:60'],
             'home_district' => ['sometimes', 'nullable', 'string', 'max:80'],
             'home_village' => ['sometimes', 'nullable', 'string', 'max:80'],
             'sharing_pref' => ['required', Rule::in(['private', 'shared', 'any'])],
             'has_room' => ['sometimes', 'boolean'],
             'property_id' => ['nullable', 'string', 'size:26'],
-            'intro' => ['nullable', 'string', 'max:600'],
+            'intro' => ['nullable', 'string', 'max:600', RoommateProfile::noContactRule()],
             'is_visible' => ['sometimes', 'boolean'],
             'locality_ids' => ['sometimes', 'array', 'max:5'],
             'locality_ids.*' => ['integer', 'distinct'],
@@ -82,7 +83,10 @@ class RoommateProfileController extends Controller
             'lifestyle.languages.*' => ['string', 'max:20'],
         ], [
             // Plain words (budgets are stored in paise, so the default messages showed confusing numbers).
-            'display_name.*' => 'Enter your name (2 to 40 letters).',
+            'display_name.required' => 'Enter your name (2 to 40 letters).',
+            'display_name.string' => 'Enter your name (2 to 40 letters).',
+            'display_name.min' => 'Enter your name (2 to 40 letters).',
+            'display_name.max' => 'Enter your name (2 to 40 letters).',
             'age.*' => 'Enter your age (18 to 80).',
             'budget_min.*' => 'Budget from must be between ₹500 and ₹1,00,000.',
             'budget_max.gte' => '"Budget up to" must be the same as or more than "Budget from".',
@@ -237,11 +241,13 @@ class RoommateProfileController extends Controller
     private function present(RoommateProfile $p, bool $own = false, bool $connected = false): array
     {
         $pref = $p->preferences;
+        // Text typed before the no-contact check: hide any number / email / link from others until both agreed.
+        $hide = fn (?string $v) => $v === null || $own || $connected ? $v : ContactMasker::mask($v);
 
         return [
             'id' => $p->id,
             'user_id' => $p->user_id,
-            'display_name' => $p->display_name,
+            'display_name' => $hide($p->display_name),
             'photo_url' => $p->photo_path ? Storage::disk('public')->url($p->photo_path) : null,
             'age' => $own ? $p->age : null,
             'age_band' => $p->ageBand(),
@@ -259,11 +265,11 @@ class RoommateProfileController extends Controller
             'qualification' => $p->qualification,
             'qualification_subject' => $p->qualification_subject,
             'activities' => $p->activities ?? [],
-            'course' => $p->course,
-            'college' => $p->college,
+            'course' => $hide($p->course),
+            'college' => $hide($p->college),
             'exams' => $p->exams ?? [],
-            'exam_other' => $p->exam_other,
-            'coaching' => $p->coaching,
+            'exam_other' => $hide($p->exam_other),
+            'coaching' => $hide($p->coaching),
             'home_state' => $p->home_state,
             'home_district' => $p->home_district,
             'home_village' => $own || $connected ? $p->home_village : null,
@@ -273,7 +279,7 @@ class RoommateProfileController extends Controller
                 ? ['id' => $p->property->public_id, 'title' => $p->property->title, 'url_path' => $p->property->publicPath()] : null,
             'localities' => $p->localities->map->only(['id', 'name', 'slug'])->values(),
             'lifestyle' => $pref?->only(['food', 'smoking', 'drinking', 'sleep_schedule', 'study_hours', 'cleanliness', 'guests', 'pets_ok', 'languages']),
-            'intro' => $p->intro,
+            'intro' => $hide($p->intro),
             'is_visible' => $own ? $p->is_visible : null,
             'updated_at' => $p->updated_at,
         ];

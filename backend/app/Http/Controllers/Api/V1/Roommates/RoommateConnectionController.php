@@ -10,6 +10,7 @@ use App\Models\RoommateProfile;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
 use App\Services\Engagement\MessagingService;
+use App\Support\ContactMasker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +26,11 @@ class RoommateConnectionController extends Controller
     /** POST /roommate/connections — { profile_id, message? } */
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate(['profile_id' => ['required', 'integer'], 'message' => ['nullable', 'string', 'max:300']]);
+        $data = $request->validate([
+            'profile_id' => ['required', 'integer'],
+            // No phone numbers / emails / links in the request: they are shared only when the other person accepts.
+            'message' => ['nullable', 'string', 'max:300', RoommateProfile::noContactRule()],
+        ]);
         $me = $request->user();
         abort_if(RoommateProfile::isLister($me), 403, RoommateProfile::OWNERS_NOT_ALLOWED);
         abort_unless($me->roommateProfile()->exists(), 409, 'Create your roommate profile first.');
@@ -57,7 +62,7 @@ class RoommateConnectionController extends Controller
         });
 
         $target->user->notify(new ActivityNotification('connection_request', 'New roommate request',
-            $me->roommateProfile->display_name.' wants to connect with you.', ['connection_id' => $conn->id]));
+            ContactMasker::mask($me->roommateProfile->display_name).' wants to connect with you.', ['connection_id' => $conn->id]));
 
         return response()->json(['data' => $this->present($conn->load('requester.roommateProfile', 'receiver.roommateProfile'), $me)], 201);
     }
@@ -125,9 +130,10 @@ class RoommateConnectionController extends Controller
             'id' => $c->id,
             'status' => $c->status,
             'direction' => $sent ? 'sent' : 'received',
-            'message' => $c->message,
+            // Old requests written before the check: hide any number until both agreed.
+            'message' => $c->message !== null && $c->status !== 'accepted' ? ContactMasker::mask($c->message) : $c->message,
             'with' => ['user_id' => $other->id, 'profile_id' => $other->roommateProfile?->id,
-                'display_name' => $other->roommateProfile?->display_name ?? $other->displayName(),
+                'display_name' => ($n = $other->roommateProfile?->display_name ?? $other->displayName()) && $c->status !== 'accepted' ? ContactMasker::mask($n) : $n,
                 'phone' => $phone ? '+'.$phone : null,
                 'whatsapp_url' => $phone ? 'https://wa.me/'.$phone : null,
                 // Full home town (with village) only once both agreed.

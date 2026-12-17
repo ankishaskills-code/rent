@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Support\ContactMasker;
+use Closure;
 
 class RoommateProfile extends Model
 {
@@ -109,6 +111,18 @@ class RoommateProfile extends Model
             $this->age < 36 => '31–35',
             $this->age < 46 => '36–45',
             default => '46+',
+        };
+    }
+
+    public const NO_CONTACT = 'Please don\'t write a phone number, email or link here. Your number is shared automatically once they accept your request.';
+
+    /** Validation rule: free text must not carry a phone number, email, link or @handle (see ContactMasker). */
+    public static function noContactRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            if (is_string($value) && ContactMasker::containsContact($value)) {
+                $fail(self::NO_CONTACT);
+            }
         };
     }
 }

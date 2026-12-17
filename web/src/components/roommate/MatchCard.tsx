@@ -23,7 +23,12 @@ export function MatchCard({ p, match, connection }: { p: RoommateProfile; match:
 
   async function connect() {
     try { await api("roommate/connections", { body: { profile_id: p.id, message: note || undefined } }); setMsg(t("Request sent! If they accept, you will both see each other's mobile number and can chat.", "अनुरोध भेज दिया! अगर वे स्वीकार करते हैं, तो आप दोनों एक-दूसरे का मोबाइल नंबर देख पाएँगे और चैट कर सकेंगे।")); setOpen(false); router.refresh(); }
-    catch (e) { setMsg(e instanceof ClientApiError ? e.message : t("Couldn't send.", "भेजा नहीं जा सका।")); }
+    catch (e) {
+      // A phone number / email / link in the note is refused by the server: say so in the page's language.
+      setMsg(e instanceof ClientApiError && e.errors?.message
+        ? t("Please remove the phone number, email or link. Your number is shared automatically once they accept.", "कृपया फ़ोन नंबर, ईमेल या लिंक हटाएँ। स्वीकार होने पर आपका नंबर अपने-आप दिख जाएगा।")
+        : e instanceof ClientApiError ? e.message : t("Couldn't send.", "भेजा नहीं जा सका।"));
+    }
   }
   async function report() {
     const d = window.prompt(t("What's wrong with this profile?", "इस प्रोफ़ाइल में क्या ग़लत है?"));
@@ -65,7 +70,7 @@ export function MatchCard({ p, match, connection }: { p: RoommateProfile; match:
           : open ? (
             <div className="space-y-2">
               <textarea className="input" maxLength={300} placeholder={t("Say hi (optional)", "नमस्ते लिखें (ज़रूरी नहीं)")} value={note} onChange={(e) => setNote(e.target.value)} />
-              <p className="text-xs text-ink-500">{t("Your mobile number stays hidden. It is shared only if they accept your request.", "आपका मोबाइल नंबर छिपा रहता है। यह तभी साझा होगा जब वे आपका अनुरोध स्वीकार करेंगे।")}</p>
+              <p className="text-xs text-ink-500">{t("Don't write your phone number here. It is shared automatically, only if they accept your request.", "यहाँ अपना फ़ोन नंबर न लिखें। वे अनुरोध स्वीकार करेंगे तभी आपका नंबर अपने-आप दिखेगा।")}</p>
               <div className="flex gap-2"><button className="btn-primary flex-1" onClick={connect}>{t("Send request", "अनुरोध भेजें")}</button><button className="btn-ghost" onClick={() => setOpen(false)}>{t("Cancel", "रद्द करें")}</button></div>
             </div>
           ) : <button className="btn-primary w-full" onClick={() => setOpen(true)} disabled={connection?.status === "rejected"}>{connection?.status === "rejected" ? t("Not available", "उपलब्ध नहीं") : t("Connect", "जुड़ें")}</button>}

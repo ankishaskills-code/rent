@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rentmatch/core/api.dart';
+import 'package:rentmatch/core/contact_check.dart';
 import 'package:rentmatch/core/theme.dart';
 import 'package:rentmatch/screens/roommate_screen.dart';
 import 'package:rentmatch/state/app_state.dart';
@@ -108,7 +109,15 @@ void main() {
 
     await t.tap(find.text('Connect'));
     await t.pumpAndSettle();
+    // A phone number in the note is stopped in the box itself, nothing is sent.
+    await t.enterText(find.byType(TextField), 'hi pls contact me 9335375488');
+    await t.tap(find.text('Send request'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Please remove the phone number'), findsOneWidget);
+    expect(be.requests.where((r) => r.method == 'POST'), isEmpty);
     await t.enterText(find.byType(TextField), 'Namaste');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Please remove the phone number'), findsNothing);
     await t.tap(find.text('Send request'));
     await t.pumpAndSettle();
     final post = be.requests.firstWhere((r) => r.method == 'POST');
@@ -170,5 +179,36 @@ void main() {
     final body = jsonDecode(be.requests.firstWhere((r) => r.method == 'PUT').body) as Map;
     expect(body['budget_min'], 250000);
     expect(body['age'], 22);
+  });
+
+  test('phone numbers, emails and links are spotted; rents and ages are not', () {
+    for (final s in ['call 9335375488', '93353 75488', '+91-93353-75488', 'a.b@gmail.com', 'wa.me/919335375488', 'insta @room_mate', '९३३५३७५४८८']) {
+      expect(hasContact(s), isTrue, reason: s);
+    }
+    for (final s in ['Rent 4500, deposit 9000', 'Age 22, SSC 2026', 'Quiet, tidy, work 9-6.', '']) {
+      expect(hasContact(s), isFalse, reason: s);
+    }
+  });
+
+  testWidgets('A number in the intro is pointed out before saving', (t) async {
+    final be = FakeBackend()
+      ..on('PUT roommate/profile', (_) => (201, {'data': {}}))
+      ..on('GET cities/lakhimpur-kheri/localities', (_) => (200, {'data': []}));
+    t.view.physicalSize = const Size(1080, 15000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AppScope(state: AppState(Api(client: be.client)), child: MaterialApp(theme: buildTheme(), home: const RoommateProfileForm())));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Display name'), 'Raj');
+    await t.enterText(find.widgetWithText(TextField, 'Age'), '22');
+    await t.enterText(find.widgetWithText(TextField, 'Budget from ₹'), '3000');
+    await t.enterText(find.widgetWithText(TextField, 'Budget up to ₹'), '5000');
+    await t.enterText(find.widgetWithText(TextField, 'Short intro'), 'whatsapp me 9335375488');
+    await t.tap(find.text('Next month'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save & see matches'));
+    await t.pumpAndSettle();
+    expect(be.requests.where((r) => r.method == 'PUT'), isEmpty);
+    expect(find.textContaining("Please don't write a phone number"), findsWidgets);
   });
 }
