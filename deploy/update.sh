@@ -11,7 +11,7 @@ PHPV=8.3
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 die() { printf '\n\033[1;31mSTOPPED: %s\033[0m\n' "$*" >&2; exit 1; }
 # keeps proxy settings if this server uses an outbound proxy (no effect otherwise)
-as_app() { sudo -u "$APP_USER" -H --preserve-env=HTTPS_PROXY,https_proxy,HTTP_PROXY,http_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,SSL_CERT_FILE "$@"; }
+as_app() { sudo -u "$APP_USER" -H --preserve-env=GIT_TERMINAL_PROMPT,HTTPS_PROXY,https_proxy,HTTP_PROXY,http_proxy,NO_PROXY,no_proxy,NODE_EXTRA_CA_CERTS,SSL_CERT_FILE "$@"; }
 on_err() {
   local line=$1
   (cd "$APP/backend" && as_app php artisan up >/dev/null 2>&1) || true   # never leave the site in maintenance mode
@@ -29,7 +29,9 @@ mysqldump --single-transaction --quick "$DB_NAME" | gzip > "$BACKUP_DIR/db-befor
 say "Getting the latest code"
 cd "$APP"
 OLD="$(as_app git rev-parse --short HEAD)"
-as_app git pull --ff-only --quiet
+export GIT_TERMINAL_PROMPT=0   # a private repo without the deploy key fails with a clear message instead of asking for a username
+as_app git pull --ff-only --quiet \
+  || die "could not get the latest code from GitHub. If the repository is private, set up the server's deploy key: see deploy/DEPLOY-KEY.md"
 NEW="$(as_app git rev-parse --short HEAD)"
 echo "    $OLD → $NEW"
 
