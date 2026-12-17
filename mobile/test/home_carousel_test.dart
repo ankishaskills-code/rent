@@ -64,4 +64,21 @@ void main() {
     await t.tap(find.text('View all').last);
     expect(viewAll, {'category': 'room', 'sort': 'random', 'seed': int.parse(first['seed']!)});
   });
+
+  testWidgets('Home has a Need help? card and button that open Help', (t) async {
+    final be = FakeBackend()
+      ..on('GET cities/lakhimpur-kheri/localities', (_) => (200, {'data': []}))
+      ..on('GET properties', (_) => (200, page([])))
+      ..on('GET config', (_) => (200, {'data': {'settings': {'support_whatsapp': '919000000000'}}}))
+      ..on('GET contact/topics', (_) => (200, {'data': []}));
+    t.view.physicalSize = const Size(1600, 6000);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(AppScope(state: AppState(Api(client: be.client)), child: MaterialApp(theme: buildTheme(), home: HomeScreen(onSearch: (_) {}))));
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Need help?'), findsOneWidget);
+    await t.tap(find.text('Need help?'));
+    await t.pumpAndSettle();
+    expect(be.requests.any((r) => r.url.path.endsWith('contact/topics')), isTrue); // the Help screen opened and loaded
+  });
 }

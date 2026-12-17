@@ -10,6 +10,7 @@ import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
 import '../widgets/listing_carousel.dart';
 import 'listing_screen.dart';
+import 'help_screen.dart';
 import 'roommate_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -97,6 +98,12 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(children: [
                 const BrandLogo(),
                 const Spacer(),
+                // Help is one tap away for everyone, logged in or not.
+                IconButton(
+                  tooltip: context.t('Need help?', 'मदद चाहिए?'),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen())),
+                  icon: const Icon(Icons.support_agent, color: Brand.teal),
+                ),
                 // One tap to switch the whole app between English and Hindi.
                 OutlinedButton.icon(
                   onPressed: () => AppScope.read(context).setHindi(!context.hi),
@@ -165,6 +172,19 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Wrap(spacing: 8, runSpacing: 8, children: popular.map((l) => ActionChip(avatar: const Icon(Icons.place_outlined, size: 16), label: Text(context.nm(l.name, l.nameHi)), onPressed: () => widget.onSearch({'locality': [l.slug]}))).toList()),
             ),
           ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Card(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                leading: const CircleAvatar(backgroundColor: Brand.tealLight, child: Icon(Icons.support_agent, color: Brand.teal)),
+                title: Text(context.t('Need help?', 'मदद चाहिए?'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(context.t('Chat with us on WhatsApp or send us a message. We reply in Hindi or English.', 'व्हाट्सऐप पर बात करें या हमें संदेश भेजें। हम हिंदी या अंग्रेज़ी में जवाब देते हैं।')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen())),
+              ),
+            ),
+          ),
           Padding(
             padding: EdgeInsets.all(16),
             child: Card(child: Padding(padding: EdgeInsets.all(16), child: Text(context.t('🛡️  Never pay a token or deposit before visiting and meeting the owner. A Verified badge confirms identity only.', '🛡️  जगह देखे और मालिक से मिले बिना कभी टोकन या डिपॉज़िट न दें। \'सत्यापित\' बैज सिर्फ़ पहचान की पुष्टि करता है।'), style: TextStyle(color: Color(0xFF374151))))),
