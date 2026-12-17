@@ -13,16 +13,15 @@ import { SearchBox } from "@/components/SearchBox";
 
 export const revalidate = 60;
 
-const CATEGORY_LINKS: Record<string, string> = { home: "homes-for-rent", flat: "flats-for-rent", room: "rooms-for-rent", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
+const CATEGORY_LINKS: Record<string, string> = { "home,flat,coliving": "houses-and-flats", home: "homes-for-rent", flat: "flats-for-rent", room: "rooms-for-rent", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
 
 /** Home page strips, one per kind of place: [category, English title, Hindi title]. Empty ones are hidden. */
 const HOME_SECTIONS: [string, string, string][] = [
   ["room", "Rooms for rent", "किराये के कमरे"],
   ["pg", "PGs", "पीजी"],
   ["hostel", "Hostels", "हॉस्टल"],
-  ["home", "Houses for rent", "किराये के मकान"],
-  ["flat", "Flats for rent", "किराये के फ़्लैट"],
-  ["coliving", "Co-living", "को-लिविंग"],
+  // Houses, flats and co-living together.
+  ["home,flat,coliving", "Property for rent", "किराये की प्रॉपर्टी"],
 ];
 
 export default async function HomePage() {

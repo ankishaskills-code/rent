@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const p of listings) out.push({ url: `${SITE_URL}${p.url_path}`, lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.6 });
 
     const count = (pred: (p: PropertyCard) => boolean) => listings.filter(pred).length;
-    const inCat = (slug: string) => (p: PropertyCard) => p.category.slug === slug || p.category.group === slug;
+    const inCat = (slugs: string) => (p: PropertyCard) => slugs.split(",").some((slug) => p.category.slug === slug || p.category.group === slug);
     for (const [seg, def] of Object.entries(SEGMENTS)) {
       const cat = def.filters.category;
       if ((cat ? count(inCat(cat)) : listings.length) >= SEO_MIN_LISTINGS) out.push({ url: `${SITE_URL}/${city.slug}/${seg}`, changeFrequency: "daily", priority: 0.8 });

@@ -163,7 +163,7 @@ class _FilterSheetState extends State<FilterSheet> {
       Expanded(
         child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
           h(context.t('Type', 'प्रकार')),
-          single('category', [('', context.t('Any', 'कोई भी')), ('home', context.t('Home', 'मकान')), ('flat', context.t('Flat', 'फ़्लैट')), ('room', context.t('Room', 'कमरा')), ('pg', context.t('PG', 'पीजी')), ('hostel', context.t('Hostel', 'हॉस्टल')), ('coliving', context.t('Co-living', 'को-लिविंग'))]),
+          single('category', [('', context.t('Any', 'कोई भी')), ('home', context.t('Home', 'मकान')), ('flat', context.t('Flat', 'फ़्लैट')), ('room', context.t('Room', 'कमरा')), ('pg', context.t('PG', 'पीजी')), ('hostel', context.t('Hostel', 'हॉस्टल')), ('coliving', context.t('Co-living', 'को-लिविंग')), (propertyTypes, context.t('Property (house, flat, co-living)', 'प्रॉपर्टी (मकान, फ़्लैट, को-लिविंग)'))]),
           h(context.t('Locality', 'मोहल्ला')),
           chips('locality', widget.localities.map((l) => (l.slug, context.nm(l.name, l.nameHi))).toList()),
           h(context.t('Monthly rent (₹)', 'मासिक किराया (₹)')),

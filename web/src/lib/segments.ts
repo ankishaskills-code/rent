@@ -14,6 +14,7 @@ const seg = (title: string, titleHi: string, en: string, hi: string, filters: Re
 
 export const SEGMENTS: Record<string, Segment> = {
   "property-for-rent": seg("Property for rent", "किराये पर प्रॉपर्टी", "Property for rent in", "किराये पर प्रॉपर्टी", {}),
+  "houses-and-flats": seg("Property for rent", "किराये की प्रॉपर्टी", "Houses, flats & co-living for rent in", "किराये पर मकान, फ़्लैट और को-लिविंग", { category: "home,flat,coliving" }),
   "homes-for-rent": seg("Homes for rent", "किराये पर मकान", "Houses & homes for rent in", "किराये पर मकान", { category: "home" }),
   "flats-for-rent": seg("Flats for rent", "किराये पर फ़्लैट", "Flats for rent in", "किराये पर फ़्लैट", { category: "flat" }),
   "rooms-for-rent": seg("Rooms for rent", "किराये पर कमरे", "Rooms for rent in", "किराये पर कमरे", { category: "room" }),

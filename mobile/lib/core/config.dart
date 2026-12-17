@@ -7,3 +7,6 @@ class AppConfig {
   static const defaultCity = String.fromEnvironment('DEFAULT_CITY', defaultValue: 'lakhimpur-kheri');
   static const brand = 'RentMyGhar';
 }
+
+/// The home page's "Property" section: whole houses, flats and co-living together (search takes several types).
+const propertyTypes = 'home,flat,coliving';

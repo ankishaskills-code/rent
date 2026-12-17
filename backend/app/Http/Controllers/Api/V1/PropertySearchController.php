@@ -137,8 +137,11 @@ class PropertySearchController extends Controller
             $q->whereIn('locality_id', Locality::where('city_id', $city->id)->whereIn('slug', $f['locality'])->pluck('id'));
         }
         if (! empty($f['category'])) {
-            $cat = PropertyCategory::where('slug', $f['category'])->where('is_active', true)->firstOrFail();
-            $ids = $cat->parent_id ? [$cat->id] : PropertyCategory::where('parent_id', $cat->id)->pluck('id')->all();
+            // One slug, or several joined by commas ("home,flat,coliving" = the home page's Property section).
+            $slugs = array_values(array_unique(array_filter(array_map('trim', explode(',', $f['category'])))));
+            $cats = PropertyCategory::whereIn('slug', $slugs)->where('is_active', true)->get();
+            abort_if($slugs === [] || $cats->count() !== count($slugs), 404);
+            $ids = $cats->flatMap(fn ($cat) => $cat->parent_id ? [$cat->id] : PropertyCategory::where('parent_id', $cat->id)->pluck('id')->all())->all();
             $q->whereIn('category_id', $ids);
         }
         if (isset($f['min_rent'])) {

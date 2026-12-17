@@ -139,9 +139,8 @@ class _HomeScreenState extends State<HomeScreen> {
             carousel(context.t('Rooms for rent', 'किराये के कमरे'), {'category': 'room'}),
             carousel(context.t('PGs', 'पीजी'), {'category': 'pg'}),
             carousel(context.t('Hostels', 'हॉस्टल'), {'category': 'hostel'}),
-            carousel(context.t('Houses for rent', 'किराये के मकान'), {'category': 'home'}),
-            carousel(context.t('Flats for rent', 'किराये के फ़्लैट'), {'category': 'flat'}),
-            carousel(context.t('Co-living', 'को-लिविंग'), {'category': 'coliving'}),
+            // Houses, flats and co-living together in one "Property" section.
+            carousel(context.t('Property for rent', 'किराये की प्रॉपर्टी'), {'category': propertyTypes}),
           ],
           Padding(
             padding: const EdgeInsets.all(16),
