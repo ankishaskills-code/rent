@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/listing_carousel.dart';
 import 'listing_screen.dart';
 import 'help_screen.dart';
+import 'login_screen.dart';
 import 'roommate_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -88,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final signedIn = AppScope.of(context).signedIn;
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: load,
@@ -97,21 +99,37 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 16, 16, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const BrandLogo(),
-                const Spacer(),
+                // The logo shrinks a little on narrow phones so the buttons always fit.
+                const Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: BrandLogo()))),
                 // Help is one tap away for everyone, logged in or not.
                 IconButton(
                   tooltip: context.t('Need help?', 'मदद चाहिए?'),
+                  visualDensity: VisualDensity.compact,
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HelpScreen())),
                   icon: const Icon(Icons.support_agent, color: Brand.teal),
                 ),
                 // One tap to switch the whole app between English and Hindi.
-                OutlinedButton.icon(
-                  onPressed: () => AppScope.read(context).setHindi(!context.hi),
-                  icon: const Icon(Icons.translate, size: 18),
-                  label: Text(context.hi ? 'English' : 'हिंदी'),
-                  style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, backgroundColor: Colors.white),
-                ),
+                if (signedIn)
+                  OutlinedButton.icon(
+                    onPressed: () => AppScope.read(context).setHindi(!context.hi),
+                    icon: const Icon(Icons.translate, size: 18),
+                    label: Text(context.hi ? 'English' : 'हिंदी'),
+                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, backgroundColor: Colors.white),
+                  )
+                else ...[
+                  OutlinedButton(
+                    onPressed: () => AppScope.read(context).setHindi(!context.hi),
+                    style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact, backgroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                    child: Text(context.hi ? 'English' : 'हिंदी'),
+                  ),
+                  const SizedBox(width: 6),
+                  // Logged-out visitors see Log in right at the top, like on the website.
+                  FilledButton(
+                    onPressed: () => LoginScreen.require(context, reason: context.t('Log in or create your free account.', 'लॉग इन करें या अपना मुफ़्त खाता बनाएँ।')),
+                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 14)),
+                    child: Text(context.t('Log in', 'लॉग इन')),
+                  ),
+                ],
               ]),
               const SizedBox(height: 14),
               Text(context.t('Find a home, PG or roommate in Lakhimpur Kheri', 'लखीमपुर खीरी में मकान, पीजी या रूममेट खोजें'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.2)),

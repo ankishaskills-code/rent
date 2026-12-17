@@ -81,4 +81,20 @@ void main() {
     await t.pumpAndSettle();
     expect(be.requests.any((r) => r.url.path.endsWith('contact/topics')), isTrue); // the Help screen opened and loaded
   });
+
+  testWidgets('Logged-out visitors see Log in at the top of home, and it opens the login screen', (t) async {
+    final be = FakeBackend()
+      ..on('GET cities/lakhimpur-kheri/localities', (_) => (200, {'data': []}))
+      ..on('GET properties', (_) => (200, page([])));
+    t.view.physicalSize = const Size(2400, 4000); // wide for the blocky test font
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final state = AppState(Api(client: be.client));
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: HomeScreen(onSearch: (_) {}))));
+    await t.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Log in'), findsOneWidget);
+    await t.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await t.pumpAndSettle();
+    expect(find.text('Log in or create your free account.'), findsOneWidget);
+  });
 }
