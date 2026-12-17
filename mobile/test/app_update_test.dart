@@ -5,7 +5,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:rentmatch/core/api.dart';
+import 'package:rentmatch/core/theme.dart';
+import 'package:rentmatch/screens/profile_screen.dart';
 import 'package:rentmatch/services/app_update.dart';
+import 'package:rentmatch/state/app_state.dart';
+
+import 'fakes.dart';
 
 AppUpdateChecker checker(String current, Map<String, dynamic>? site, {int status = 200, DateTime? now}) => AppUpdateChecker(
       client: MockClient((r) async {
@@ -38,15 +44,28 @@ void main() {
     expect(await checker('1.0.8', {'version': null}, status: 404).check(), isNull);
     final failing = AppUpdateChecker(client: MockClient((_) async => throw Exception('offline')), currentVersion: () async => '1.0.8');
     expect(await failing.check(), isNull);
+    expect(failing.lastFailed, isTrue);
+    final ok = checker('1.0.9', {'version': '1.0.9'});
+    expect(await ok.check(), isNull);
+    expect(ok.lastFailed, isFalse);
   });
 
-  test('"Later" waits a day for the same version; a newer version asks again', () async {
+  test('asks the website fresh every time, not a cached copy', () async {
+    late http.Request seen;
+    final c = AppUpdateChecker(client: MockClient((r) async { seen = r; return http.Response(jsonEncode({'version': '1.0.9'}), 200); }), currentVersion: () async => '1.0.8');
+    await c.check();
+    expect(seen.url.queryParameters['t'], isNotNull);
+    expect(seen.headers['Cache-Control'], 'no-cache');
+  });
+
+  test('"Later" waits an hour for the same version; app open, Check button or a newer version ask again', () async {
     final t0 = DateTime(2026, 12, 14, 10);
     final c = checker('1.0.8', {'version': '1.0.9'}, now: t0);
     await c.later((await c.check())!);
-    expect(await checker('1.0.8', {'version': '1.0.9'}, now: t0.add(const Duration(hours: 5))).check(), isNull);
-    expect(await checker('1.0.8', {'version': '1.0.9'}, now: t0.add(const Duration(hours: 25))).check(), isNotNull);
-    expect(await checker('1.0.8', {'version': '1.0.10'}, now: t0.add(const Duration(hours: 5))).check(), isNotNull);
+    expect(await checker('1.0.8', {'version': '1.0.9'}, now: t0.add(const Duration(minutes: 30))).check(), isNull);
+    expect(await checker('1.0.8', {'version': '1.0.9'}, now: t0.add(const Duration(minutes: 30))).check(ignoreLater: true), isNotNull);
+    expect(await checker('1.0.8', {'version': '1.0.9'}, now: t0.add(const Duration(minutes: 61))).check(), isNotNull);
+    expect(await checker('1.0.8', {'version': '1.0.10'}, now: t0.add(const Duration(minutes: 30))).check(), isNotNull);
   });
 
   test('too-old version must update, even after "Later"', () async {
@@ -78,5 +97,21 @@ void main() {
     await t.tapAt(const Offset(5, 5)); // outside the box
     await t.pumpAndSettle();
     expect(find.text('Please update the app'), findsOneWidget);
+  });
+
+  testWidgets('Profile "Check for update" shows the version and answers every tap', (t) async {
+    var site = '1.0.9';
+    final c = AppUpdateChecker(client: MockClient((_) async => http.Response(jsonEncode({'version': site}), 200)), currentVersion: () async => '1.0.9');
+    final state = AppState(Api(client: FakeBackend().client))..updateChecker = c;
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: UpdateTile()))));
+    await t.pumpAndSettle();
+    expect(find.text('App version 1.0.9'), findsOneWidget);
+    await t.tap(find.text('Check for update'));
+    await t.pumpAndSettle();
+    expect(find.text('You have the latest version'), findsOneWidget);
+    site = '1.0.10';
+    await t.tap(find.text('Check for update'));
+    await t.pumpAndSettle();
+    expect(find.text('New version available'), findsOneWidget);
   });
 }

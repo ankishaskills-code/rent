@@ -34,22 +34,37 @@ class AppUpdateChecker {
   final DateTime Function() _now;
 
   static const _snoozeKey = 'update_snoozed';
-  /// After "Later", ask again about the same version after this long.
-  static const snooze = Duration(days: 1);
+  /// After "Later", don't ask again about the same version while the app is only switched back to
+  /// for this long. Opening the app fresh, or tapping "Check for update", always asks.
+  static const snooze = Duration(hours: 1);
+
+  /// The version installed on this phone.
+  Future<String> installedVersion() => _currentVersion();
+
+  /// True when the last check could not reach the website (offline).
+  bool lastFailed = false;
 
   /// Returns an update to offer now, or null (up to date, offline, or "Later" was tapped recently).
-  Future<AppUpdate?> check() async {
+  /// [ignoreLater]: ask even if "Later" was tapped (fresh app open, or the user asked to check).
+  Future<AppUpdate?> check({bool ignoreLater = false}) async {
+    lastFailed = false;
     try {
       final current = await _currentVersion();
       final site = Uri.parse(AppConfig.siteUrl);
-      final res = await _client.get(site.replace(path: '/app/version')).timeout(const Duration(seconds: 10));
-      if (res.statusCode != 200) return null;
+      // Always ask the website itself, never a saved (cached) copy of the answer.
+      final res = await _client
+          .get(site.replace(path: '/app/version', queryParameters: {'t': '${_now().millisecondsSinceEpoch}'}), headers: {'Cache-Control': 'no-cache'})
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) {
+        lastFailed = true;
+        return null;
+      }
       final d = jsonDecode(res.body) as Map<String, dynamic>;
       final latest = d['version'] as String?;
       if (latest == null || compareVersions(latest, current) <= 0) return null;
       final min = d['min_supported'] as String?;
       final required = min != null && compareVersions(current, min) < 0;
-      if (!required) {
+      if (!required && !ignoreLater) {
         final snoozed = (await _storage.read(key: _snoozeKey))?.split('|');
         if (snoozed != null && snoozed.length == 2 && snoozed[0] == latest) {
           final at = DateTime.tryParse(snoozed[1]);
@@ -59,6 +74,7 @@ class AppUpdateChecker {
       final path = (d['download_path'] as String?) ?? '/app/download';
       return AppUpdate(latest: latest, current: current, required: required, size: (d['size'] as String?) ?? '', downloadUrl: site.replace(path: path.startsWith('/') ? path : '/app/download'));
     } catch (_) {
+      lastFailed = true;
       return null; // never block the app because the check failed
     }
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/config.dart';
+import '../services/app_update.dart';
 
 import '../core/theme.dart';
 import '../state/app_state.dart';
@@ -68,8 +69,52 @@ class ProfileScreen extends StatelessWidget {
         const Divider(),
         item(Icons.settings_outlined, context.t('Settings & privacy', 'सेटिंग्स और प्राइवेसी'), const SettingsScreen()),
         item(Icons.support_agent, context.t('Help & contact us', 'मदद और संपर्क'), const HelpScreen()),
+        if (app.updateChecker != null) const UpdateTile(),
         ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: Text(context.t('Log out', 'लॉग आउट'), style: TextStyle(color: Colors.red)), onTap: () => app.logout()),
       ]),
     );
   }
+}
+
+/// "App version 1.0.x · Check for update": the user can ask any time instead of waiting for the message.
+class UpdateTile extends StatefulWidget {
+  const UpdateTile({super.key});
+  @override
+  State<UpdateTile> createState() => _UpdateTileState();
+}
+
+class _UpdateTileState extends State<UpdateTile> {
+  String? _version;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppScope.read(context).updateChecker?.installedVersion().then((v) { if (mounted) setState(() => _version = v); }).catchError((_) {});
+  }
+
+  Future<void> _check() async {
+    final checker = AppScope.read(context).updateChecker;
+    if (checker == null || _busy) return;
+    setState(() => _busy = true);
+    final u = await checker.check(ignoreLater: true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (u != null) {
+      await AppUpdateChecker.show(context, u, checker);
+    } else if (checker.lastFailed) {
+      toast(context, context.t('Could not check. Please check your internet and try again.', 'जाँच नहीं हो पाई। इंटरनेट देखें और फिर कोशिश करें।'), error: true);
+    } else {
+      toast(context, context.t('You have the latest version', 'आपके पास सबसे नया वर्ज़न है'));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        leading: const Icon(Icons.system_update, color: Brand.teal),
+        title: Text(context.t('Check for update', 'अपडेट जाँचें')),
+        subtitle: _version == null ? null : Text(context.t('App version $_version', 'ऐप वर्ज़न $_version')),
+        trailing: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.chevron_right),
+        onTap: _check,
+      );
 }

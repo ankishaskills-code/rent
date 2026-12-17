@@ -33,7 +33,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // First launch: ask English or Hindi before anything else.
       if (!AppScope.read(context).langChosen) await askLanguage(context);
-      _checkForUpdate();
+      _checkForUpdate(fresh: true);
     });
   }
 
@@ -43,23 +43,23 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// Most people don't close the app, they switch back to it — so check again when it comes back
-  /// to the screen (at most once an hour).
+  /// Most people don't close the app, they switch back to it — so check again every time it comes
+  /// back to the screen (at most once a minute, so quick switches don't spam the website).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
     final last = _lastUpdateCheck;
-    if (last == null || DateTime.now().difference(last) > const Duration(hours: 1)) _checkForUpdate();
+    if (last == null || DateTime.now().difference(last) > const Duration(minutes: 1)) _checkForUpdate();
   }
 
   bool _checking = false;
-  Future<void> _checkForUpdate() async {
+  Future<void> _checkForUpdate({bool fresh = false}) async {
     if (_checking || !mounted) return;
     _checking = true;
     _lastUpdateCheck = DateTime.now();
     try {
       final checker = AppScope.read(context).updateChecker;
-      final update = await checker?.check();
+      final update = await checker?.check(ignoreLater: fresh);
       if (update != null && mounted) await AppUpdateChecker.show(context, update, checker!);
     } finally {
       _checking = false;
