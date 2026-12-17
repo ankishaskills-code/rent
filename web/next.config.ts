@@ -45,7 +45,12 @@ const config: NextConfig = {
   reactStrictMode: true,
   async redirects() {
     // Old footer link
-    return [{ source: "/info/contact", destination: "/contact", permanent: true }];
+    // Homes, flats and rooms became one type: the old per-type pages open the combined page.
+    const homes = ["homes-for-rent", "flats-for-rent", "rooms-for-rent"].flatMap((old) => [
+      { source: `/:city/${old}`, destination: "/:city/homes-and-rooms", permanent: true },
+      { source: `/:city/:locality/${old}`, destination: "/:city/:locality/homes-and-rooms", permanent: true },
+    ]);
+    return [{ source: "/info/contact", destination: "/contact", permanent: true }, ...homes];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

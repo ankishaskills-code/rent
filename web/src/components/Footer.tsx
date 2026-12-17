@@ -18,10 +18,10 @@ export async function Footer() {
         <div>
           <p className="font-semibold">{tt("Lakhimpur Kheri", "लखीमपुर खीरी")}</p>
           <ul className="mt-3 space-y-2 text-ink-700">
-            <li><Link href={`/${c}/rooms-for-rent`} className="hover:text-brand-700">{tt("Rooms for rent", "किराये पर कमरे")}</Link></li>
-            <li><Link href={`/${c}/pg-for-boys`} className="hover:text-brand-700">{tt("PG for boys", "लड़कों का पीजी")}</Link></li>
-            <li><Link href={`/${c}/pg-for-girls`} className="hover:text-brand-700">{tt("PG for girls", "लड़कियों का पीजी")}</Link></li>
-            <li><Link href={`/${c}/flats-for-rent`} className="hover:text-brand-700">{tt("Flats for rent", "किराये पर फ़्लैट")}</Link></li>
+            <li><Link href={`/${c}/homes-and-rooms`} className="hover:text-brand-700">{tt("Rooms & flats for rent", "किराये पर कमरे / फ़्लैट")}</Link></li>
+            <li><Link href={`/${c}/pg-and-hostels`} className="hover:text-brand-700">{tt("PG & hostels", "पीजी / हॉस्टल")}</Link></li>
+            <li><Link href={`/${c}/property-and-plots`} className="hover:text-brand-700">{tt("Property & plots", "प्रॉपर्टी / प्लॉट")}</Link></li>
+            <li><Link href="/roommates" className="hover:text-brand-700">{tt("Find a roommate", "रूममेट खोजें")}</Link></li>
           </ul>
         </div>
         <div>

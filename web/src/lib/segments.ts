@@ -15,13 +15,11 @@ const seg = (title: string, titleHi: string, en: string, hi: string, filters: Re
 export const SEGMENTS: Record<string, Segment> = {
   "property-for-rent": seg("Property for rent", "किराये पर प्रॉपर्टी", "Property for rent in", "किराये पर प्रॉपर्टी", {}),
   // Home page sections: owners' homes & rooms, PGs & hostels, dealers' property & plots (sale or rent).
-  "homes-and-rooms": seg("Homes & rooms for rent", "किराये के घर / कमरे", "Homes & rooms for rent in", "किराये के घर और कमरे", { category: "home,flat,room" }),
+  // Homes, flats and rooms are one type, so this one page covers all three (old per-type links redirect here).
+  "homes-and-rooms": seg("Rooms, flats & homes for rent", "किराये पर कमरे, फ़्लैट और घर", "Rooms, flats & homes for rent in", "किराये पर कमरे, फ़्लैट और घर", { category: "home,flat,room" }),
   "pg-and-hostels": seg("PGs & hostels", "पीजी / हॉस्टल", "PGs & hostels in", "पीजी और हॉस्टल", { category: "pg,hostel" }),
   "property-and-plots": seg("Property & plots", "प्रॉपर्टी / प्लॉट", "Property & plots in", "प्रॉपर्टी और प्लॉट", { category: "property" }),
   "property-for-sale": seg("Property for sale", "बिकाऊ प्रॉपर्टी", "Property & plots for sale in", "बिकाऊ प्रॉपर्टी और प्लॉट", { category: "property", purpose: "sale" }),
-  "homes-for-rent": seg("Homes for rent", "किराये पर मकान", "Houses & homes for rent in", "किराये पर मकान", { category: "home" }),
-  "flats-for-rent": seg("Flats for rent", "किराये पर फ़्लैट", "Flats for rent in", "किराये पर फ़्लैट", { category: "flat" }),
-  "rooms-for-rent": seg("Rooms for rent", "किराये पर कमरे", "Rooms for rent in", "किराये पर कमरे", { category: "room" }),
   pg: seg("PG", "पीजी", "PG accommodation in", "पीजी", { category: "pg" }),
   "pg-for-boys": seg("PG for boys", "लड़कों का पीजी", "PG for boys in", "लड़कों का पीजी", { category: "boys-pg" }),
   "pg-for-girls": seg("PG for girls", "लड़कियों का पीजी", "PG for girls in", "लड़कियों का पीजी", { category: "girls-pg" }),

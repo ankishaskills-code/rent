@@ -13,7 +13,7 @@ import { SearchBox } from "@/components/SearchBox";
 
 export const revalidate = 60;
 
-const CATEGORY_LINKS: Record<string, string> = { "home,flat,room": "homes-and-rooms", "pg,hostel": "pg-and-hostels", property: "property-and-plots", home: "homes-for-rent", flat: "flats-for-rent", room: "rooms-for-rent", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
+const CATEGORY_LINKS: Record<string, string> = { "home,flat,room": "homes-and-rooms", "pg,hostel": "pg-and-hostels", property: "property-and-plots", home: "homes-and-rooms", flat: "homes-and-rooms", room: "homes-and-rooms", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
 
 /** Home page strips, one per kind of place: [category, English title, Hindi title]. Empty ones are hidden. */
 const HOME_SECTIONS: [string, string, string, string][] = [
