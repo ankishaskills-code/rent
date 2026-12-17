@@ -43,4 +43,37 @@ void main() {
     expect(sent['phone'], '9876543210');
     expect(sent['topic'], 'general');
   });
+
+  testWidgets('Help screen shows the FAQ fully in the chosen language', (t) async {
+    final be = FakeBackend()
+      ..on('GET config', (_) => (200, {'data': {'settings': {}}}))
+      ..on('GET contact/topics', (_) => (200, {'data': []}))
+      ..on('GET faq', (_) => (200, {'data': [
+            {'key': 'premium', 'title': 'Premium and payments', 'title_hi': 'प्रीमियम और भुगतान', 'items': [
+              {'q': 'What do contact plans cost?', 'q_hi': 'संपर्क प्लान कितने का है?', 'a': '₹49 for 5 contacts (7 days).', 'a_hi': '₹49 में 5 संपर्क (7 दिन)।'},
+            ]},
+          ]}));
+    t.view.physicalSize = const Size(2400, 4000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final state = AppState(Api(client: be.client));
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const HelpScreen())));
+    await t.pumpAndSettle();
+
+    expect(find.text('Common questions'), findsOneWidget);
+    await t.tap(find.text('Premium and payments'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('What do contact plans cost?'));
+    await t.pumpAndSettle();
+    expect(find.text('₹49 for 5 contacts (7 days).'), findsOneWidget);
+
+    await state.setHindi(true);
+    await t.pumpAndSettle();
+    expect(find.text('आम सवाल'), findsOneWidget);
+    expect(find.text('प्रीमियम और भुगतान'), findsOneWidget);
+    expect(find.text('₹49 में 5 संपर्क (7 दिन)।'), findsOneWidget);
+    expect(find.text('Premium and payments'), findsNothing);
+    expect(find.text('₹49 for 5 contacts (7 days).'), findsNothing);
+    expect(find.textContaining(r'\n'), findsNothing); // no stray "\n" in Hindi text
+  });
 }

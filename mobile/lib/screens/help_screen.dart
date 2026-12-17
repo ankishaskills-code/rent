@@ -15,6 +15,7 @@ class HelpScreen extends StatefulWidget {
 class _HelpScreenState extends State<HelpScreen> {
   String? whatsapp;
   List<Map<String, dynamic>> topics = [];
+  List<Map<String, dynamic>> faq = [];
   String topic = 'general';
   bool loading = true, sending = false;
   String? sent;
@@ -37,6 +38,9 @@ class _HelpScreenState extends State<HelpScreen> {
       whatsapp = (wa != null && wa.length >= 10) ? wa : null;
       topics = (r[1]['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
     } catch (_) {/* show the form anyway with no topics */}
+    try {
+      faq = ((await app.api.get('faq'))['data'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (_) {/* no FAQ: the rest of the screen still works */}
     if (mounted) setState(() => loading = false);
   }
 
@@ -73,12 +77,37 @@ class _HelpScreenState extends State<HelpScreen> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: const CircleAvatar(backgroundColor: Color(0xFF25D366), child: Icon(Icons.chat, color: Colors.white)),
                     title: Text(context.t('Chat on WhatsApp', 'WhatsApp पर चैट करें'), style: TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text(context.t('$prettyWhatsapp\nFastest way to get help · 10 am – 7 pm', '$prettyWhatsapp\\nमदद पाने का सबसे तेज़ तरीका · सुबह 10 – शाम 7')),
+                    subtitle: Text(context.t('$prettyWhatsapp\nFastest way to get help · 10 am – 7 pm', '$prettyWhatsapp\nमदद पाने का सबसे तेज़ तरीका · सुबह 10 – शाम 7')),
                     isThreeLine: true,
                     trailing: const Icon(Icons.open_in_new),
                     onTap: openWhatsapp,
                   ),
                 ),
+              if (faq.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                Text(context.t('Common questions', 'आम सवाल'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(children: [
+                    // One row per topic; open it to see its questions, open a question to read the answer.
+                    for (final s in faq)
+                      ExpansionTile(
+                        title: Text(context.t('${s['title']}', '${s['title_hi']}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        children: [
+                          for (final i in (s['items'] as List).cast<Map>())
+                            ExpansionTile(
+                              tilePadding: const EdgeInsets.symmetric(horizontal: 24),
+                              childrenPadding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+                              expandedAlignment: Alignment.centerLeft,
+                              title: Text(context.t('${i['q']}', '${i['q_hi']}'), style: const TextStyle(fontSize: 14.5)),
+                              children: [Text(context.t('${i['a']}', '${i['a_hi']}'), style: TextStyle(color: Brand.muted, height: 1.4))],
+                            ),
+                        ],
+                      ),
+                  ]),
+                ),
+              ],
               const SizedBox(height: 20),
               Text(context.t('Send us a message', 'हमें संदेश भेजें'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Text(context.t('We reply within 1 working day on WhatsApp or a call.', 'हम 1 कामकाजी दिन में WhatsApp या कॉल पर जवाब देते हैं।'), style: TextStyle(color: Brand.muted)),
