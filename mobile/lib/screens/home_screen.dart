@@ -142,7 +142,6 @@ class _HomeScreenState extends State<HomeScreen> {
             carousel(context.t('Houses for rent', 'किराये के मकान'), {'category': 'home'}),
             carousel(context.t('Flats for rent', 'किराये के फ़्लैट'), {'category': 'flat'}),
             carousel(context.t('Co-living', 'को-लिविंग'), {'category': 'coliving'}),
-            carousel(context.t('Rooms with a roommate', 'रूममेट के साथ कमरे'), {'category': 'roommate'}),
           ],
           Padding(
             padding: const EdgeInsets.all(16),

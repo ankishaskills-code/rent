@@ -35,7 +35,7 @@ void main() {
 
     // Each kind of place gets its own section; empty ones stay hidden.
     final cats = be.requests.where((r) => r.url.queryParameters['sort'] == 'random').map((r) => r.url.queryParameters['category']).toSet();
-    expect(cats, {'room', 'pg', 'hostel', 'home', 'flat', 'coliving', 'roommate'});
+    expect(cats, {'room', 'pg', 'hostel', 'home', 'flat', 'coliving'});
     final first = be.requests.firstWhere((r) => r.url.path.endsWith('properties') && r.url.queryParameters['category'] == 'room').url.queryParameters;
     expect(first['seed'], isNotNull);
     expect(first['page'], '1');

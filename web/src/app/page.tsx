@@ -23,7 +23,6 @@ const HOME_SECTIONS: [string, string, string][] = [
   ["home", "Houses for rent", "किराये के मकान"],
   ["flat", "Flats for rent", "किराये के फ़्लैट"],
   ["coliving", "Co-living", "को-लिविंग"],
-  ["roommate", "Rooms with a roommate", "रूममेट के साथ कमरे"],
 ];
 
 export default async function HomePage() {
