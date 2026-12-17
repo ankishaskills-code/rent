@@ -18,7 +18,7 @@ class ContentController extends Controller
     {
         // Arrays only in the cache (object unserialization is disabled).
         $page = Cache::remember("page.{$slug}", 600, fn () => Page::where('slug', $slug)->where('is_published', true)->first()
-            ?->only(['slug', 'title', 'body', 'meta_title', 'meta_description', 'updated_at']));
+            ?->only(['slug', 'title', 'body', 'meta_title', 'meta_description', 'title_hi', 'body_hi', 'meta_title_hi', 'meta_description_hi', 'updated_at']));
         abort_unless($page, 404);
 
         return response()->json(['data' => $page]);

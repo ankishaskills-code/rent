@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 /** Only pages backed by real inventory are listed — no thin, empty locality pages. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const out: MetadataRoute.Sitemap = [{ url: SITE_URL, changeFrequency: "daily", priority: 1 }, { url: `${SITE_URL}/roommates`, priority: 0.7 }];
-  for (const [path, priority] of [["/info/about", 0.5], ["/contact", 0.5], ["/info/safety", 0.4], ["/info/terms", 0.3], ["/info/privacy", 0.3], ["/info/refund", 0.3]] as const) {
+  for (const [path, priority] of [["/faq", 0.6], ["/info/about", 0.5], ["/contact", 0.5], ["/info/safety", 0.4], ["/info/terms", 0.3], ["/info/privacy", 0.3], ["/info/refund", 0.3]] as const) {
     out.push({ url: `${SITE_URL}${path}`, changeFrequency: "yearly", priority });
   }
   if (await getAppInfo()) out.push({ url: `${SITE_URL}/app`, changeFrequency: "monthly", priority: 0.6 });

@@ -60,6 +60,7 @@ class SettingController extends Controller
             }
         });
         Cache::forget('meta.config');
+        Cache::forget('meta.faq'); // FAQ answers quote free contacts, GST and listing days
 
         return response()->json(['data' => Setting::whereIn('key', array_keys($input))->pluck('value', 'key')]);
     }

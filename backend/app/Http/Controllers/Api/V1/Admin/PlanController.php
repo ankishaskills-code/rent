@@ -31,6 +31,7 @@ class PlanController extends Controller
         abort_if($plan->code === 'free' && (($data['price'] ?? 0) > 0 || ($data['is_active'] ?? true) === false), 422, 'The free plan must stay free and active.');
         $before = $plan->only(array_keys($data));
         $plan->update($data);
+        \Illuminate\Support\Facades\Cache::forget('meta.faq'); // FAQ answers quote plan prices
         AuditLogger::log('plan.updated', $plan, $before, $data);
 
         return response()->json(['data' => $plan]);

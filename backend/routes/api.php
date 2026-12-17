@@ -41,6 +41,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::get('categories', [MetaController::class, 'categories']);
     Route::get('amenities', [MetaController::class, 'amenities']);
     Route::get('plans', [MetaController::class, 'plans']);
+    Route::get('faq', [MetaController::class, 'faq']);
 
     // Public listings & search
     Route::get('properties', [PropertySearchController::class, 'index']);

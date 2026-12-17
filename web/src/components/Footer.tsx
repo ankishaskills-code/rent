@@ -36,6 +36,7 @@ export async function Footer() {
         <div>
           <p className="font-semibold">{t.footer.help}</p>
           <ul className="mt-3 space-y-2 text-ink-700">
+            <li><Link href="/faq" className="hover:text-brand-700">{tt("FAQ", "सवाल-जवाब (FAQ)")}</Link></li>
             <li><Link href="/info/safety" className="hover:text-brand-700">{tt("Safety tips", "सुरक्षा सलाह")}</Link></li>
             <li><Link href="/owner/listings/new" className="hover:text-brand-700">{tt("List your property", "अपनी प्रॉपर्टी डालें")}</Link></li>
             <li><Link href="/contact" className="hover:text-brand-700">{tt("Contact us", "संपर्क करें")}</Link></li>

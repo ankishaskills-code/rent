@@ -35,10 +35,14 @@ class ContentController extends Controller
             'title' => [$page ? 'sometimes' : 'required', 'string', 'max:150'],
             'body' => [$page ? 'sometimes' : 'required', 'string', 'max:100000'],
             'meta_title' => ['sometimes', 'nullable', 'string', 'max:70'], 'meta_description' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'title_hi' => ['sometimes', 'nullable', 'string', 'max:150'], 'body_hi' => ['sometimes', 'nullable', 'string', 'max:100000'],
+            'meta_title_hi' => ['sometimes', 'nullable', 'string', 'max:120'], 'meta_description_hi' => ['sometimes', 'nullable', 'string', 'max:300'],
             'is_published' => ['sometimes', 'boolean'],
         ]);
-        if (isset($data['body'])) {
-            $data['body'] = HtmlSanitizer::clean($data['body']);
+        foreach (['body', 'body_hi'] as $k) {
+            if (isset($data[$k])) {
+                $data[$k] = HtmlSanitizer::clean($data[$k]);
+            }
         }
         $page ??= new Page;
         $page->fill($data)->save();

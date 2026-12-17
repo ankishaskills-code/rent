@@ -73,6 +73,12 @@ class MetaController extends Controller
             ->map(fn ($a) => $a->toArray() + ['furnishing_key' => \App\Support\FurnishingItems::AMENITY_KEYS[$a->slug] ?? null])->all())]);
     }
 
+    /** GET /faq — questions and answers in English and Hindi, with live plan prices. */
+    public function faq(): JsonResponse
+    {
+        return response()->json(['data' => Cache::remember('meta.faq', 600, fn () => \App\Support\Faq::sections())]);
+    }
+
     public function plans(): JsonResponse
     {
         return response()->json(['data' => SubscriptionPlan::where('is_active', true)->orderBy('sort')->get()
