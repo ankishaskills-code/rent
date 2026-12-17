@@ -28,8 +28,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool loading = true;
   String? error;
 
-  static const _types = [('home', 'Home', Icons.home_outlined, 'मकान'), ('flat', 'Flat', Icons.apartment, 'फ़्लैट'), ('room', 'Room', Icons.bed_outlined, 'कमरा'), ('pg', 'PG', Icons.business_outlined, 'पीजी'),
-    ('hostel', 'Hostel', Icons.house_siding, 'हॉस्टल'), ('property', 'Property / Plot', Icons.map_outlined, 'प्रॉपर्टी / प्लॉट')];
+  /// The same three kinds as the sections below and the three kinds of accounts that post.
+  static const _types = [(homeTypes, 'Homes & rooms', Icons.bed_outlined, 'घर / कमरे'), (pgTypes, 'PG / Hostel', Icons.business_outlined, 'पीजी / हॉस्टल'),
+    ('property', 'Property / Plot', Icons.map_outlined, 'प्रॉपर्टी / प्लॉट')];
 
   @override
   void initState() {

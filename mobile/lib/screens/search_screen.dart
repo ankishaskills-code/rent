@@ -163,7 +163,7 @@ class _FilterSheetState extends State<FilterSheet> {
       Expanded(
         child: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
           h(context.t('Type', 'प्रकार')),
-          single('category', [('', context.t('Any', 'कोई भी')), ('home', context.t('Home', 'मकान')), ('flat', context.t('Flat', 'फ़्लैट')), ('room', context.t('Room', 'कमरा')), ('pg', context.t('PG', 'पीजी')), ('hostel', context.t('Hostel', 'हॉस्टल')), (homeTypes, context.t('Homes & rooms', 'घर / कमरे')), (pgTypes, context.t('PG & hostel', 'पीजी / हॉस्टल')), ('property', context.t('Property / plot', 'प्रॉपर्टी / प्लॉट'))]),
+          single('category', [('', context.t('Any', 'कोई भी')), (homeTypes, context.t('Homes & rooms', 'घर / कमरे')), (pgTypes, context.t('PG / hostel', 'पीजी / हॉस्टल')), ('property', context.t('Property / plot', 'प्रॉपर्टी / प्लॉट'))]),
           // Property dealers' listings can be for sale or for rent.
           if (f['category'] == 'property') single('purpose', [('', context.t('Sale or rent', 'बिक्री या किराया')), ('sale', context.t('For sale', 'बिक्री')), ('rent', context.t('For rent', 'किराया'))]),
           h(context.t('Locality', 'मोहल्ला')),

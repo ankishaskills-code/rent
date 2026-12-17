@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
-import { getCategories, getLocalities } from "@/lib/catalog";
+import { getLocalities } from "@/lib/catalog";
 import { DEFAULT_CITY } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
 import { getAppInfo, sizeLabel } from "@/lib/app-download";
@@ -16,11 +16,11 @@ export const revalidate = 60;
 const CATEGORY_LINKS: Record<string, string> = { "home,flat,room": "homes-and-rooms", "pg,hostel": "pg-and-hostels", property: "property-and-plots", home: "homes-for-rent", flat: "flats-for-rent", room: "rooms-for-rent", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
 
 /** Home page strips, one per kind of place: [category, English title, Hindi title]. Empty ones are hidden. */
-const HOME_SECTIONS: [string, string, string][] = [
+const HOME_SECTIONS: [string, string, string, string][] = [
   // Three sections, matching who posts: owners (home / rooms), PG owners (PG / hostel), dealers (property / plot).
-  ["home,flat,room", "Homes & rooms for rent", "किराये के घर / कमरे"],
-  ["pg,hostel", "PGs & hostels", "पीजी / हॉस्टल"],
-  ["property", "Property / plots", "प्रॉपर्टी / प्लॉट"],
+  ["home,flat,room", "Homes & rooms for rent", "किराये के घर / कमरे", "bed"],
+  ["pg,hostel", "PGs & hostels", "पीजी / हॉस्टल", "building"],
+  ["property", "Property / plots", "प्रॉपर्टी / प्लॉट", "map"],
 ];
 
 export default async function HomePage() {
@@ -29,8 +29,7 @@ export default async function HomePage() {
   const settle = async <T,>(p: Promise<T>, fallback: T): Promise<[T, boolean]> => { try { return [await p, true]; } catch { return [fallback, false]; } };
   const empty = { data: [], meta: { current_page: 1, last_page: 1, total: 0, per_page: 0 } } as Paginated<Card>;
   const [{ t, locale }, app] = await Promise.all([getMessages(), getAppInfo()]);
-  const [[cats], [localities], [featured, ok1], [latest, ok2], [sections], [banners], [config]] = await Promise.all([
-    settle(getCategories(), []),
+  const [[localities], [featured, ok1], [latest, ok2], [sections], [banners], [config]] = await Promise.all([
     settle(getLocalities(city), []),
     settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "featured", per_page: "8" } }), empty),
     settle(apiGet<Paginated<Card>>("properties", { searchParams: { city, sort: "latest", per_page: "1" } }), empty),
@@ -127,11 +126,12 @@ export default async function HomePage() {
 
       <section className="container-page mt-10" aria-labelledby="cat-h">
         <h2 id="cat-h" className="text-xl font-bold">{t.home.categories}</h2>
-        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          {cats.map((c) => (
-            <Link key={c.slug} href={`/${city}/${CATEGORY_LINKS[c.slug] ?? c.slug}`} className="card flex flex-col items-center gap-2 p-4 text-center text-sm font-semibold transition hover:border-brand-200 hover:bg-brand-50">
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-600"><Icon name={c.icon ?? "home"} /></span>
-              {locale === "hi" && c.name_hi ? c.name_hi : c.name}
+        {/* The same three kinds as the sections below and the three kinds of accounts that post. */}
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {HOME_SECTIONS.map(([category, en, h, icon]) => (
+            <Link key={category} href={`/${city}/${CATEGORY_LINKS[category] ?? category}`} className="card flex flex-col items-center gap-2 p-4 text-center text-sm font-semibold transition hover:border-brand-200 hover:bg-brand-50">
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-brand-600"><Icon name={icon} /></span>
+              {tt(en, h)}
             </Link>
           ))}
         </div>

@@ -14,8 +14,22 @@ const STEPS = ["Basics", "Details & rent", "Description", "Photos", "Review"];
 const rupees = (paise: number | null | undefined) => (paise ? String(Math.round(paise / 100)) : "");
 const paise = (r: string) => (r.trim() === "" ? null : Math.round(Number(r.replace(/[^\d.]/g, "")) * 100));
 
-export function ListingWizard({ initial, categories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [] }: Props) {
+/** Home, flat and room are one choice for an owner ("Home / flat / room"); their exact types stay as the sub-choices. */
+const HOME_GROUPS = ["home", "flat", "room"];
+const homeGroup = (g: string) => (HOME_GROUPS.includes(g) ? "homes" : g);
+function forOwners(cats: Category[]): Category[] {
+  const parts = cats.filter((c) => HOME_GROUPS.includes(c.slug));
+  if (parts.length < 2) return cats;
+  const merged: Category = { id: 0, group: "homes", name: "Home / flat / room", name_hi: "घर / फ़्लैट / कमरा", slug: "homes", icon: "home",
+    children: parts.flatMap((p) => p.children ?? []), field_schema: {} };
+  const at = cats.indexOf(parts[0]);
+  const rest = cats.filter((c) => !HOME_GROUPS.includes(c.slug));
+  return [...rest.slice(0, at), merged, ...rest.slice(at)];
+}
+
+export function ListingWizard({ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [] }: Props) {
   const router = useRouter();
+  const categories = useMemo(() => forOwners(rawCategories), [rawCategories]);
   const [step, setStep] = useState(initial ? Math.min(startStep, 4) : 0);
   const [p, setP] = useState<OwnerProperty | null>(initial);
   const [localities, setLocalities] = useState(initialLocalities);
@@ -25,7 +39,7 @@ export function ListingWizard({ initial, categories, localities: initialLocaliti
 
   // Form state (rupees in the UI, paise in the API)
   const [f, setF] = useState(() => absorbFurniture(amenities, {
-    group: initial?.category.group ?? "", category_id: initial?.category_id ?? 0, purpose: initial?.purpose ?? "sale", title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
+    group: homeGroup(initial?.category.group ?? ""), category_id: initial?.category_id ?? 0, purpose: initial?.purpose ?? "sale", title: initial?.title ?? "", locality_id: initial?.locality_id ?? 0,
     rent: rupees(initial?.rent), deposit: rupees(initial?.deposit), advance_months: String(initial?.advance_months ?? 0), maintenance: rupees(initial?.maintenance),
     available_from: (() => { const today = new Date().toISOString().slice(0, 10); const d = initial?.available_from; return d && d > today ? d : today; })(),
     bedrooms: initial?.bedrooms?.toString() ?? "", bathrooms: initial?.bathrooms?.toString() ?? "", furnishing: initial?.furnishing ?? "",

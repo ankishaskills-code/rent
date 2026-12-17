@@ -41,22 +41,28 @@ void main() {
     await open(t, ['pg_owner']);
     expect(find.widgetWithText(ChoiceChip, 'PG'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Hostel'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'Home'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Home / flat / room'), findsNothing);
     await t.tap(find.text('List another type'));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(ChoiceChip, 'Home'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Home / flat / room'), findsOneWidget);
   });
 
-  testWidgets('A property owner sees home / flat / room first', (t) async {
+  testWidgets('An owner sees one "Home / flat / room" choice with all the exact types inside', (t) async {
     await open(t, ['owner']);
-    expect(find.widgetWithText(ChoiceChip, 'Flat'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Home / flat / room'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Flat'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'PG'), findsNothing);
+    await t.tap(find.widgetWithText(ChoiceChip, 'Home / flat / room'));
+    await t.pumpAndSettle();
+    for (final sub in ['Home A', 'Flat A', 'Room A']) {
+      expect(find.widgetWithText(ChoiceChip, sub), findsOneWidget);
+    }
   });
 
   testWidgets('A property dealer sees Property / Plot and can sell it', (t) async {
     final be = await open(t, ['agent']);
     expect(find.widgetWithText(ChoiceChip, 'Property / Plot'), findsOneWidget);
-    expect(find.widgetWithText(ChoiceChip, 'Home'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Home / flat / room'), findsNothing);
     expect(find.widgetWithText(ChoiceChip, 'PG'), findsNothing);
     await t.tap(find.widgetWithText(ChoiceChip, 'Property / Plot'));
     await t.pumpAndSettle();

@@ -188,7 +188,7 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
     final api = AppScope.read(context).api;
     final r = await Future.wait([api.get('categories'), api.get('cities/${AppConfig.defaultCity}/localities'), api.get('amenities'), api.get('config'), if (id != null) api.get('owner/properties/$id')]);
     setState(() {
-      groups = (r[0]['data'] as List).map((e) => Category.from(Map<String, dynamic>.from(e))).toList();
+      groups = Category.forOwners((r[0]['data'] as List).map((e) => Category.from(Map<String, dynamic>.from(e))).toList());
       localities = (r[1]['data'] as List).map((e) => Locality.from(Map<String, dynamic>.from(e))).toList();
       amenities = (r[2]['data'] as List).map((e) => Amenity.from(Map<String, dynamic>.from(e))).toList();
       furnishingDefs = ((r[3]['data'] as Map)['furnishing_items'] as List? ?? []).map((e) => FurnishingItemDef.from(Map<String, dynamic>.from(e))).toList();
@@ -200,7 +200,8 @@ class _PostPropertyScreenState extends State<PostPropertyScreen> {
   void _fill(Map<String, dynamic> p) {
     prop = p;
     String rs(dynamic paise) => paise == null || paise == 0 ? '' : '${(paise as int) ~/ 100}';
-    group = (p['category'] as Map)['group'] as String;
+    final g = (p['category'] as Map)['group'] as String;
+    group = groups.any((x) => x.slug == g) ? g : (Category.homeGroups.contains(g) ? Category.homesGroup : g);
     categoryId = p['category_id'] as int;
     localityId = p['locality_id'] as int;
     if (!localities.any((l) => l.id == localityId)) localities.add(Locality.from({'id': localityId, 'name': (p['locality'] as Map)['name'], 'slug': (p['locality'] as Map)['slug']}));

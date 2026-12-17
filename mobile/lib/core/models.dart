@@ -190,6 +190,31 @@ class Category {
         hasRooms = _m(j['field_schema'])['has_rooms'] == true,
         sale = _m(j['field_schema'])['sale'] == true,
         children = _l(j['children']).map(Category.from).toList();
+  /// Home, flat and room shown as one choice ("Home / flat / room"): to an owner they are the same thing.
+  /// The real types stay as its children, so the listing still gets an exact type (2 BHK, single room…).
+  Category.merged(List<Category> parts)
+      : id = 0,
+        group = homesGroup,
+        name = 'Home / flat / room',
+        nameHi = 'घर / फ़्लैट / कमरा',
+        slug = homesGroup,
+        required = const {},
+        hidden = const {},
+        hasRooms = false,
+        sale = false,
+        children = [for (final p in parts) ...p.children];
+  static const homesGroup = 'homes';
+  static const homeGroups = ['home', 'flat', 'room'];
+
+  /// The type list as owners see it: home, flat and room joined into one.
+  static List<Category> forOwners(List<Category> raw) {
+    final parts = raw.where((g) => homeGroups.contains(g.slug)).toList();
+    if (parts.length < 2) return raw;
+    final at = raw.indexOf(parts.first);
+    final rest = raw.where((g) => !homeGroups.contains(g.slug)).toList();
+    return [...rest.take(at), Category.merged(parts), ...rest.skip(at)];
+  }
+
   final int id;
   final String group, name, slug;
   final String? nameHi;
