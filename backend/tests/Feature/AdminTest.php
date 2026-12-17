@@ -264,14 +264,15 @@ class AdminTest extends TestCase
 
     public function test_cms_page_is_sanitized_and_public(): void
     {
-        $this->actingAs($this->admin)->postJson('/api/v1/admin/pages', ['slug' => 'safety', 'title' => 'Safety tips',
+        $this->actingAs($this->admin)->postJson('/api/v1/admin/pages', ['slug' => 'house-rules', 'title' => 'House rules',
             'body' => '<h2>Before you pay</h2><p onmouseover="steal()">Visit first.<script>alert(1)</script></p><a href="javascript:x">x</a>'])->assertCreated();
-        $body = Page::first()->body;
+        $page = Page::where('slug', 'house-rules')->first();
+        $body = $page->body;
         $this->assertStringNotContainsString('script', $body);
         $this->assertStringNotContainsString('onmouseover', $body);
         $this->assertStringNotContainsString('javascript:', $body);
-        $this->getJson('/api/v1/pages/safety')->assertOk()->assertJsonPath('data.title', 'Safety tips');
-        $this->actingAs($this->admin)->getJson('/api/v1/admin/pages/'.Page::first()->id)->assertOk()->assertJsonPath('data.slug', 'safety');
+        $this->getJson('/api/v1/pages/house-rules')->assertOk()->assertJsonPath('data.title', 'House rules');
+        $this->actingAs($this->admin)->getJson('/api/v1/admin/pages/'.$page->id)->assertOk()->assertJsonPath('data.slug', 'house-rules');
         $this->getJson('/api/v1/pages/missing')->assertNotFound();
     }
 

@@ -30,6 +30,7 @@ export async function Footer() {
             <li><Link href="/info/about" className="hover:text-brand-700">{tt("About", "हमारे बारे में")}</Link></li>
             <li><Link href="/info/terms" className="hover:text-brand-700">{tt("Terms", "नियम और शर्तें")}</Link></li>
             <li><Link href="/info/privacy" className="hover:text-brand-700">{tt("Privacy", "गोपनीयता")}</Link></li>
+            <li><Link href="/info/refund" className="hover:text-brand-700">{tt("Refund policy", "रिफ़ंड नीति")}</Link></li>
           </ul>
         </div>
         <div>

@@ -24,7 +24,7 @@ class CacheSerializationTest extends TestCase
 
     public function test_reference_and_content_endpoints_survive_cache_hits(): void
     {
-        Page::create(['slug' => 'about', 'title' => 'About', 'body' => '<p>Hi</p>', 'is_published' => true]);
+        Page::create(['slug' => 'cache-check', 'title' => 'About', 'body' => '<p>Hi</p>', 'is_published' => true]);
         SeoMeta::create(['path' => '/lakhimpur-kheri', 'title' => 'Rentals in Lakhimpur Kheri']);
         $b = new Banner(['title' => 'List free', 'placement' => 'home', 'is_active' => true]);
         $b->image_path = 'banners/x.webp';
@@ -36,7 +36,7 @@ class CacheSerializationTest extends TestCase
             $this->getJson('/api/v1/categories')->assertOk()->assertJsonPath('data.0.children.0.slug', fn ($v) => is_string($v));
             $this->getJson('/api/v1/amenities')->assertOk()->assertJsonPath('data.0.name', fn ($v) => is_string($v));
             $this->getJson('/api/v1/config')->assertOk()->assertJsonPath('data.settings.default_city', 'lakhimpur-kheri');
-            $this->getJson('/api/v1/pages/about')->assertOk()->assertJsonPath('data.title', 'About');
+            $this->getJson('/api/v1/pages/cache-check')->assertOk()->assertJsonPath('data.title', 'About');
             $this->getJson('/api/v1/seo?path=/lakhimpur-kheri')->assertOk()->assertJsonPath('data.title', 'Rentals in Lakhimpur Kheri');
             $this->getJson('/api/v1/banners?placement=home')->assertOk()->assertJsonPath('data.0.title', 'List free');
             $this->assertStringNotContainsString('__PHP_Incomplete_Class', $this->getJson('/api/v1/cities')->getContent(), "pass {$pass}");

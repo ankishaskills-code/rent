@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             AmenitySeeder::class,
             PlanSeeder::class,
             SettingSeeder::class,
+            PageSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

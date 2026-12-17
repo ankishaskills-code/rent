@@ -19,7 +19,18 @@ export const metadata: Metadata = {
   description: "Find rooms, flats, PGs, hostels and compatible roommates in Lakhimpur Kheri. Verified owners, no brokerage, private chat.",
   openGraph: { type: "website", siteName: BRAND, locale: "en_IN" },
   twitter: { card: "summary_large_image" },
+  // Google Search Console "HTML tag" check: set GOOGLE_SITE_VERIFICATION in the website's .env (optional; DNS check also works).
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
+
+/** Tells Google the site's name, logo and search box (shown in search results). */
+const SITE_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon.svg`, areaServed: "Lakhimpur Kheri, Uttar Pradesh, India" },
+    { "@type": "WebSite", "@id": `${SITE_URL}/#site`, name: BRAND, url: SITE_URL, publisher: { "@id": `${SITE_URL}/#org` }, inLanguage: ["en-IN", "hi-IN"] },
+  ],
+}).replace(/</g, "\\u003c");
 
 export const viewport: Viewport = { themeColor: "#0f766e", width: "device-width", initialScale: 1 };
 
@@ -33,6 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_LD }} />
         {support.whatsapp && <WhatsAppHelp href={whatsappLink(support.whatsapp)} />}
         {app && (
           <AppBanner
