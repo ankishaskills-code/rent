@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 class FaqTest extends TestCase
 {
+    protected bool $paidPlans = true; // prices are quoted only once paid plans are on
+
     public function test_faq_in_both_languages_with_live_prices(): void
     {
         $r = $this->getJson('/api/v1/faq')->assertOk();

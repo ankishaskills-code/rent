@@ -21,6 +21,10 @@ export async function categoryNames(): Promise<Record<string, { name: string; na
 
 /** Support contacts from public settings (admin → Settings). WhatsApp is digits with country code, e.g. 919839099630. */
 export type SupportInfo = { whatsapp: string | null; email: string | null; phone: string | null };
+/** Launch switch (admin setting): while paid plans are off everything is free and nothing is offered for sale. */
+export const getPaidPlans = () =>
+  apiGetOrNull<{ data: { settings?: Record<string, unknown> } }>("config", { revalidate: 600 }).then((r) => r?.data.settings?.paid_plans_enabled === true);
+
 export const getSupport = () =>
   apiGetOrNull<{ data: { settings?: Record<string, unknown> } }>("config", { revalidate: 600 }).then((r): SupportInfo => {
     const s = r?.data.settings ?? {};

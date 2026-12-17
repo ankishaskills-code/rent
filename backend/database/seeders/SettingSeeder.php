@@ -26,6 +26,7 @@ class SettingSeeder extends Seeder
             ['billing', 'seller_legal_name', null, false],
             ['billing', 'seller_address', null, false],
             ['contacts', 'free_contact_unlocks', 3, true],
+            ['billing', 'paid_plans_enabled', false, true], // off = everything free (launch)
             ['app', 'android_min_version', '1.0.0', true],
             ['app', 'android_latest_version', '1.0.0', true],
             ['app', 'maintenance_mode', false, true],

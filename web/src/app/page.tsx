@@ -105,7 +105,7 @@ export default async function HomePage() {
           </div>
 
           <div className="hidden lg:block">
-            <HeroArt freeUnlocks={freeUnlocks} labels={{ verified: t.home.artVerified, verifiedSub: t.home.artVerifiedSub, unlock: t.home.artUnlock, unlockSub: t.home.artUnlockSub, chat: t.home.artChat, chatSub: t.home.artChatSub }} />
+            <HeroArt freeUnlocks={freeUnlocks} labels={{ verified: t.home.artVerified, verifiedSub: t.home.artVerifiedSub, unlock: t.home.artUnlock, unlockSub: config.data.settings.paid_plans_enabled === true ? t.home.artUnlockSub : t.home.artUnlockSubFree, chat: t.home.artChat, chatSub: t.home.artChatSub }} />
           </div>
         </div>
 

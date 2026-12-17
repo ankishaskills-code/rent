@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Devices\DeviceLinks;
+use App\Support\Billing;
 
 /**
  * Resolves what a user / listing is allowed under their plans.
@@ -72,7 +73,20 @@ class Entitlements
 
     public function freePlan(): SubscriptionPlan
     {
-        return SubscriptionPlan::where('code', 'free')->first()
+        $free = SubscriptionPlan::where('code', 'free')->first()
             ?? new SubscriptionPlan(['code' => 'free', 'max_active_listings' => 1, 'max_photos' => 5, 'allow_video' => false]);
+        if (Billing::paidPlansEnabled()) {
+            return $free;
+        }
+        // Launch (paid plans off): the free plan gets the best listing and photo limits any plan offers, and analytics.
+        // Video stays with the free plan's setting (it is about server space, not price).
+        $plans = SubscriptionPlan::where('is_active', true)->whereIn('scope', ['account', 'listing'])->get();
+        $launch = $free->replicate();
+        $launch->code = 'free';
+        $launch->max_active_listings = $plans->pluck('max_active_listings')->filter()->max() ?? $free->max_active_listings;
+        $launch->max_photos = max($free->max_photos, (int) $plans->max('max_photos'));
+        $launch->has_analytics = true;
+
+        return $launch;
     }
 }

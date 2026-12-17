@@ -12,7 +12,7 @@ export type ContactDetails = {
   address: string | null; locality: string | null; city: string | null; location: { lat: number; lng: number } | null; safety_tip: string;
 };
 export type ContactAccess = {
-  tenant_registered?: boolean; profile_complete: boolean; missing_fields: string[]; free_total: number; free_used: number; free_left: number;
+  all_free?: boolean; tenant_registered?: boolean; profile_complete: boolean; missing_fields: string[]; free_total: number; free_used: number; free_left: number;
   plan_credits_left: number; plans: { code: string; name: string; credits_left: number; credits_total: number; ends_at: string }[];
 };
 type Status = { unlocked: boolean; contact: ContactDetails | null; access: ContactAccess };
@@ -63,7 +63,7 @@ export function ContactUnlock({ id, path }: { id: string; path: string }) {
           {!status ? <p className="text-sm text-ink-500">{t("Loading…", "लोड हो रहा है…")}</p>
             : a?.tenant_registered === false ? <AlsoTenant onYes={load} onNo={() => setOpen(false)} />
             : !a?.profile_complete ? <CompleteProfile missing={a?.missing_fields ?? []} onDone={load} />
-            : needPlan || (a.free_left === 0 && a.plan_credits_left === 0) ? (
+            : !a.all_free && (needPlan || (a.free_left === 0 && a.plan_credits_left === 0)) ? (
               <div className="space-y-3">
                 <p className="text-sm text-ink-700">{hi ? `आपके ${a.free_total} मुफ़्त अनलॉक इस्तेमाल हो चुके हैं। और मालिकों के नंबर देखने के लिए किराएदार प्लान चुनें।` : `You have used your ${a.free_total} free unlocks. Choose a tenant plan to unlock more owners.`}</p>
                 <p className="text-sm text-ink-500">{t("Plans start at ₹49 for 5 contacts. Listings you have already unlocked stay unlocked.", "प्लान ₹49 में 5 नंबर से शुरू होते हैं। जो प्रॉपर्टी आप पहले अनलॉक कर चुके हैं, वे खुली रहेंगी।")}</p>
@@ -73,7 +73,7 @@ export function ContactUnlock({ id, path }: { id: string; path: string }) {
               <div className="space-y-3">
                 <p className="text-sm text-ink-700">{t("See the owner's phone number, WhatsApp and the exact address of this property.", "मालिक का फ़ोन नंबर, व्हाट्सऐप और इस प्रॉपर्टी का सही पता देखें।")}</p>
                 <p className="rounded-lg bg-brand-50 p-3 text-sm">
-                  {hi ? (a.free_left > 0
+                  {a.all_free ? t("This is free.", "यह मुफ़्त है।") : hi ? (a.free_left > 0
                     ? <>इसमें आपके <strong>{a.free_left} मुफ़्त अनलॉक में से 1</strong> लगेगा।</>
                     : <>इसमें <strong>1 प्लान क्रेडिट</strong> लगेगा ({a.plan_credits_left} बाकी)।</>) : (a.free_left > 0
                     ? <>This uses <strong>1 of your {a.free_left} free</strong> unlocks.</>

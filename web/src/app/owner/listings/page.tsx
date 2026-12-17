@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPaidPlans } from "@/lib/catalog";
 import { apiGet } from "@/lib/api";
 import { dateIN, inr } from "@/lib/format";
 import type { OwnerProperty } from "@/lib/owner-types";
@@ -8,6 +9,7 @@ import { EmptyState, PageHeader, StatusBadge } from "@/components/dash/Shell";
 const TABS = ["", "active", "pending", "draft", "paused", "rented", "rejected", "expired"];
 
 export default async function MyListings({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const paid = await getPaidPlans();
   const { status = "" } = await searchParams;
   const r = await apiGet<{ data: OwnerProperty[]; meta: { active_listings_used: number; active_listings_limit: number | null } }>("owner/properties", { auth: true, searchParams: { status: TABS.includes(status) ? status : "" } });
   return (
@@ -49,7 +51,7 @@ export default async function MyListings({ searchParams }: { searchParams: Promi
                   {["expired", "rented"].includes(p.status) && <Action path={`owner/properties/${p.id}/renew`} label="Renew" className="btn-primary px-3 py-1.5 text-xs" />}
                   {p.status === "active" && <Link href={p.url_path} className="btn-ghost px-3 py-1.5 text-xs">View</Link>}
                   <Link href={`/owner/listings/${p.id}/analytics`} className="btn-ghost px-3 py-1.5 text-xs">Analytics</Link>
-                  {["active", "pending", "paused"].includes(p.status) && !p.is_featured && <Link href={`/owner/plans?listing=${p.id}`} className="btn-ghost px-3 py-1.5 text-xs font-semibold text-[#92400e]">Boost</Link>}
+                  {paid && ["active", "pending", "paused"].includes(p.status) && !p.is_featured && <Link href={`/owner/plans?listing=${p.id}`} className="btn-ghost px-3 py-1.5 text-xs font-semibold text-[#92400e]">Boost</Link>}
                   <Action path={`owner/properties/${p.id}`} method="DELETE" label="Delete" confirm="Delete this listing permanently?" className="btn-ghost px-3 py-1.5 text-xs text-red-700" />
                 </div>
               </li>

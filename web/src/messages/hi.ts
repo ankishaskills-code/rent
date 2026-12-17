@@ -20,6 +20,7 @@ const hi: Messages = {
     artVerifiedSub: "हमारी टीम ने मालिक की आईडी जाँची",
     artUnlock: "मालिक का संपर्क",
     artUnlockSub: "साइन अप पर {n} फ्री अनलॉक",
+    artUnlockSubFree: "साइन अप पर मुफ़्त",
     artChat: "ऐप में चैट करें",
     artChatSub: "आपका नंबर निजी रहता है",
     categories: "प्रकार के अनुसार देखें",

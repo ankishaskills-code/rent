@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 class ContactUnlockTest extends TestCase
 {
+    protected bool $paidPlans = true;
+
     private const WEBHOOK_SECRET = 'test_webhook_secret_xyz';
 
     private User $owner;

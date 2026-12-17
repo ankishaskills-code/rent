@@ -57,21 +57,23 @@ class ContactUnlock {
 
       final freeLeft = access['free_left'] as int? ?? 0;
       final credits = access['plan_credits_left'] as int? ?? 0;
-      if (freeLeft <= 0 && credits <= 0) return await _planRequired(context, access);
+      // While everything is free (launch) there is nothing to count or confirm: show the number straight away.
+      final allFree = access['all_free'] == true;
+      if (!allFree && freeLeft <= 0 && credits <= 0) return await _planRequired(context, access);
 
-      final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      final ok = allFree || (await showDialog<bool>(context: context, builder: (c) => AlertDialog(
         title: Text(context.t('Unlock owner contact?', 'मालिक का संपर्क देखें?')),
         content: Text(freeLeft > 0
             ? context.t('This uses 1 of your ${access['free_total']} free unlocks. You have $freeLeft left.', 'इसमें आपके ${access['free_total']} मुफ़्त संपर्कों में से 1 लगेगा। आपके पास $freeLeft बचे हैं।')
             : context.t('This uses 1 contact from your plan. You have $credits left.', 'इसमें आपके प्लान का 1 संपर्क लगेगा। आपके पास $credits बचे हैं।')),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.t('Cancel', 'रद्द करें'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(context.t('Unlock', 'देखें')))],
-      ));
-      if (ok != true || !context.mounted) return;
+      ))) == true;
+      if (!ok || !context.mounted) return;
 
       try {
         d = Map<String, dynamic>.from((await api.post('properties/$propertyId/contact'))['data']);
       } on ApiException catch (e) {
-        if (e.status == 402 && context.mounted) return await _planRequired(context, access);
+        if (e.status == 402 && !allFree && context.mounted) return await _planRequired(context, access);
         rethrow;
       }
       if (!context.mounted) return;

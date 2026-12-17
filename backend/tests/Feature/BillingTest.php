@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 class BillingTest extends TestCase
 {
+    protected bool $paidPlans = true;
+
     private const KEY_ID = 'rzp_test_KEYID123';
     private const KEY_SECRET = 'test_key_secret_abc';
     private const WEBHOOK_SECRET = 'test_webhook_secret_xyz';

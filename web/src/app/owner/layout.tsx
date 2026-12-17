@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPaidPlans } from "@/lib/catalog";
 import { apiGet } from "@/lib/api";
 import { isOwnerRole, requireUser } from "@/lib/guard";
 import { Action } from "@/components/dash/Action";
@@ -23,6 +24,7 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
       </div>
     );
   }
+  const paid = await getPaidPlans();
   const d = (await apiGet<{ data: { enquiries: { new: number }; upcoming_visits: number; unread_messages: number } }>("owner/dashboard", { auth: true })).data;
   return (
     <Shell title="Owner" nav={[
@@ -32,8 +34,10 @@ export default async function OwnerLayout({ children }: { children: React.ReactN
       { href: "/owner/enquiries", label: "Enquiries", icon: "search", badge: d.enquiries.new },
       { href: "/dashboard/messages", label: "Messages", icon: "chat", badge: d.unread_messages },
       { href: "/owner/visits", label: "Visit requests", icon: "calendar", badge: d.upcoming_visits },
-      { href: "/owner/plans", label: "Premium plans", icon: "star" },
-      { href: "/owner/payments", label: "Payments & invoices", icon: "rupee" },
+      ...(paid ? [
+        { href: "/owner/plans", label: "Premium plans", icon: "star" as const },
+        { href: "/owner/payments", label: "Payments & invoices", icon: "rupee" as const },
+      ] : []),
       { href: "/owner/verification", label: "Verification", icon: "shield" },
     ]}>
       {children}

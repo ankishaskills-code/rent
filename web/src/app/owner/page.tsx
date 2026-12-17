@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getPaidPlans } from "@/lib/catalog";
 import { apiGet } from "@/lib/api";
 import { PageHeader, Stat } from "@/components/dash/Shell";
 
@@ -10,6 +11,7 @@ type D = {
 };
 
 export default async function OwnerHome() {
+  const paid = await getPaidPlans();
   const d = (await apiGet<{ data: D }>("owner/dashboard", { auth: true })).data;
   const limit = d.plan.active_listings_limit;
   return (
@@ -32,7 +34,7 @@ export default async function OwnerHome() {
           <p className="text-sm text-ink-700">{d.plan.active_listings_used} of {limit ?? "unlimited"} live listing{limit === 1 ? "" : "s"} used</p>
           {limit !== null && <div className="mt-2 h-2 w-56 overflow-hidden rounded-full bg-ink-100"><div className="h-full bg-brand-600" style={{ width: `${Math.min(100, (d.plan.active_listings_used / limit) * 100)}%` }} /></div>}
         </div>
-        <Link href="/owner/plans" className="btn-outline">See premium plans</Link>
+        {paid && <Link href="/owner/plans" className="btn-outline">See premium plans</Link>}
       </div>
       {(d.listings.rejected > 0 || d.listings.draft > 0 || d.listings.expired > 0) && (
         <div className="card mt-4 space-y-1 p-5 text-sm">

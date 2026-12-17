@@ -105,7 +105,7 @@ class DashboardController extends Controller
             'last_7_days' => array_map('intval', (array) $last7),
             'daily' => $daily,
             'advanced_analytics' => $hasAnalytics,
-            'upgrade_hint' => $hasAnalytics ? null : 'Upgrade to Premium to see day-by-day views and enquiries.',
+            'upgrade_hint' => $hasAnalytics || ! \App\Support\Billing::paidPlansEnabled() ? null : 'Upgrade to Premium to see day-by-day views and enquiries.',
         ]]);
     }
 }

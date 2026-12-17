@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 class EngagementTest extends TestCase
 {
+    protected bool $paidPlans = true;
+
     private User $owner;
 
     private User $tenant;

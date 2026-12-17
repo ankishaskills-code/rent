@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 class ListingMediaTest extends TestCase
 {
+    protected bool $paidPlans = true;
+
     private User $owner;
     private Property $property;
 

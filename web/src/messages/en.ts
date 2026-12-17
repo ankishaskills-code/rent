@@ -18,6 +18,7 @@ const en = {
     artVerifiedSub: "Owner ID checked by our team",
     artUnlock: "Owner contact",
     artUnlockSub: "{n} free unlocks when you sign up",
+    artUnlockSubFree: "Free when you sign up",
     artChat: "Chat in the app",
     artChatSub: "Your number stays private",
     categories: "Browse by type",

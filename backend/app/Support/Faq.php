@@ -19,7 +19,8 @@ class Faq
         $gst = (int) Setting::get('gst_percent', 18);
         $free = (int) Setting::get('free_contact_unlocks', 3);
         $days = (int) Setting::get('listing_validity_days', 60);
-        $freeListings = (int) ($plans->firstWhere('code', 'free')?->max_active_listings ?? 3);
+        $paid = Billing::paidPlansEnabled();
+        $freeListings = (int) ((new \App\Services\Listings\Entitlements)->freePlan()->max_active_listings ?? 3);
         $plus = $gst > 0 ? " + {$gst}% GST" : '';
         $plusHi = $gst > 0 ? " + {$gst}% GST" : '';
         $rs = fn ($p) => '₹'.number_format($p->price / 100, 0, '.', ',');
@@ -33,9 +34,13 @@ class Faq
                 ['What is RentMyGhar?', 'RentMyGhar क्या है?',
                     'RentMyGhar is a rental website and Android app for Lakhimpur Kheri. You can find rooms, flats, homes, PGs, hostels and roommates, and see plots and property from local dealers.',
                     'RentMyGhar लखीमपुर खीरी के लिए किराये की वेबसाइट और एंड्रॉइड ऐप है। यहाँ कमरे, फ़्लैट, घर, पीजी, हॉस्टल और रूममेट मिलते हैं, और लोकल डीलरों के प्लॉट व प्रॉपर्टी भी देख सकते हैं।'],
-                ['Is RentMyGhar free?', 'क्या RentMyGhar मुफ़्त है?',
-                    "Yes. Searching, chatting, saving homes, finding roommates and posting up to {$freeListings} listings are free. Only some extra features are paid (see Premium below).",
-                    "हाँ। खोजना, चैट करना, घर सेव करना, रूममेट ढूँढना और {$freeListings} लिस्टिंग तक डालना मुफ़्त है। सिर्फ़ कुछ अतिरिक्त सुविधाएँ पेड हैं (नीचे प्रीमियम देखें)।"],
+                $paid
+                    ? ['Is RentMyGhar free?', 'क्या RentMyGhar मुफ़्त है?',
+                        "Yes. Searching, chatting, saving homes, finding roommates and posting up to {$freeListings} listings are free. Only some extra features are paid (see Premium below).",
+                        "हाँ। खोजना, चैट करना, घर सेव करना, रूममेट ढूँढना और {$freeListings} लिस्टिंग तक डालना मुफ़्त है। सिर्फ़ कुछ अतिरिक्त सुविधाएँ पेड हैं (नीचे प्रीमियम देखें)।"]
+                    : ['Is RentMyGhar free?', 'क्या RentMyGhar मुफ़्त है?',
+                        "Yes, right now everything is free: searching, chatting, seeing owners' numbers, finding roommates and posting up to {$freeListings} listings.",
+                        "हाँ, अभी सब कुछ मुफ़्त है: खोजना, चैट करना, मालिकों के नंबर देखना, रूममेट ढूँढना और {$freeListings} लिस्टिंग तक डालना।"],
                 ['Do I pay any brokerage?', 'क्या कोई दलाली (ब्रोकरेज) देनी होगी?',
                     'No. Homes, rooms and PGs are listed by the owners themselves, so you deal with them directly. Property dealers may charge their own fee for plots and sales; agree on it with the dealer before you start.',
                     'नहीं। घर, कमरे और पीजी मालिक ख़ुद डालते हैं, इसलिए आप सीधे उनसे बात करते हैं। प्लॉट या बिक्री में प्रॉपर्टी डीलर अपनी फ़ीस ले सकते हैं; यह पहले ही डीलर से तय कर लें।'],
@@ -48,8 +53,8 @@ class Faq
             ]],
             ['renters', 'Finding a place', 'जगह ढूँढना', [
                 ['How do I contact an owner?', 'मालिक से संपर्क कैसे करें?',
-                    "Open the listing and tap Chat with owner to message them for free. To see the owner's phone number, WhatsApp and exact address, tap View contact. Your first {$free} contacts are free.",
-                    "लिस्टिंग खोलें और मुफ़्त में संदेश भेजने के लिए \"मालिक से चैट करें\" दबाएँ। मालिक का फ़ोन नंबर, WhatsApp और पूरा पता देखने के लिए \"नंबर देखें\" दबाएँ। पहले {$free} संपर्क मुफ़्त हैं।"],
+                    "Open the listing and tap Chat with owner to message them for free. To see the owner's phone number, WhatsApp and exact address, tap View contact. ".($paid ? "Your first {$free} contacts are free." : 'This is free too.'),
+                    "लिस्टिंग खोलें और मुफ़्त में संदेश भेजने के लिए \"मालिक से चैट करें\" दबाएँ। मालिक का फ़ोन नंबर, WhatsApp और पूरा पता देखने के लिए \"नंबर देखें\" दबाएँ। ".($paid ? "पहले {$free} संपर्क मुफ़्त हैं।" : 'यह भी मुफ़्त है।')],
                 ['Are the listings real?', 'क्या लिस्टिंग असली हैं?',
                     'Every listing is checked by our team before it goes live, and we remove listings that get valid complaints. Still, always visit the place and check the owner\'s documents before paying.',
                     'हर लिस्टिंग लाइव होने से पहले हमारी टीम जाँचती है, और सही शिकायत पर लिस्टिंग हटा दी जाती है। फिर भी, पैसे देने से पहले जगह ख़ुद देखें और मालिक के कागज़ जाँचें।'],
@@ -82,32 +87,47 @@ class Faq
         ];
 
         $premium = [];
-        if ($tenant->isNotEmpty()) {
+        if (! $paid) {
+            $sections[] = ['premium', 'Charges', 'शुल्क', [
+                ['Do I have to pay for anything?', 'क्या किसी चीज़ के पैसे देने होंगे?',
+                    'No. Right now RentMyGhar is completely free for tenants, owners, PG owners, dealers and roommates. There are no hidden charges.',
+                    'नहीं। अभी RentMyGhar किरायेदार, मालिक, पीजी मालिक, डीलर और रूममेट सभी के लिए पूरी तरह मुफ़्त है। कोई छिपा हुआ शुल्क नहीं है।'],
+                ['Will it always be free?', 'क्या यह हमेशा मुफ़्त रहेगा?',
+                    'Searching, chatting and listing will stay free. If we add optional paid features later, the price will be shown clearly before you pay, and nothing will be charged without your choice.',
+                    'खोजना, चैट करना और लिस्टिंग डालना मुफ़्त रहेगा। अगर आगे कुछ वैकल्पिक पेड सुविधाएँ जुड़ती हैं, तो भुगतान से पहले कीमत साफ़ दिखाई जाएगी, और आपकी मर्ज़ी के बिना कोई पैसा नहीं लिया जाएगा।'],
+                ['Someone asked me to pay RentMyGhar. What should I do?', 'किसी ने RentMyGhar के नाम पर पैसे माँगे। क्या करें?',
+                    'Do not pay. RentMyGhar does not ask for any fee right now, and our staff never asks for money or your OTP on call or WhatsApp. Please report it to us through the Contact us page.',
+                    'पैसे न दें। RentMyGhar अभी कोई शुल्क नहीं लेता, और हमारा कोई कर्मचारी कॉल या WhatsApp पर पैसे या OTP नहीं माँगता। कृपया "संपर्क करें" पेज से हमें इसकी जानकारी दें।'],
+            ]];
+        }
+        if ($paid && $tenant->isNotEmpty()) {
             $en = $tenant->map(fn ($p) => "{$rs($p)} for {$p->contact_credits} contacts ({$p->duration_days} days)")->implode(', ');
             $hi = $tenant->map(fn ($p) => "{$rs($p)} में {$p->contact_credits} संपर्क ({$p->duration_days} दिन)")->implode(', ');
             $premium[] = ['What do contact plans cost?', 'संपर्क प्लान कितने का है?',
                 "After your {$free} free contacts, you can buy a contact plan: {$en}{$plus}. Each contact you unlock stays open for you.",
                 "{$free} मुफ़्त संपर्क के बाद आप संपर्क प्लान ले सकते हैं: {$hi}{$plusHi}। जो संपर्क आप खोलते हैं वह आपके लिए खुला रहता है।"];
         }
-        if ($listing->isNotEmpty()) {
+        if ($paid && $listing->isNotEmpty()) {
             $en = $listing->map(fn ($p) => "{$p->name} {$rs($p)} for {$p->duration_days} days")->implode(', ');
             $hi = $listing->map(fn ($p) => self::hindiName($p->code, $p->name)." {$rs($p)} ({$p->duration_days} दिन)")->implode(', ');
             $premium[] = ['How can owners get more enquiries?', 'मालिकों को ज़्यादा पूछताछ कैसे मिले?',
                 "Upgrade a listing: {$en}{$plus}. Premium shows your listing higher with a badge and more photos; Featured also puts it on the home page and at the top of search.",
                 "लिस्टिंग अपग्रेड करें: {$hi}{$plusHi}। प्रीमियम में लिस्टिंग ऊपर दिखती है, बैज और ज़्यादा फ़ोटो मिलते हैं; फ़ीचर्ड में होम पेज और खोज में सबसे ऊपर भी दिखती है।"];
         }
-        if ($business) {
+        if ($paid && $business) {
             $premium[] = ['I have many rooms or PGs. Is there a plan?', 'मेरे कई कमरे या पीजी हैं। क्या कोई प्लान है?',
                 "Yes, the {$business->name} plan: up to {$business->max_active_listings} live listings, lead management and analytics for {$rs($business)}{$plus} per {$business->duration_days} days.",
                 "हाँ, बिज़नेस प्लान: {$business->max_active_listings} लाइव लिस्टिंग तक, लीड मैनेजमेंट और एनालिटिक्स, {$rs($business)}{$plusHi} में {$business->duration_days} दिन के लिए।"];
         }
-        $premium[] = ['How do I pay?', 'भुगतान कैसे करें?',
-            'Payments are made securely on our website through Razorpay, by UPI, card or net banking. A plan starts only after the payment is confirmed, and it works in the app right away. Plans do not renew on their own.',
-            'भुगतान हमारी वेबसाइट पर Razorpay से सुरक्षित रूप से होता है: UPI, कार्ड या नेट बैंकिंग से। प्लान भुगतान पक्का होने के बाद ही शुरू होता है और तुरंत ऐप में भी चलने लगता है। प्लान अपने-आप रिन्यू नहीं होते।'];
-        $premium[] = ['Can I get a refund?', 'क्या पैसा वापस मिल सकता है?',
-            'Yes, if money was taken but the plan did not start, or you were charged twice. Contact us within 7 days. See our Refund policy for details.',
-            'हाँ, अगर पैसा कट गया पर प्लान शुरू नहीं हुआ, या दो बार पैसा कटा। 7 दिन के अंदर हमसे संपर्क करें। पूरी जानकारी रिफ़ंड नीति में है।'];
-        $sections[] = ['premium', 'Premium and payments', 'प्रीमियम और भुगतान', $premium];
+        if ($paid) {
+            $premium[] = ['How do I pay?', 'भुगतान कैसे करें?',
+                'Payments are made securely on our website through Razorpay, by UPI, card or net banking. A plan starts only after the payment is confirmed, and it works in the app right away. Plans do not renew on their own.',
+                'भुगतान हमारी वेबसाइट पर Razorpay से सुरक्षित रूप से होता है: UPI, कार्ड या नेट बैंकिंग से। प्लान भुगतान पक्का होने के बाद ही शुरू होता है और तुरंत ऐप में भी चलने लगता है। प्लान अपने-आप रिन्यू नहीं होते।'];
+            $premium[] = ['Can I get a refund?', 'क्या पैसा वापस मिल सकता है?',
+                'Yes, if money was taken but the plan did not start, or you were charged twice. Contact us within 7 days. See our Refund policy for details.',
+                'हाँ, अगर पैसा कट गया पर प्लान शुरू नहीं हुआ, या दो बार पैसा कटा। 7 दिन के अंदर हमसे संपर्क करें। पूरी जानकारी रिफ़ंड नीति में है।'];
+            $sections[] = ['premium', 'Premium and payments', 'प्रीमियम और भुगतान', $premium];
+        }
 
         $sections[] = ['account', 'Account and safety', 'खाता और सुरक्षा', [
             ['How do I log in? Is there a password?', 'लॉग इन कैसे करें? क्या पासवर्ड है?',

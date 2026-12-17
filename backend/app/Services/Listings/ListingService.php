@@ -242,7 +242,9 @@ class ListingService
         $owner = $property->owner;
         if (! $this->entitlements->canActivateAnother($owner, $property)) {
             $max = $this->entitlements->maxActiveListings($owner);
-            $msg = "Your plan allows {$max} active listing(s). Pause or mark another listing as rented, or upgrade your plan.";
+            $msg = \App\Support\Billing::paidPlansEnabled()
+                ? "Your plan allows {$max} active listing(s). Pause or mark another listing as rented, or upgrade your plan."
+                : "You can have {$max} active listings. Pause or mark another listing as rented to post a new one.";
             if (count(\App\Services\Devices\DeviceLinks::sharedUserIds($owner)) > 1 && $owner->properties()->whereIn('status', Property::QUOTA_STATUSES)->count() < (int) $max) {
                 $msg = "The {$max} free listings are counted per phone, and another account on this phone is already using them. Upgrade your plan to post more.";
             }

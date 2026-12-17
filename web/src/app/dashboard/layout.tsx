@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getPaidPlans } from "@/lib/catalog";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { isOwnerRole, requireUser } from "@/lib/guard";
@@ -22,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       { href: "/dashboard/recent", label: t("Recently viewed", "हाल में देखी गई"), icon: "list" },
       { href: "/dashboard/enquiries", label: t("My enquiries", "मेरी पूछताछ"), icon: "search" },
       { href: "/dashboard/visits", label: t("Visits", "विज़िट"), icon: "calendar", badge: c.upcoming_visits },
-      { href: "/dashboard/plan", label: t("Contact plan", "कॉन्टैक्ट प्लान"), icon: "phone" },
+      { href: "/dashboard/plan", label: (await getPaidPlans()) ? t("Contact plan", "कॉन्टैक्ट प्लान") : t("Unlocked contacts", "खोले गए नंबर"), icon: "phone" },
       // Owners (including renters who later listed a property) don't see roommate matching: keeps the menu simple.
       ...(!isOwnerRole(me) ? [{ href: "/dashboard/roommate", label: t("Roommates", "रूममेट"), icon: "user-plus", badge: c.roommate_requests }] : []),
       { href: "/dashboard/notifications", label: t("Notifications", "सूचनाएँ"), icon: "star", badge: c.unread_notifications },

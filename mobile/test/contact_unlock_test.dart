@@ -148,4 +148,18 @@ void main() {
     expect(find.text('Call +919839011111'), findsOneWidget);
     expect(AppScope.read(t.element(find.byType(Scaffold).first)).me!.rolesText(false), 'Roommate, Tenant');
   });
+
+  testWidgets('Everything free (launch): unlocks straight away, no confirm or plans', (t) async {
+    final free = {...access(), 'all_free': true};
+    final be = FakeBackend()
+      ..on('GET properties/$id/contact', (_) => (200, {'data': {'unlocked': false, 'contact': null, 'access': free}}))
+      ..on('GET me/contact-access', (_) => (200, {'data': free}))
+      ..on('POST properties/$id/contact', (_) => (200, {'data': {'unlocked': true, 'used': 'launch', 'contact': contact, 'access': free}}));
+    await pumpHost(t, be);
+
+    expect(find.text('Unlock'), findsNothing);
+    expect(find.textContaining('plan'), findsNothing);
+    expect(be.requests.where((r) => r.method == 'POST'), hasLength(1));
+    expect(find.text('Call +919839011111'), findsOneWidget);
+  });
 }

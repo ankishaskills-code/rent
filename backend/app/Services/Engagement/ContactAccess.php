@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Support\Billing;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 
@@ -64,8 +65,15 @@ class ContactAccess
         $subs = $this->creditSubscriptions($user)->with('plan')->get();
         $freeTotal = $this->freeTotal();
         $missing = $this->missingProfile($user);
+        $allFree = ! Billing::paidPlansEnabled();
+        if ($allFree) {
+            // No count while everything is free; older apps read free_left, so give them today's remaining allowance.
+            $freeUsed = 0;
+            $freeTotal = max(0, self::DAILY_UNLOCK_LIMIT - ContactUnlock::where('user_id', $user->id)->where('created_at', '>=', now()->startOfDay())->count());
+        }
 
         return [
+            'all_free' => $allFree,
             'tenant_registered' => ! $user->needsTenantRegistration(),
             'profile_complete' => $missing === [],
             'missing_fields' => $missing,
@@ -125,6 +133,10 @@ class ContactAccess
                 return $again;
             }
 
+            if (! Billing::paidPlansEnabled()) {
+                // Launch: free for everyone, and it doesn't use up the free unlocks counted once plans start.
+                return ContactUnlock::create(['user_id' => $user->id, 'property_id' => $property->id, 'source' => 'launch']);
+            }
             $freeUsed = ContactUnlock::where('user_id', $user->id)->where('source', 'free')->count();
             if ($freeUsed < $this->freeTotal()) {
                 return ContactUnlock::create(['user_id' => $user->id, 'property_id' => $property->id, 'source' => 'free']);

@@ -43,7 +43,7 @@ class _OwnerListingsScreenState extends State<OwnerListingsScreen> {
       if (mounted) toast(context, action == 'submit' ? context.t('Submitted for review', 'जाँच के लिए भेज दिया') : context.t('Done', 'हो गया'));
       load();
     } on ApiException catch (e) {
-      if (mounted) toast(context, e.status == 402 ? context.t('${e.message} Upgrade on the website: Owner → Premium plans.', '${e.message} वेबसाइट पर अपग्रेड करें: मालिक → प्रीमियम प्लान।') : e.message, error: true);
+      if (mounted) toast(context, e.status == 402 && e.message.toLowerCase().contains('upgrade') ? context.t('${e.message} Upgrade on the website: Owner → Premium plans.', '${e.message} वेबसाइट पर अपग्रेड करें: मालिक → प्रीमियम प्लान।') : e.message, error: true);
     }
   }
 

@@ -15,6 +15,8 @@ use Tests\TestCase;
 /** A new SIM on the same phone is a new account, but it shares that phone's 3 free listings. */
 class SamePhoneTest extends TestCase
 {
+    protected bool $paidPlans = true;
+
     private const PHONE = 'a1b2c3d4e5f60718';
 
     protected function setUp(): void

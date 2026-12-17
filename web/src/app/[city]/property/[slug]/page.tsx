@@ -185,7 +185,7 @@ export default async function ListingPage({ params }: P) {
               <p className="mt-3 flex gap-2 rounded-lg bg-brand-50 p-3 text-xs text-brand-900"><Icon name="shield" className="h-4 w-4 shrink-0 text-brand-600" /><span><strong>{t("Verified owner.", "सत्यापित मालिक।")}</strong> {hi ? "सत्यापित बैज का मतलब है कि मालिक की पहचान जाँची गई है। इससे हर जानकारी की गारंटी नहीं मिलती — पैसे देने से पहले जगह ज़रूर देखें।" : p.verification_note}</span></p>
             )}
           </div>
-          <ListingActions id={p.id} title={p.title} signedIn={!!me} isOwn={r.meta.is_own} saved={r.meta.is_saved} contactPref={p.contact_pref} path={p.url_path} freeUnlocks={freeUnlocks} />
+          <ListingActions id={p.id} title={p.title} signedIn={!!me} isOwn={r.meta.is_own} saved={r.meta.is_saved} contactPref={p.contact_pref} path={p.url_path} freeUnlocks={freeUnlocks} allFree={cfg?.data.settings.paid_plans_enabled !== true} />
           <p className="px-1 text-xs text-ink-500">{t("Listed", "पोस्ट की गई")} {dateIN(p.published_at, false, hi)} · ID {p.id.slice(-8).toUpperCase()} · {hi ? `${BRAND} किराएदारों से कोई ब्रोकरेज नहीं लेता।` : `${BRAND} does not charge tenants brokerage.`}</p>
         </aside>
       </div>

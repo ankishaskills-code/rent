@@ -24,6 +24,7 @@ class BillingController extends Controller
     /** POST /billing/quote — { plan_code, coupon? } price preview incl. coupon and GST. */
     public function quote(Request $request): JsonResponse
     {
+        abort_unless(\App\Support\Billing::paidPlansEnabled(), 403, 'Everything on RentMyGhar is free right now, so there is nothing to buy.');
         $data = $request->validate(['plan_code' => ['required', 'string'], 'coupon' => ['nullable', 'string', 'max:30']]);
         $plan = $this->paidPlan($data['plan_code']);
 
@@ -33,6 +34,7 @@ class BillingController extends Controller
     /** POST /billing/checkout — { plan_code, property_id? (listing plans), coupon? } */
     public function checkout(Request $request): JsonResponse
     {
+        abort_unless(\App\Support\Billing::paidPlansEnabled(), 403, 'Everything on RentMyGhar is free right now, so there is nothing to buy.');
         $data = $request->validate([
             'plan_code' => ['required', 'string'],
             'property_id' => ['nullable', 'string', 'size:26'],

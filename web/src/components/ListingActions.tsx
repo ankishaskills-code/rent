@@ -9,13 +9,13 @@ import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { useTx } from "./LocaleProvider";
 
-type Props = { id: string; title: string; signedIn: boolean; isOwn: boolean; saved: boolean; contactPref: "chat" | "call" | "whatsapp" | "all"; path: string; freeUnlocks?: number };
+type Props = { id: string; title: string; signedIn: boolean; isOwn: boolean; saved: boolean; contactPref: "chat" | "call" | "whatsapp" | "all"; path: string; freeUnlocks?: number; allFree?: boolean };
 
 const REASONS: [string, string, string][] = [["fake", "Fake or misleading", "नकली या भ्रामक"], ["already_rented", "Already rented", "पहले ही किराये पर जा चुकी है"], ["wrong_info", "Wrong price or details", "ग़लत किराया या जानकारी"], ["duplicate", "Duplicate listing", "एक ही प्रॉपर्टी दोबारा डाली गई"], ["fraud", "Asked for advance / fraud", "पहले पैसे माँगे / धोखाधड़ी"], ["other", "Something else", "कुछ और"]];
 
-export function ListingActions({ id, title, signedIn, isOwn, saved: savedInit, path, freeUnlocks = 3 }: Props) {
+export function ListingActions({ id, title, signedIn, isOwn, saved: savedInit, path, freeUnlocks = 3, allFree = false }: Props) {
   const { t, hi } = useTx();
-  const FREE_HINT = freeUnlocks > 0 ? t(`${freeUnlocks} free unlocks`, `${freeUnlocks} मुफ़्त अनलॉक`) : t("access to tenant plans", "किराएदार प्लान");
+  const FREE_HINT = allFree ? t("free access to owners' numbers", "मालिकों के नंबर मुफ़्त देखने की सुविधा") : freeUnlocks > 0 ? t(`${freeUnlocks} free unlocks`, `${freeUnlocks} मुफ़्त अनलॉक`) : t("access to tenant plans", "किराएदार प्लान");
   const router = useRouter();
   const [saved, setSaved] = useState(savedInit);
   const [modal, setModal] = useState<null | "enquiry" | "visit" | "report">(null);

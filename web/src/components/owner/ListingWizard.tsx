@@ -8,7 +8,9 @@ import type { Amenity, Category, FurnishingItem, Locality, PhotoLabel } from "@/
 import { shrinkImage } from "@/lib/shrink-image";
 import { Icon } from "../Icon";
 
-type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number; roles?: string[] };
+type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number; roles?: string[];
+  /** False while everything is free (launch): no upgrade prompts. */
+  paidPlans?: boolean };
 
 const STEPS = ["Basics", "Details & rent", "Description", "Photos", "Review"];
 const rupees = (paise: number | null | undefined) => (paise ? String(Math.round(paise / 100)) : "");
@@ -27,7 +29,7 @@ function forOwners(cats: Category[]): Category[] {
   return [...rest.slice(0, at), merged, ...rest.slice(at)];
 }
 
-export function ListingWizard({ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [] }: Props) {
+export function ListingWizard({ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [], paidPlans = true }: Props) {
   const router = useRouter();
   const categories = useMemo(() => forOwners(rawCategories), [rawCategories]);
   const [step, setStep] = useState(initial ? Math.min(startStep, 4) : 0);
@@ -255,9 +257,9 @@ export function ListingWizard({ initial, categories: rawCategories, localities: 
           </>
         )}
 
-        {step === 3 && p && <PhotoManager property={p} onChange={setP} labels={photoLabels} />}
+        {step === 3 && p && <PhotoManager paidPlans={paidPlans} property={p} onChange={setP} labels={photoLabels} />}
 
-        {step === 4 && p && <Review p={p} hasRooms={hasRooms} />}
+        {step === 4 && p && <Review paidPlans={paidPlans} p={p} hasRooms={hasRooms} />}
 
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
@@ -326,7 +328,7 @@ function LocalityPicker({ citySlug, localities, value, onChange, onAdded, error 
   );
 }
 
-function PhotoManager({ property, onChange, labels }: { property: OwnerProperty; onChange: (p: OwnerProperty) => void; labels: PhotoLabel[] }) {
+function PhotoManager({ property, onChange, labels, paidPlans }: { property: OwnerProperty; onChange: (p: OwnerProperty) => void; labels: PhotoLabel[]; paidPlans: boolean }) {
   const [uploading, setUploading] = useState(0);
   const [msg, setMsg] = useState("");
   const images = useMemo(() => property.media.filter((m) => m.type === "image").sort((a, b) => a.sort - b.sort), [property.media]);
@@ -400,7 +402,8 @@ function PhotoManager({ property, onChange, labels }: { property: OwnerProperty;
           <div className="mt-2 flex items-center gap-3 text-sm"><span>✓ Video added</span><button type="button" className="text-red-700 underline" onClick={async () => { await api(`owner/properties/${property.id}/media/${video.id}`, { method: "DELETE" }); await reload(); }}>Remove</button></div>
         ) : property.limits.allow_video ? (
           <label className="btn-outline mt-2 cursor-pointer">Upload video (MP4, up to 50 MB)<input type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => upload(e.target.files, "video")} /></label>
-        ) : <p className="mt-1 text-sm text-ink-500">Available with <Link href={`/owner/plans?listing=${property.id}`} className="text-brand-700 underline">Premium</Link>.</p>}
+        ) : paidPlans ? <p className="mt-1 text-sm text-ink-500">Available with <Link href={`/owner/plans?listing=${property.id}`} className="text-brand-700 underline">Premium</Link>.</p>
+          : <p className="mt-1 text-sm text-ink-500">Video upload is not available yet.</p>}
       </div>
     </div>
   );
@@ -438,7 +441,7 @@ function PhotoLabelPicker({ propertyId, media, labels, onSaved }: { propertyId: 
   );
 }
 
-function Review({ p, hasRooms }: { p: OwnerProperty; hasRooms: boolean }) {
+function Review({ p, hasRooms, paidPlans }: { p: OwnerProperty; hasRooms: boolean; paidPlans: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string[]>([]);
@@ -468,7 +471,7 @@ function Review({ p, hasRooms }: { p: OwnerProperty; hasRooms: boolean }) {
           try { await api(`owner/properties/${p.id}/submit`, { method: "POST" }); router.push("/owner/listings?status=pending"); router.refresh(); }
           catch (e) {
             if (e instanceof ClientApiError) setErr(e.errors ? Object.values(e.errors).flat() : [e.message]);
-            if (e instanceof ClientApiError && e.status === 402) setErr((x) => [...x, "Upgrade to the Business plan for more live listings, or pause another listing."]);
+            if (e instanceof ClientApiError && e.status === 402 && paidPlans) setErr((x) => [...x, "Upgrade to the Business plan for more live listings, or pause another listing."]);
             setBusy(false);
           }
         }}>{busy ? "Submitting…" : "Submit for review"}</button>

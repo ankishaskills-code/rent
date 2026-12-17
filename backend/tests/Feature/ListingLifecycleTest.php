@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 class ListingLifecycleTest extends TestCase
 {
+    protected bool $paidPlans = true;
+
     private User $owner;
 
     protected function setUp(): void
