@@ -80,6 +80,15 @@ class RoommateProfileController extends Controller
             'lifestyle.pets_ok' => ['sometimes', 'boolean'],
             'lifestyle.languages' => ['sometimes', 'array', 'max:5'],
             'lifestyle.languages.*' => ['string', 'max:20'],
+        ], [
+            // Plain words (budgets are stored in paise, so the default messages showed confusing numbers).
+            'display_name.*' => 'Enter your name (2 to 40 letters).',
+            'age.*' => 'Enter your age (18 to 80).',
+            'budget_min.*' => 'Budget from must be between ₹500 and ₹1,00,000.',
+            'budget_max.gte' => '"Budget up to" must be the same as or more than "Budget from".',
+            'budget_max.*' => 'Budget up to must be between ₹500 and ₹1,00,000.',
+            'move_in_when.*' => 'Choose when you want to move in.',
+            'intro.max' => 'Keep the short intro under 600 letters.',
         ]);
 
         if (isset($data['move_in_when'])) {

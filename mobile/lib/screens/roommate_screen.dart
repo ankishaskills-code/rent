@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/api.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/roommate_labels.dart';
@@ -300,6 +301,68 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
   late final homeVillage = TextEditingController(text: i['home_village'] ?? '');
   bool busy = false;
 
+  // Fields that can be wrong, in the order they appear on the form. A wrong one is scrolled to, focused and
+  // shown in red with a plain message, so the person sees exactly what to fix.
+  static const _order = ['display_name', 'age', 'budget_min', 'budget_max', 'move_in_when', 'intro'];
+  final _keys = {for (final k in _order) k: GlobalKey()};
+  final _focus = {for (final k in ['display_name', 'age', 'budget_min', 'budget_max', 'intro']) k: FocusNode()};
+  final errors = <String, String>{};
+
+  @override
+  void dispose() {
+    for (final f in _focus.values) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Digits only, so "5,000" or "₹5000" still read as 5000.
+  int? _num(TextEditingController c) => int.tryParse(c.text.replaceAll(RegExp(r'[^0-9]'), ''));
+
+  String _msg(String field) => switch (field) {
+        'display_name' => context.t('Enter your name (at least 2 letters).', 'अपना नाम लिखें (कम से कम 2 अक्षर)।'),
+        'age' => context.t('Enter your age (18 to 80).', 'अपनी उम्र लिखें (18 से 80)।'),
+        'budget_min' => context.t('Enter "Budget from" between ₹500 and ₹1,00,000.', '"बजट कम से कम" ₹500 से ₹1,00,000 के बीच लिखें।'),
+        'budget_max' => context.t('Enter "Budget up to" between ₹500 and ₹1,00,000.', '"बजट ज़्यादा से ज़्यादा" ₹500 से ₹1,00,000 के बीच लिखें।'),
+        'budget_order' => context.t('"Budget up to" must be the same as or more than "Budget from".', '"बजट ज़्यादा से ज़्यादा", "बजट कम से कम" से कम नहीं हो सकता।'),
+        'move_in_when' => context.t('Choose when you want to move in.', 'कब शिफ़्ट होना है, यह चुनें।'),
+        'intro' => context.t('Keep the short intro under 600 letters.', 'अपने बारे में 600 अक्षरों से कम लिखें।'),
+        _ => context.t('Please check this field.', 'कृपया यह खाना देखें।'),
+      };
+
+  Map<String, String> _check() {
+    final e = <String, String>{};
+    if (name.text.trim().length < 2) e['display_name'] = _msg('display_name');
+    final a = _num(age);
+    if (a == null || a < 18 || a > 80) e['age'] = _msg('age');
+    final lo = _num(bmin), hi = _num(bmax);
+    if (lo == null || lo < 500 || lo > 100000) e['budget_min'] = _msg('budget_min');
+    if (hi == null || hi < 500 || hi > 100000) {
+      e['budget_max'] = _msg('budget_max');
+    } else if (lo != null && hi < lo) {
+      e['budget_max'] = _msg('budget_order');
+    }
+    if (moveIn == null) e['move_in_when'] = _msg('move_in_when');
+    return e;
+  }
+
+  /// Show the errors in red, scroll to the first one, put the cursor there and say what is wrong.
+  void _showErrors(Map<String, String> e) {
+    setState(() => errors..clear()..addAll(e));
+    final first = _order.firstWhere(e.containsKey, orElse: () => '');
+    if (first.isEmpty) return;
+    toast(context, e[first]!, error: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _keys[first]?.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), alignment: 0.2);
+      _focus[first]?.requestFocus();
+    });
+  }
+
+  void _clear(String k) {
+    if (errors.containsKey(k)) setState(() => errors.remove(k));
+  }
+
   Widget choice(String label, String v, List<(String, String)> o, void Function(String) on) => Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [for (final x in o) ChoiceChip(label: Text(x.$2), selected: v == x.$1, onSelected: (_) => setState(() => on(x.$1)))]),
@@ -314,24 +377,34 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
   String? _t(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> save() async {
-    if (moveIn == null) { toast(context, context.t('Please choose when you want to move in.', 'कृपया शिफ़्ट होने का समय चुनें।'), error: true); return; }
+    final problems = _check();
+    if (problems.isNotEmpty) return _showErrors(problems);
     final working = activities.contains('working') || activities.isEmpty, preparing = activities.contains('preparing'), studying = activities.contains('studying');
     final occType = activities.contains('working') ? 'working' : (studying || preparing) ? 'student' : activities.isNotEmpty ? 'other' : occ;
     setState(() => busy = true);
     try {
       await AppScope.read(context).api.put('roommate/profile', {
-        'display_name': name.text.trim(), 'age': int.tryParse(age.text) ?? 0, 'gender': gender, 'looking_for_gender': looking, 'occupation_type': occType,
+        'display_name': name.text.trim(), 'age': _num(age) ?? 0, 'gender': gender, 'looking_for_gender': looking, 'occupation_type': occType,
         'occupation': working ? _t(occupation) : null, 'qualification': qualification, 'qualification_subject': _t(subject), 'activities': activities.toList(),
         'course': studying ? _t(course) : null, 'college': studying ? _t(college) : null,
         'exams': preparing ? exams.toList() : <String>[], 'exam_other': preparing && exams.contains('other') ? _t(examOther) : null, 'coaching': preparing ? _t(coaching) : null,
         'home_state': _t(homeState), 'home_district': _t(homeDistrict), 'home_village': _t(homeVillage),
-        'city_id': (i['city'] as Map?)?['id'] ?? 1, 'budget_min': (int.tryParse(bmin.text) ?? 0) * 100, 'budget_max': (int.tryParse(bmax.text) ?? 0) * 100,
+        'city_id': (i['city'] as Map?)?['id'] ?? 1, 'budget_min': (_num(bmin) ?? 0) * 100, 'budget_max': (_num(bmax) ?? 0) * 100,
         'move_in_when': moveIn, 'sharing_pref': sharing, 'intro': intro.text.trim().isEmpty ? null : intro.text.trim(),
         'has_room': hasRoom, 'is_visible': visible, 'locality_ids': localityIds.toList(),
         'lifestyle': {'food': food, 'smoking': smoking, 'drinking': drinking, 'sleep_schedule': sleep, 'study_hours': studyHours, 'languages': languages.toList(),
           'guests': guests, 'cleanliness': cleanliness, 'pets_ok': petsOk},
       });
       if (mounted) Navigator.pop(context);
+    } on ApiException catch (e) {
+      // The server's own check failed: point at the same fields (in the app's language) when we know them.
+      final known = {for (final k in e.errors.keys) if (_keys.containsKey(k)) k: k == 'budget_max' && (e.errors[k]?.first ?? '').contains('more than') ? _msg('budget_order') : _msg(k)};
+      if (!mounted) return;
+      if (known.isNotEmpty) {
+        _showErrors(known);
+      } else {
+        toast(context, errText(e), error: true);
+      }
     } catch (e) {
       if (mounted) toast(context, errText(e), error: true);
     } finally {
@@ -343,9 +416,11 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(widget.initial == null ? context.t('Create profile', 'प्रोफ़ाइल बनाएँ') : context.t('Edit profile', 'प्रोफ़ाइल बदलें'))),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          TextField(controller: name, decoration: InputDecoration(labelText: context.t('Display name', 'दिखने वाला नाम'))),
+          TextField(key: _keys['display_name'], focusNode: _focus['display_name'], controller: name, onChanged: (_) => _clear('display_name'),
+              decoration: InputDecoration(labelText: context.t('Display name', 'दिखने वाला नाम'), errorText: errors['display_name'])),
           const SizedBox(height: 8),
-          TextField(controller: age, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Age', 'उम्र'), helperText: context.t('Others see an age band only', 'दूसरों को सिर्फ़ उम्र का दायरा (जैसे 21-25) दिखेगा'))),
+          TextField(key: _keys['age'], focusNode: _focus['age'], controller: age, keyboardType: TextInputType.number, onChanged: (_) => _clear('age'),
+              decoration: InputDecoration(labelText: context.t('Age', 'उम्र'), errorText: errors['age'], helperText: context.t('Others see an age band only', 'दूसरों को सिर्फ़ उम्र का दायरा (जैसे 21-25) दिखेगा'))),
           choice(context.t('Gender', 'लिंग'), gender, [('male', context.t('Male', 'पुरुष')), ('female', context.t('Female', 'महिला')), ('other', context.t('Other', 'अन्य'))], (v) => gender = v),
           choice(context.t('Live with', 'किसके साथ रहना है'), looking, [('any', context.t('Anyone', 'कोई भी')), ('male', context.t('Male only', 'सिर्फ़ पुरुष')), ('female', context.t('Female only', 'सिर्फ़ महिला'))], (v) => looking = v),
           _Section(context.t('Studies & work', 'पढ़ाई और काम'), optional: true),
@@ -373,8 +448,16 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
           Text(context.t('🔒 Others see only your district and state. Your village shows only after you both accept the connection.', '🔒 दूसरों को सिर्फ़ ज़िला और राज्य दिखेगा। गाँव का नाम तभी दिखेगा जब आप दोनों जुड़ना स्वीकार करें।'), style: const TextStyle(color: Brand.muted, fontSize: 12)),
           _Section(context.t('What you are looking for', 'आपको क्या चाहिए')),
           const SizedBox(height: 12),
-          Row(children: [Expanded(child: TextField(controller: bmin, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Budget from ₹', 'बजट कम से कम ₹')))), const SizedBox(width: 12), Expanded(child: TextField(controller: bmax, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: context.t('Budget up to ₹', 'बजट ज़्यादा से ज़्यादा ₹'))))]),
-          choice(context.t('When do you want to move in?', 'कब शिफ़्ट होना है?'), moveIn ?? '', [for (final x in rmMoveIn) (x.$1, context.hi ? x.$3 : x.$2)], (v) => moveIn = v),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: TextField(key: _keys['budget_min'], focusNode: _focus['budget_min'], controller: bmin, keyboardType: TextInputType.number, onChanged: (_) => _clear('budget_min'),
+                decoration: InputDecoration(labelText: context.t('Budget from ₹', 'बजट कम से कम ₹'), errorText: errors['budget_min'], errorMaxLines: 3))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(key: _keys['budget_max'], focusNode: _focus['budget_max'], controller: bmax, keyboardType: TextInputType.number, onChanged: (_) => _clear('budget_max'),
+                decoration: InputDecoration(labelText: context.t('Budget up to ₹', 'बजट ज़्यादा से ज़्यादा ₹'), errorText: errors['budget_max'], errorMaxLines: 3))),
+          ]),
+          Padding(padding: const EdgeInsets.only(top: 4), child: Text(context.t('Monthly rent you can pay, ₹500 to ₹1,00,000', 'महीने का किराया जो आप दे सकते हैं, ₹500 से ₹1,00,000'), style: const TextStyle(fontSize: 12, color: Brand.muted))),
+          KeyedSubtree(key: _keys['move_in_when'], child: choice(context.t('When do you want to move in?', 'कब शिफ़्ट होना है?'), moveIn ?? '', [for (final x in rmMoveIn) (x.$1, context.hi ? x.$3 : x.$2)], (v) { moveIn = v; errors.remove('move_in_when'); })),
+          if (errors['move_in_when'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(errors['move_in_when']!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12))),
           choice(context.t('Room', 'कमरा'), sharing, [('any', context.t('Either', 'कोई भी')), ('shared', context.t('Shared OK', 'साझा चलेगा')), ('private', context.t('Private only', 'सिर्फ़ अलग कमरा'))], (v) => sharing = v),
           if (localities.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(context.t('Preferred localities (up to 5 — leave empty for any)', 'पसंदीदा मोहल्ले (5 तक — कोई भी चलेगा तो खाली छोड़ें)'), style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -398,7 +481,8 @@ class _RoommateProfileFormState extends State<RoommateProfileForm> {
           SwitchListTile(contentPadding: EdgeInsets.zero, value: visible, onChanged: (v) => setState(() => visible = v),
               title: Text(context.t('Show my profile to others', 'मेरी प्रोफ़ाइल दूसरों को दिखाएँ'))),
           const SizedBox(height: 12),
-          TextField(controller: intro, maxLines: 3, maxLength: 600, decoration: InputDecoration(labelText: context.t('Short intro', 'अपने बारे में थोड़ा'))),
+          TextField(key: _keys['intro'], focusNode: _focus['intro'], controller: intro, maxLines: 3, maxLength: 600, onChanged: (_) => _clear('intro'),
+              decoration: InputDecoration(labelText: context.t('Short intro', 'अपने बारे में थोड़ा'), errorText: errors['intro'])),
         ]),
         bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.all(12), child: FilledButton(onPressed: busy ? null : save, child: Text(busy ? context.t('Saving…', 'सेव हो रहा है…') : context.t('Save & see matches', 'सेव करें और मैच देखें'))))),
       );

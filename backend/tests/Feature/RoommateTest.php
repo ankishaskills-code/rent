@@ -124,6 +124,18 @@ class RoommateTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson('/api/v1/roommate/matches')->assertStatus(409);
     }
 
+    public function test_validation_messages_are_in_plain_rupees(): void
+    {
+        $u = User::factory()->withRole('tenant')->create();
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload(['budget_min' => 30000, 'budget_max' => 20000, 'age' => 12]))
+            ->assertStatus(422)
+            ->assertJsonPath('errors.budget_min.0', 'Budget from must be between ₹500 and ₹1,00,000.')
+            ->assertJsonPath('errors.budget_max.0', 'Budget up to must be between ₹500 and ₹1,00,000.')
+            ->assertJsonPath('errors.age.0', 'Enter your age (18 to 80).');
+        $this->actingAs($u)->putJson('/api/v1/roommate/profile', $this->profilePayload(['budget_min' => 500000, 'budget_max' => 300000]))
+            ->assertJsonPath('errors.budget_max.0', '"Budget up to" must be the same as or more than "Budget from".');
+    }
+
     public function test_owners_cannot_use_roommate_matching_to_skip_the_listing_unlock(): void
     {
         $seeker = $this->userWithProfile();

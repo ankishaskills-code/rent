@@ -32,6 +32,7 @@ void main() {
     await t.tap(find.text('Save & see matches'));
     await t.pump();
     expect(be.requests.where((r) => r.method == 'PUT'), isEmpty);
+    expect(find.text('Choose when you want to move in.'), findsWidgets); // shown in red under the choice
 
     Future<void> tapText(String s) async {
       await t.tap(find.text(s));
@@ -134,5 +135,40 @@ void main() {
     expect(find.text('📚 एसएससी की तैयारी'), findsOneWidget);
     expect(find.text('✓ दोनों SSC की तैयारी कर रहे हैं'), findsOneWidget);
     expect(await state.api.pref('rm_lang'), 'hi');
+  });
+
+  testWidgets('Wrong fields are shown in red with plain rupees, and the cursor goes to the first one', (t) async {
+    final be = FakeBackend()
+      ..on('PUT roommate/profile', (_) => (201, {'data': {}}))
+      ..on('GET cities/lakhimpur-kheri/localities', (_) => (200, {'data': []}));
+    t.view.physicalSize = const Size(1080, 15000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    final state = AppState(Api(client: be.client));
+    await t.pumpWidget(AppScope(state: state, child: MaterialApp(theme: buildTheme(), home: const RoommateProfileForm())));
+    await t.pumpAndSettle();
+
+    await t.enterText(find.widgetWithText(TextField, 'Display name'), 'Raj');
+    await t.enterText(find.widgetWithText(TextField, 'Budget from ₹'), '200');
+    await t.tap(find.text('Next month'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Save & see matches'));
+    await t.pumpAndSettle();
+
+    expect(be.requests.where((r) => r.method == 'PUT'), isEmpty);
+    expect(find.text('Enter your age (18 to 80).'), findsWidgets);
+    expect(find.text('Enter "Budget from" between ₹500 and ₹1,00,000.'), findsOneWidget);
+    // Age is the first wrong field, so the cursor is there.
+    final ageField = t.widget<TextField>(find.widgetWithText(TextField, 'Age'));
+    expect(ageField.focusNode!.hasFocus, isTrue);
+
+    // Typing fixes clear the red text; "5,000" style numbers are fine.
+    await t.enterText(find.widgetWithText(TextField, 'Age'), '22');
+    await t.enterText(find.widgetWithText(TextField, 'Budget from ₹'), '2,500');
+    await t.tap(find.text('Save & see matches'));
+    await t.pumpAndSettle();
+    final body = jsonDecode(be.requests.firstWhere((r) => r.method == 'PUT').body) as Map;
+    expect(body['budget_min'], 250000);
+    expect(body['age'], 22);
   });
 }
