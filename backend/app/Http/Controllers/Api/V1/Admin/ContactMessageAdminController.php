@@ -23,7 +23,8 @@ class ContactMessageAdminController extends Controller
             'data' => $page->getCollection()->map(fn (ContactMessage $m) => [
                 'id' => $m->id, 'name' => $m->name, 'phone' => $m->phone, 'email' => $m->email,
                 'topic' => $m->topic, 'topic_name' => ContactMessage::TOPICS[$m->topic] ?? $m->topic,
-                'message' => $m->message, 'status' => $m->status, 'reply_note' => $m->reply_note,
+                'message' => $m->message, 'rating' => $m->rating,
+                'source' => $m->source, 'source_name' => ContactMessage::SOURCES[$m->source] ?? null, 'status' => $m->status, 'reply_note' => $m->reply_note,
                 'user' => $m->user ? ['id' => $m->user->id, 'name' => $m->user->name] : null,
                 'handled_by' => $m->handler?->name, 'handled_at' => $m->handled_at, 'created_at' => $m->created_at,
             ])->values(),

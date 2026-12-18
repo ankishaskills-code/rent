@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getPaidPlans } from "@/lib/catalog";
 import { apiGet } from "@/lib/api";
 import { PageHeader, Stat } from "@/components/dash/Shell";
+import { SuggestionBox } from "@/components/SuggestionBox";
 
 type D = {
   listings: Record<"total" | "active" | "pending" | "draft" | "paused" | "rented" | "rejected" | "expired", number>;
@@ -44,6 +45,7 @@ export default async function OwnerHome() {
           {d.listings.expired > 0 && <p>• {d.listings.expired} listing(s) expired — <Link className="text-brand-700 underline" href="/owner/listings?status=expired">renew</Link></p>}
         </div>
       )}
+      <SuggestionBox source="web_account" signedIn className="mt-6 max-w-2xl" />
     </>
   );
 }

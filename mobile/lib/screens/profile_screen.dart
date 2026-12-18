@@ -7,6 +7,7 @@ import '../services/app_update.dart';
 import '../core/theme.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
+import '../widgets/suggestion_box.dart';
 import 'activity_screens.dart';
 import 'alerts_screen.dart';
 import 'login_screen.dart';
@@ -69,6 +70,13 @@ class ProfileScreen extends StatelessWidget {
         const Divider(),
         item(Icons.settings_outlined, context.t('Settings & privacy', 'सेटिंग्स और प्राइवेसी'), const SettingsScreen()),
         item(Icons.support_agent, context.t('Help & contact us', 'मदद और संपर्क'), const HelpScreen()),
+        ListTile(
+          leading: const Icon(Icons.lightbulb_outline, color: Brand.teal),
+          title: Text(context.t('Suggestion box', 'सुझाव पेटी')),
+          subtitle: Text(context.t('Tell us how we can do better', 'बताइए हम क्या बेहतर करें')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => SuggestionSheet.open(context, source: 'app_account'),
+        ),
         if (app.updateChecker != null) const UpdateTile(),
         ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: Text(context.t('Log out', 'लॉग आउट'), style: TextStyle(color: Colors.red)), onTap: () => app.logout()),
       ]),

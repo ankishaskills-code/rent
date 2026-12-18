@@ -3,6 +3,7 @@ import { apiGet, getMe } from "@/lib/api";
 import { DEFAULT_CITY } from "@/lib/config";
 import { PageHeader, Stat } from "@/components/dash/Shell";
 import { getTx } from "@/lib/tx";
+import { SuggestionBox } from "@/components/SuggestionBox";
 
 type Counts = { saved: number; recently_viewed: number; open_enquiries: number; upcoming_visits: number; unread_messages: number; unread_notifications: number; roommate_requests: number };
 
@@ -24,6 +25,7 @@ export default async function DashboardHome() {
         <Link href={`/${DEFAULT_CITY}/property-for-rent`} className="card p-5 hover:border-brand-200"><p className="font-semibold">{t("Continue searching →", "खोज जारी रखें →")}</p><p className="mt-1 text-sm text-ink-500">{t("Rooms, flats, PGs and hostels in Lakhimpur Kheri.", "लखीमपुर खीरी में कमरे, फ़्लैट, पीजी और हॉस्टल।")}</p></Link>
         <Link href="/dashboard/roommate" className="card p-5 hover:border-brand-200"><p className="font-semibold">{t("Find a roommate →", "रूममेट खोजें →")}</p><p className="mt-1 text-sm text-ink-500">{t("See compatible people and the reasons behind each score.", "मेल खाते लोग और हर स्कोर की वजह देखें।")}</p></Link>
       </div>
+      <SuggestionBox source="web_account" signedIn className="mt-6 max-w-2xl" />
     </>
   );
 }

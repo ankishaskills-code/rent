@@ -15,13 +15,20 @@ class ContactMessage extends Model
         'payment' => 'Payment or plan',
         'fraud' => 'Report fraud or a fake listing',
         'feedback' => 'Idea or feedback',
+        'suggestion' => 'Suggestion box',
     ];
 
-    protected $fillable = ['user_id', 'name', 'phone', 'email', 'topic', 'message', 'status', 'reply_note', 'handled_by', 'handled_at'];
+    /** Where a suggestion-box message was sent from. */
+    public const SOURCES = [
+        'web_home' => 'Website home', 'web_account' => 'Website account',
+        'app_home' => 'App home', 'app_account' => 'App account',
+    ];
+
+    protected $fillable = ['user_id', 'name', 'phone', 'email', 'topic', 'message', 'rating', 'source', 'status', 'reply_note', 'handled_by', 'handled_at'];
 
     protected function casts(): array
     {
-        return ['handled_at' => 'datetime'];
+        return ['handled_at' => 'datetime', 'rating' => 'integer'];
     }
 
     public function user(): BelongsTo

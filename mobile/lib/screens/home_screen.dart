@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/common.dart';
 import '../widgets/listing_carousel.dart';
+import '../widgets/suggestion_box.dart';
 import 'listing_screen.dart';
 import 'help_screen.dart';
 import 'login_screen.dart';
@@ -204,6 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+          const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: SuggestionCard()),
           Padding(
             padding: EdgeInsets.all(16),
             child: Card(child: Padding(padding: EdgeInsets.all(16), child: Text(context.t('🛡️  Never pay a token or deposit before visiting and meeting the owner. A Verified badge confirms identity only.', '🛡️  जगह देखे और मालिक से मिले बिना कभी टोकन या डिपॉज़िट न दें। \'सत्यापित\' बैज सिर्फ़ पहचान की पुष्टि करता है।'), style: TextStyle(color: Color(0xFF374151))))),

@@ -10,6 +10,8 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { HeroArt } from "@/components/HeroArt";
 import { LogoMark } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
+import { SuggestionBox } from "@/components/SuggestionBox";
+import { getToken } from "@/lib/session";
 
 export const revalidate = 60;
 
@@ -237,6 +239,10 @@ export default async function HomePage() {
           </ul>
           <Link href="/info/safety" className="mt-4 inline-flex text-sm font-semibold text-brand-700 hover:underline">{tt("Read safety tips →", "सुरक्षा सलाह पढ़ें →")}</Link>
         </div>
+      </section>
+
+      <section className="container-page mt-12 max-w-2xl" id="suggestions">
+        <SuggestionBox source="web_home" signedIn={!!(await getToken())} />
       </section>
     </>
   );

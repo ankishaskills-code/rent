@@ -56,6 +56,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     // "Contact us" form (login optional)
     Route::get('contact/topics', [Support\ContactMessageController::class, 'topics']);
     Route::post('contact', [Support\ContactMessageController::class, 'store'])->middleware('throttle:engage');
+    Route::post('suggestions', [Support\ContactMessageController::class, 'suggest'])->middleware('throttle:engage');
 
     // Authentication
     Route::prefix('auth')->group(function () {
