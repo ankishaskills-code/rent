@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPaidPlans } from "@/lib/catalog";
-import { apiGet } from "@/lib/api";
+import { apiGet, getMe } from "@/lib/api";
 import { dateIN, inr } from "@/lib/format";
 import type { OwnerProperty } from "@/lib/owner-types";
 import { Action } from "@/components/dash/Action";
@@ -15,6 +15,12 @@ export default async function MyListings({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="My listings" sub={`${r.meta.active_listings_used} of ${r.meta.active_listings_limit ?? "∞"} live listings used`} action={<Link href="/owner/listings/new" className="btn-accent">+ Add listing</Link>} />
+      {(await getMe())?.profile_hidden && (
+        <div role="status" className="card mb-4 border-amber-300 bg-amber-50 p-4 text-sm">
+          <p className="font-semibold">Your profile is hidden</p>
+          <p className="text-ink-700">No one can see these listings. <Link href="/dashboard/profile" className="font-semibold text-brand-700 underline">Show my profile again</Link></p>
+        </div>
+      )}
       <div className="mb-4 flex gap-1 overflow-x-auto pb-1">
         {TABS.map((t) => <Link key={t} href={t ? `?status=${t}` : "?"} className={`chip shrink-0 capitalize ${status === t ? "bg-brand-600 text-white" : ""}`}>{t || "All"}</Link>)}
       </div>

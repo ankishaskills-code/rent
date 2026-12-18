@@ -7,7 +7,7 @@ import { PageHeader, Stat, StatusBadge } from "@/components/dash/Shell";
 import Link from "next/link";
 import { QuickForm } from "@/components/admin/QuickForm";
 
-type U = { id: number; name: string | null; phone: string; email: string | null; status: string; suspension_reason: string | null; roles: string[]; created_at: string; last_login_at: string | null;
+type U = { id: number; name: string | null; phone: string; email: string | null; status: string; profile_hidden?: boolean; suspension_reason: string | null; roles: string[]; created_at: string; last_login_at: string | null;
   same_phone: { id: number; name: string | null; phone: string; status: string; created_at: string }[];
   owner_profile: { type: string; business_name: string | null; verification_status: string } | null; counts: { properties: number; active_properties: number; enquiries_sent: number; reports_against: number } };
 
@@ -21,7 +21,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
   return (
     <>
       <PageHeader title={u.name ?? `User #${u.id}`} sub={`+${u.phone}${u.email ? ` · ${u.email}` : ""} · joined ${dateIN(u.created_at)}`} />
-      <div className="mb-4 flex flex-wrap items-center gap-2"><StatusBadge status={u.status} />{u.roles.map((x) => <span key={x} className="chip">{x}</span>)}{u.owner_profile && <span className="chip">verification: {u.owner_profile.verification_status}</span>}</div>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><StatusBadge status={u.status} />{u.profile_hidden && <span className="chip bg-amber-100 text-amber-900">hidden by user</span>}{u.roles.map((x) => <span key={x} className="chip">{x}</span>)}{u.owner_profile && <span className="chip">verification: {u.owner_profile.verification_status}</span>}</div>
       {u.same_phone.length > 0 && (
         <section className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
           <p className="font-bold text-amber-900">📱 Same phone: {u.same_phone.length} other account{u.same_phone.length === 1 ? "" : "s"} used this phone</p>

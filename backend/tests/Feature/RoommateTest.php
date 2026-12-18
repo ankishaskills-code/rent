@@ -243,6 +243,21 @@ class RoommateTest extends TestCase
         $this->assertSame(0, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
     }
 
+    public function test_hidden_profile_leaves_matches_and_comes_back(): void
+    {
+        $me = $this->userWithProfile();
+        $other = $this->userWithProfile([], 'Rohit Kumar');
+        $this->assertSame(1, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
+
+        $this->actingAs($other)->patchJson('/api/v1/me', ['profile_hidden' => true])->assertOk()->assertJsonPath('data.profile_hidden', true);
+        app('auth')->forgetGuards();
+        $this->assertSame(0, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
+        $this->assertNotNull($other->fresh()->roommateProfile, 'nothing is deleted');
+
+        $other->fresh()->forceFill(['profile_hidden' => false])->save();
+        $this->assertSame(1, $this->actingAs($me)->getJson('/api/v1/roommate/matches')->json('meta.total'));
+    }
+
     public function test_background_move_in_choice_and_village_privacy(): void
     {
         $bg = ['move_in_when' => 'next_month', 'move_in_date' => null, 'qualification' => 'graduate', 'qualification_subject' => 'BSc Maths',

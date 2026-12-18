@@ -32,6 +32,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'profile_hidden' => 'boolean',
             'also_tenant' => 'boolean',
             'phone_verified_at' => 'datetime',
             'email_verified_at' => 'datetime',
@@ -69,13 +70,19 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         // Keep listings' owner_hidden flag in sync so public search needn't join users.
+        // Also covers "Hide my profile" (profile_hidden): the user's listings go off the site, nothing is deleted.
         $sync = function (User $u) {
-            Property::withTrashed()->where('user_id', $u->id)
-                ->update(['owner_hidden' => $u->status !== self::STATUS_ACTIVE || $u->trashed()]);
+            Property::withTrashed()->where('user_id', $u->id)->update(['owner_hidden' => $u->hidesListings()]);
         };
-        static::saved(fn (User $u) => $u->wasChanged('status') && $sync($u));
+        static::saved(fn (User $u) => ($u->wasChanged('status') || $u->wasChanged('profile_hidden')) && $sync($u));
         static::deleted($sync);
         static::restored($sync);
+    }
+
+    /** Whether this user's listings must stay off the public site. */
+    public function hidesListings(): bool
+    {
+        return $this->status !== self::STATUS_ACTIVE || $this->trashed() || (bool) $this->profile_hidden;
     }
 
     public function properties(): HasMany

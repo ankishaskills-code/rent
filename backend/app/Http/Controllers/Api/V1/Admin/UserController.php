@@ -116,7 +116,7 @@ class UserController extends Controller
     private function present(User $u): array
     {
         return [
-            'id' => $u->id, 'name' => $u->name, 'phone' => $u->phone, 'email' => $u->email, 'status' => $u->status,
+            'id' => $u->id, 'name' => $u->name, 'phone' => $u->phone, 'email' => $u->email, 'status' => $u->status, 'profile_hidden' => (bool) $u->profile_hidden,
             'suspension_reason' => $u->suspension_reason, 'roles' => $u->roles->pluck('name'),
             'verification_status' => $u->relationLoaded('ownerProfile') ? $u->ownerProfile?->verification_status : null,
             'last_login_at' => $u->last_login_at, 'deletion_requested_at' => $u->deletion_requested_at, 'created_at' => $u->created_at,

@@ -115,6 +115,8 @@ export function ProfileForms({ me, sessions, blocks }: { me: Me; sessions: Sessi
         </div>
       )}
 
+      <HideProfile hidden={!!me.profile_hidden} />
+
       <div className="card border-red-200 p-5">
         <h2 className="font-bold text-red-800">{t("Delete account", "खाता हटाएँ")}</h2>
         <p className="mt-1 text-sm text-ink-700">{t("Your listings are hidden immediately and your data is permanently removed after 30 days. Log in again before then to cancel.", "आपकी प्रॉपर्टी तुरंत छिप जाएँगी और 30 दिन बाद आपका डेटा हमेशा के लिए हट जाएगा। रद्द करने के लिए उससे पहले दोबारा लॉग इन करें।")}</p>
@@ -125,6 +127,26 @@ export function ProfileForms({ me, sessions, blocks }: { me: Me; sessions: Sessi
           window.location.href = "/";
         }}>{t("Request account deletion", "खाता हटाने का अनुरोध करें")}</button>
       </div>
+    </div>
+  );
+}
+
+/** "Hide my profile": listings and roommate profile go off the site; nothing is deleted and it can be undone any time. */
+function HideProfile({ hidden }: { hidden: boolean }) {
+  const { t } = useTx();
+  const s = useSubmit();
+  return (
+    <div className={`card p-5 ${hidden ? "border-amber-300 bg-amber-50" : ""}`}>
+      <h2 className="font-bold">{t("Hide my profile", "मेरी प्रोफ़ाइल छिपाएँ")}</h2>
+      <p className="mt-1 text-sm text-ink-700">{hidden
+        ? t("Your profile is hidden: your listings and roommate profile are not shown to anyone. Nothing is deleted.", "आपकी प्रोफ़ाइल छिपी हुई है: आपकी लिस्टिंग और रूममेट प्रोफ़ाइल किसी को नहीं दिख रही। कुछ भी डिलीट नहीं हुआ।")
+        : t("Take your listings and roommate profile off the site without deleting anything. You can still log in, chat and edit, and show them again any time.", "कुछ भी डिलीट किए बिना अपनी लिस्टिंग और रूममेट प्रोफ़ाइल साइट से हटा दें। आप लॉग इन, चैट और बदलाव कर सकते हैं, और जब चाहें फिर से दिखा सकते हैं।")}</p>
+      <button type="button" disabled={s.busy} className={`mt-3 ${hidden ? "btn-primary" : "btn-outline"}`} onClick={() => {
+        if (!hidden && !window.confirm(t("Hide your profile? Your listings and roommate profile will not be shown to anyone.", "अपनी प्रोफ़ाइल छिपाएँ? आपकी लिस्टिंग और रूममेट प्रोफ़ाइल किसी को नहीं दिखेगी।"))) return;
+        s.run(() => api("me", { method: "PATCH", body: { profile_hidden: !hidden } }),
+          hidden ? t("Your profile is visible again.", "आपकी प्रोफ़ाइल फिर से दिख रही है।") : t("Your profile is hidden.", "आपकी प्रोफ़ाइल छिप गई है।"));
+      }}>{hidden ? t("Show my profile again", "प्रोफ़ाइल फिर से दिखाएँ") : t("Hide my profile", "प्रोफ़ाइल छिपाएँ")}</button>
+      {s.msg && <p role={s.err ? "alert" : "status"} className={`mt-2 text-sm ${s.err ? "text-red-700" : "text-brand-700"}`}>{s.msg}</p>}
     </div>
   );
 }

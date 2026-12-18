@@ -77,6 +77,12 @@ class Property extends Model
 
     protected static function booted(): void
     {
+        // A listing added by someone whose profile is hidden (or account suspended) starts hidden too.
+        static::creating(function (Property $p) {
+            if ($p->user_id && ($owner = User::withTrashed()->find($p->user_id))) {
+                $p->owner_hidden = $owner->hidesListings();
+            }
+        });
         static::saving(function (Property $p) {
             $p->sort_rank = $p->computeSortRank();
             if ($p->isDirty('title') || ! $p->slug) {

@@ -72,6 +72,28 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.suspended', 'actor_id' => $this->admin->id, 'subject_id' => $owner->id]);
     }
 
+    public function test_user_can_hide_own_profile_without_losing_data(): void
+    {
+        $owner = User::factory()->withRole('owner')->create();
+        $p = Property::factory()->active()->create(['user_id' => $owner->id]);
+
+        $this->actingAs($owner)->patchJson('/api/v1/me', ['profile_hidden' => true])->assertOk()->assertJsonPath('data.profile_hidden', true);
+        app('auth')->forgetGuards();
+        $this->getJson('/api/v1/properties')->assertJsonCount(0, 'data');
+        $this->getJson("/api/v1/properties/{$p->public_id}")->assertNotFound();
+        // The owner still sees and manages everything; nothing is deleted.
+        $this->actingAs($owner)->getJson("/api/v1/properties/{$p->public_id}")->assertOk()->assertJsonPath('meta.is_public', false);
+        $this->assertSame('active', $p->fresh()->status);
+
+        // A listing added while hidden stays hidden too.
+        $new = Property::factory()->active()->create(['user_id' => $owner->id]);
+        $this->assertTrue((bool) $new->fresh()->owner_hidden);
+
+        $this->actingAs($owner)->patchJson('/api/v1/me', ['profile_hidden' => false])->assertJsonPath('data.profile_hidden', false);
+        app('auth')->forgetGuards();
+        $this->getJson('/api/v1/properties')->assertJsonCount(2, 'data');
+    }
+
     public function test_deletion_requested_owner_listings_are_hidden(): void
     {
         $p = Property::factory()->active()->create();

@@ -62,6 +62,15 @@ class _OwnerListingsScreenState extends State<OwnerListingsScreen> {
         child: rows == null
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
+                if (AppScope.of(context).me?.profileHidden == true)
+                  Card(
+                    color: Colors.orange.shade50,
+                    child: ListTile(
+                      leading: Icon(Icons.visibility_off_outlined, color: Colors.orange.shade800),
+                      title: Text(context.t('Your profile is hidden', 'आपकी प्रोफ़ाइल छिपी हुई है'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: Text(context.t('No one can see these listings. Turn off “Hide my profile” in Settings & privacy to show them again.', 'ये लिस्टिंग किसी को नहीं दिख रहीं। फिर से दिखाने के लिए सेटिंग्स और प्राइवेसी में “मेरी प्रोफ़ाइल छिपाएँ” बंद करें।')),
+                    ),
+                  ),
                 Text('${meta['active_listings_used']} of ${meta['active_listings_limit'] ?? '∞'} live listings used (${meta['plan']} plan)', style: const TextStyle(color: Brand.muted)),
                 const SizedBox(height: 8),
                 if (rows!.isEmpty) EmptyState(icon: Icons.apartment, title: context.t('No listings yet', 'अभी कोई लिस्टिंग नहीं'), text: context.t('Tap “Add listing” to post your first property.', 'अपनी पहली प्रॉपर्टी पोस्ट करने के लिए “लिस्टिंग जोड़ें” दबाएँ।')),

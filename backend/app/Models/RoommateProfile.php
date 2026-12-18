@@ -75,7 +75,7 @@ class RoommateProfile extends Model
     public function scopeDiscoverable(Builder $q): Builder
     {
         return $q->where('is_visible', true)->where('status', 'active')
-            ->whereHas('user', fn ($u) => $u->where('status', User::STATUS_ACTIVE))
+            ->whereHas('user', fn ($u) => $u->where('status', User::STATUS_ACTIVE)->where('profile_hidden', false))
             ->whereDoesntHave('user.roles', fn ($r) => $r->whereIn('name', self::LISTER_ROLES));
     }
 

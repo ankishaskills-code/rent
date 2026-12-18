@@ -30,6 +30,7 @@ class ProfileController extends Controller
             'name' => ['sometimes', 'required', 'string', 'min:2', 'max:80'],
             'email' => ['sometimes', 'nullable', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
             'locale' => ['sometimes', Rule::in(['en', 'hi'])],
+            'profile_hidden' => ['sometimes', 'boolean'],
             'tenant_profile.gender' => ['sometimes', 'nullable', Rule::in(['male', 'female', 'other'])],
             'tenant_profile.occupation' => ['sometimes', 'nullable', 'string', 'max:100'],
             'tenant_profile.occupation_type' => ['sometimes', 'nullable', Rule::in(['student', 'working', 'other'])],
@@ -44,7 +45,11 @@ class ProfileController extends Controller
             if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
                 $user->email_verified_at = null;
             }
-            $user->fill(collect($data)->only(['name', 'email', 'locale'])->all())->save();
+            $user->fill(collect($data)->only(['name', 'email', 'locale'])->all());
+            if (array_key_exists('profile_hidden', $data)) {
+                $user->profile_hidden = (bool) $data['profile_hidden'];
+            }
+            $user->save();
 
             if (isset($data['tenant_profile'])) {
                 $user->tenantProfile()->updateOrCreate(['user_id' => $user->id], $data['tenant_profile']);

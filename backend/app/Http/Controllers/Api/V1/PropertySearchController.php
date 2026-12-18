@@ -94,7 +94,7 @@ class PropertySearchController extends Controller
 
         $viewer = $request->user('sanctum');
         $isPublic = $property->status === Property::ACTIVE && (! $property->expires_at || $property->expires_at->isFuture())
-            && $property->owner->status === \App\Models\User::STATUS_ACTIVE;
+            && ! $property->owner_hidden && $property->owner->status === \App\Models\User::STATUS_ACTIVE;
         if (! $isPublic && ! ($viewer && ($viewer->id === $property->user_id || $viewer->can('listings.view')))) {
             abort(404);
         }

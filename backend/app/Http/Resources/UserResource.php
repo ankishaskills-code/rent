@@ -18,6 +18,7 @@ class UserResource extends JsonResource
             'avatar_url' => $this->avatar_path ? \Storage::disk('public')->url($this->avatar_path) : null,
             'locale' => $this->locale,
             'status' => $this->status,
+            'profile_hidden' => (bool) $this->profile_hidden,
             'has_password' => $this->password !== null,
             'roles' => $this->getRoleNames()->values(),
             // Signed up as "looking for a roommate", or has made a roommate profile: shown as a roommate, not a tenant.

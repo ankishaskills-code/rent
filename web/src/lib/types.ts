@@ -73,7 +73,7 @@ export type Plan = { code: string; name: string; scope: string; description: str
 
 export type Me = {
   id: number; name: string | null; phone: string; email: string | null; avatar_url: string | null; locale: string;
-  status: string; has_password: boolean; roles: string[]; permissions?: string[];
+  status: string; profile_hidden?: boolean; has_password: boolean; roles: string[]; permissions?: string[];
   owner_profile: { type: string; business_name: string | null; verification_status: string; gstin: string | null; rera_number: string | null; about: string | null } | null;
   tenant_profile: { gender: string | null; occupation: string | null; occupation_type: string | null; preferred_city_id: number | null } | null;
 };

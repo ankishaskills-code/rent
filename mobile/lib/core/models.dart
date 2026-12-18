@@ -140,6 +140,7 @@ class Me {
         lookingForRoommate = j['looking_for_roommate'] == true,
         seekerTypes = (j['seeker_types'] as List?)?.map((e) => '$e').toList(),
         needsTenantRegistration = j['needs_tenant_registration'] == true,
+        profileHidden = j['profile_hidden'] == true,
         verificationStatus = _s(_m(j['owner_profile'])['verification_status']);
   final int id;
   final String? name, email, verificationStatus;
@@ -151,6 +152,8 @@ class Me {
   final List<String>? seekerTypes;
   /// Signed up only for a roommate: asked "also register as a tenant?" before contacting an owner.
   final bool needsTenantRegistration;
+  /// "Hide my profile": listings and roommate profile are off the site; nothing is deleted.
+  final bool profileHidden;
   bool get isOwner => roles.any((r) => const ['owner', 'pg_owner', 'agent'].contains(r));
   bool get isAdmin => roles.any((r) => r == 'admin' || r == 'super_admin');
 
