@@ -4,7 +4,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { apiGetOrNull, getMe } from "@/lib/api";
-import { BRAND, SITE_URL } from "@/lib/config";
+import { BRAND, OG_IMAGE, SITE_URL } from "@/lib/config";
 import { dateIN, furnishingLabel, genderLabel, inr, monthsLabel, tenantLabel, inrShort } from "@/lib/format";
 import { Breadcrumbs } from "@/lib/seo-page";
 import { getToken } from "@/lib/session";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
     description: desc,
     alternates: { canonical: `${SITE_URL}${p.url_path}` },
     robots: r.meta.is_public ? undefined : { index: false },
-    openGraph: { title: p.title, description: desc, url: `${SITE_URL}${p.url_path}`, images: p.thumbnail?.large ? [{ url: p.thumbnail.large }] : undefined },
+    openGraph: { title: p.title, description: desc, url: `${SITE_URL}${p.url_path}`, images: p.thumbnail?.large ? [{ url: p.thumbnail.large }] : [OG_IMAGE] },
   };
 }
 

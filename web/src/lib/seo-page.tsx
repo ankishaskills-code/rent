@@ -2,7 +2,7 @@ import "server-only";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet, apiGetOrNull } from "./api";
-import { SEO_MIN_LISTINGS, SITE_URL } from "./config";
+import { OG_IMAGE, SEO_MIN_LISTINGS, SITE_URL } from "./config";
 import type { Paginated, PropertyCard } from "./types";
 
 /** Live-inventory count for a preset — decides whether a landing page is indexable. */
@@ -23,7 +23,7 @@ export async function landingMetadata(path: string, title: string, description: 
     description: o?.description ?? description,
     alternates: { canonical: o?.canonical ?? `${SITE_URL}${path}` },
     robots: indexable ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { title: o?.title ?? title, description: o?.description ?? description, url: `${SITE_URL}${path}` },
+    openGraph: { title: o?.title ?? title, description: o?.description ?? description, url: `${SITE_URL}${path}`, images: [OG_IMAGE] },
   };
 }
 

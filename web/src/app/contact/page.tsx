@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { ContactForm } from "@/components/ContactForm";
 import { getTx } from "@/lib/tx";
 
-export const metadata: Metadata = { title: "Contact us", description: "Get help with RentMyGhar — WhatsApp us or send a message. We reply within 1 working day." };
+export const metadata: Metadata = { title: "Contact us", description: "Get help with RentMyGhar — WhatsApp us or send a message. We reply within 1 working day.", alternates: { canonical: "/contact" } };
 
 export default async function ContactPage() {
   const [support, topics, me] = await Promise.all([

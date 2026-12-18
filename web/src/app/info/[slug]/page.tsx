@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGetOrNull } from "@/lib/api";
 import { dateIN } from "@/lib/format";
-import { BRAND, SITE_URL } from "@/lib/config";
+import { BRAND, OG_IMAGE, SITE_URL } from "@/lib/config";
 import { getTx } from "@/lib/tx";
 
 type Page = {
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: v.metaTitle ? { absolute: v.metaTitle } : v.title,
     description: v.metaDescription ?? undefined,
     alternates: { canonical: `/info/${p.slug}` },
-    openGraph: { title, description: v.metaDescription ?? undefined, url: `/info/${p.slug}`, type: "article" },
+    openGraph: { title, description: v.metaDescription ?? undefined, url: `/info/${p.slug}`, type: "article", images: [OG_IMAGE] },
   };
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGetOrNull } from "@/lib/api";
-import { SITE_URL } from "@/lib/config";
+import { OG_IMAGE, SITE_URL } from "@/lib/config";
 import { getTx } from "@/lib/tx";
 
 type Item = { q: string; q_hi: string; a: string; a_hi: string };
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = hi
     ? "RentMyGhar के बारे में आम सवाल: मुफ़्त क्या है, संपर्क प्लान की कीमत, लिस्टिंग कैसे डालें, रूममेट, भुगतान और रिफ़ंड।"
     : "Common questions about RentMyGhar: what is free, contact plan prices, posting a listing, roommates, payments and refunds.";
-  return { title, description, alternates: { canonical: "/faq" }, openGraph: { title, description, url: "/faq" } };
+  return { title, description, alternates: { canonical: "/faq" }, openGraph: { title, description, url: "/faq", images: [OG_IMAGE] } };
 }
 
 /** FAQ in the visitor's language (Hindi or English); the answers and prices come from the API. */

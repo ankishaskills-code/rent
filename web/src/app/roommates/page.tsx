@@ -8,6 +8,7 @@ import { getTx } from "@/lib/tx";
 export const metadata: Metadata = {
   title: "Find a compatible roommate in Lakhimpur Kheri",
   description: "Match on budget, locality, move-in time and lifestyle. See the reasons behind every compatibility score. Chat only after both agree.",
+  alternates: { canonical: "/roommates" },
 };
 
 export default async function RoommatesLanding() {

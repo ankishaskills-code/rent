@@ -3,7 +3,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { BRAND, SITE_URL } from "@/lib/config";
+import { BRAND, OG_IMAGE, SITE_URL } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
 import { getAppInfo, sizeLabel } from "@/lib/app-download";
 import { AppBanner } from "@/components/AppBanner";
@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: `${BRAND} — Rooms, PGs, flats & roommates in Lakhimpur Kheri`, template: `%s | ${BRAND}` },
   description: "Find rooms, flats, PGs, hostels and compatible roommates in Lakhimpur Kheri. Verified owners, no brokerage, private chat.",
-  openGraph: { type: "website", siteName: BRAND, locale: "en_IN" },
-  twitter: { card: "summary_large_image" },
+  openGraph: { type: "website", siteName: BRAND, locale: "en_IN", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
   // Google Search Console "HTML tag" check: set GOOGLE_SITE_VERIFICATION in the website's .env (optional; DNS check also works).
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };

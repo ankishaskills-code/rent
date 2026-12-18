@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { apiGet } from "@/lib/api";
 import { getLocalities } from "@/lib/catalog";
@@ -14,6 +15,7 @@ import { SuggestionBox } from "@/components/SuggestionBox";
 import { getToken } from "@/lib/session";
 
 export const revalidate = 60;
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const CATEGORY_LINKS: Record<string, string> = { "home,flat,room": "homes-and-rooms", "pg,hostel": "pg-and-hostels", property: "property-and-plots", home: "homes-and-rooms", flat: "homes-and-rooms", room: "homes-and-rooms", pg: "pg", hostel: "hostels", coliving: "coliving", roommate: "rooms-with-roommates" };
 
