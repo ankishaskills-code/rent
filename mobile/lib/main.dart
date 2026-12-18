@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'core/api.dart';
 import 'core/config.dart';
@@ -11,7 +12,9 @@ import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final state = AppState(Api())..updateChecker = AppUpdateChecker();
+  final state = AppState(Api())
+    ..updateChecker = AppUpdateChecker()
+    ..appVersion = (() async => (await PackageInfo.fromPlatform()).version);
   await state.init();
   await PushService.init(state); // no-op unless Firebase is configured
   if (PushService.enabled) state.phoneVerifier = FirebasePhoneVerifier(); // Firebase is initialised

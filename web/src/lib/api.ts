@@ -74,3 +74,14 @@ export async function getMe(): Promise<Me | null> {
     throw e;
   }
 }
+
+/** Server-side POST that never throws or waits long: used for anonymous counters (e.g. APK downloads). */
+export async function apiPostQuiet(path: string, body: unknown): Promise<void> {
+  try {
+    await fetch(buildUrl(path), {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json", ...(await visitorHeaders()) },
+      body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(2000),
+    });
+  } catch { /* counting must never break the page */ }
+}

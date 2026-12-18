@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import '../core/api.dart';
@@ -44,6 +46,27 @@ class AppState extends ChangeNotifier {
 
   bool get signedIn => me != null;
 
+  /// Set in main() to count app users for the admin dashboard; tests leave it null so nothing is sent.
+  Future<String> Function()? appVersion;
+
+  /// Once a day, send a random id kept on this phone (no name or number) so admins can see installs and daily users.
+  Future<void> countVisit() async {
+    final version = appVersion;
+    if (version == null) return;
+    try {
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      if (await api.pref('rm_vday') == today) return;
+      var id = await api.pref('rm_install');
+      if (id == null || !RegExp(r'^[a-f0-9]{32}$').hasMatch(id)) {
+        final r = Random.secure();
+        id = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+        await api.setPref('rm_install', id);
+      }
+      await api.post('track', {'channel': 'app', 'id': id, 'app_version': await version()});
+      await api.setPref('rm_vday', today);
+    } catch (_) {/* counting must never get in the way */}
+  }
+
   Future<void> init() async {
     await api.load();
     final lang = await api.pref('rm_lang');
@@ -53,6 +76,7 @@ class AppState extends ChangeNotifier {
     if (api.hasToken) await refreshMe();
     ready = true;
     notifyListeners();
+    countVisit();
   }
 
   Future<void> refreshMe() async {

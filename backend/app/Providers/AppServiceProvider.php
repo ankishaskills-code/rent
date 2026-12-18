@@ -61,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('track', fn (Request $r) => Limit::perMinute(20)->by('track:'.$r->ip()));
         RateLimiter::for('engage', fn (Request $r) => Limit::perMinute(10)->by('engage:'.($r->user()?->id ?: $r->ip())));
         RateLimiter::for('messages', fn (Request $r) => Limit::perMinute(20)->by('msg:'.($r->user()?->id ?: $r->ip())));
 

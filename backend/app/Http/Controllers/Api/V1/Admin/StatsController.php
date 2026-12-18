@@ -49,6 +49,7 @@ class StatsController extends Controller
                     'total' => (int) DB::table('payments')->where('status', 'captured')->sum('amount_total'),
                     'this_month' => (int) DB::table('payments')->where('status', 'captured')->where('paid_at', '>=', now()->startOfMonth())->sum('amount_total'),
                 ],
+                'visitors' => app(\App\Services\Analytics\VisitorCounter::class)->summary(),
                 'generated_at' => now(),
             ];
         })]);

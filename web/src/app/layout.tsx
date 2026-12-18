@@ -7,6 +7,7 @@ import { BRAND, SITE_URL } from "@/lib/config";
 import { getMessages } from "@/lib/i18n";
 import { getAppInfo, sizeLabel } from "@/lib/app-download";
 import { AppBanner } from "@/components/AppBanner";
+import { VisitBeacon } from "@/components/VisitBeacon";
 import { WhatsAppHelp } from "@/components/WhatsAppHelp";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { getSupport, whatsappLink } from "@/lib/catalog";
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Footer />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_LD }} />
         {support.whatsapp && <WhatsAppHelp href={whatsappLink(support.whatsapp)} />}
+        <VisitBeacon />
         {app && (
           <AppBanner
             size={sizeLabel(app.size)}
