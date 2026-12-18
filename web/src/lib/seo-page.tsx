@@ -15,9 +15,10 @@ export async function seoOverride(path: string) {
   return (await apiGetOrNull<{ data: { title: string; description: string | null; canonical: string | null; intro_html: string | null; noindex: boolean } | null }>("seo", { searchParams: { path }, revalidate: 600 }))?.data ?? null;
 }
 
-export async function landingMetadata(path: string, title: string, description: string, count: number): Promise<Metadata> {
+/** `evergreen` pages carry their own guide + FAQ, so they are worth indexing even before listings pile up. */
+export async function landingMetadata(path: string, title: string, description: string, count: number, evergreen = false): Promise<Metadata> {
   const o = await seoOverride(path);
-  const indexable = count >= SEO_MIN_LISTINGS && !o?.noindex;
+  const indexable = (evergreen || count >= SEO_MIN_LISTINGS) && !o?.noindex;
   return {
     title: o?.title ?? title,
     description: o?.description ?? description,

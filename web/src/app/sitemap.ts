@@ -3,6 +3,7 @@ import { apiGet } from "@/lib/api";
 import { getCities, getLocalities } from "@/lib/catalog";
 import { SEO_MIN_LISTINGS, SITE_URL } from "@/lib/config";
 import { SEGMENTS } from "@/lib/segments";
+import { hasGuide } from "@/components/SegmentGuide";
 import { getAppInfo } from "@/lib/app-download";
 import type { Paginated, PropertyCard } from "@/lib/types";
 
@@ -25,14 +26,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       listings.push(...r.data);
       if (page >= r.meta.last_page) break;
     }
-    if (listings.length >= SEO_MIN_LISTINGS) out.push({ url: `${SITE_URL}/${city.slug}`, changeFrequency: "daily", priority: 0.9 });
+    out.push({ url: `${SITE_URL}/${city.slug}`, changeFrequency: "daily", priority: 0.9 });
     for (const p of listings) out.push({ url: `${SITE_URL}${p.url_path}`, lastModified: p.updated_at, changeFrequency: "weekly", priority: 0.6 });
 
     const count = (pred: (p: PropertyCard) => boolean) => listings.filter(pred).length;
     const inCat = (slugs: string) => (p: PropertyCard) => slugs.split(",").some((slug) => p.category.slug === slug || p.category.group === slug);
     for (const [seg, def] of Object.entries(SEGMENTS)) {
       const cat = def.filters.category;
-      if ((cat ? count(inCat(cat)) : listings.length) >= SEO_MIN_LISTINGS) out.push({ url: `${SITE_URL}/${city.slug}/${seg}`, changeFrequency: "daily", priority: 0.8 });
+      if (hasGuide(seg) || (cat ? count(inCat(cat)) : listings.length) >= SEO_MIN_LISTINGS) out.push({ url: `${SITE_URL}/${city.slug}/${seg}`, changeFrequency: "daily", priority: 0.8 });
     }
     for (const l of await getLocalities(city.slug)) {
       const here = listings.filter((p) => p.locality.slug === l.slug);
