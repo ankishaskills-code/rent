@@ -70,7 +70,7 @@ class Property extends Model
             'furnishing_items' => 'array',
             'power_backup' => 'boolean', 'electricity_included' => 'boolean', 'food_available' => 'boolean',
             'is_premium' => 'boolean', 'is_featured' => 'boolean',
-            'featured_until' => 'datetime', 'published_at' => 'datetime', 'expires_at' => 'datetime',
+            'featured_until' => 'datetime', 'published_at' => 'datetime', 'expires_at' => 'datetime', 'draft_reminded_at' => 'datetime',
             'approved_at' => 'datetime', 'submitted_at' => 'datetime',
         ];
     }

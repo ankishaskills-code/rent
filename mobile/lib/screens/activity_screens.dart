@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../widgets/common.dart';
 import 'chat_screen.dart';
 import 'listing_screen.dart';
+import 'owner_screens.dart';
 
 /// Generic "load a list from the API and render it" screen with pull-to-refresh.
 class ApiList extends StatefulWidget {
@@ -93,7 +94,9 @@ class NotificationsScreen extends StatelessWidget {
                 ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => ChatScreen(conversationId: d['conversation_id'] as int, title: context.t('Chat', 'चैट'))))
                 : d['property_id'] != null
                     ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => ListingScreen(id: d['property_id'] as String)))
-                    : null,
+                    : d['link'] == '/owner/listings'
+                        ? () => Navigator.push(c, MaterialPageRoute(builder: (_) => const OwnerListingsScreen()))
+                        : null,
           ));
         },
       );

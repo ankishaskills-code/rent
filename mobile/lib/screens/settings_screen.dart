@@ -7,14 +7,14 @@ const _eventLabelsHi = {
   'new_enquiry': 'मेरी लिस्टिंग पर नई पूछताछ', 'new_message': 'नया चैट संदेश', 'visit_request': 'विज़िट का अनुरोध',
   'visit_confirmed': 'विज़िट पक्की हुई', 'visit_rescheduled': 'विज़िट का समय बदला', 'visit_cancelled': 'विज़िट रद्द हुई',
   'connection_request': 'रूममेट अनुरोध', 'connection_accepted': 'रूममेट अनुरोध स्वीकार हुआ',
-  'subscription_purchased': 'प्लान चालू हुआ', 'subscription_expiring': 'प्लान ख़त्म होने वाला है', 'availability_update': 'सेव किए पीजी में बेड फिर खाली', 'listing_alert': 'मेरे अलर्ट की नई लिस्टिंग', 'announcement': 'घोषणाएँ',
+  'subscription_purchased': 'प्लान चालू हुआ', 'subscription_expiring': 'प्लान ख़त्म होने वाला है', 'availability_update': 'सेव किए पीजी में बेड फिर खाली', 'listing_alert': 'मेरे अलर्ट की नई लिस्टिंग', 'listing_reminder': 'मेरी अधूरी लिस्टिंग की याद', 'announcement': 'घोषणाएँ',
 };
 
 const _eventLabels = {
   'new_enquiry': 'New enquiry on my listing', 'new_message': 'New chat message', 'visit_request': 'Visit requested',
   'visit_confirmed': 'Visit confirmed', 'visit_rescheduled': 'Visit rescheduled', 'visit_cancelled': 'Visit cancelled',
   'connection_request': 'Roommate request', 'connection_accepted': 'Roommate request accepted',
-  'subscription_purchased': 'Plan activated', 'subscription_expiring': 'Plan expiring', 'availability_update': 'Saved PG has beds again', 'listing_alert': 'New listings for my alerts', 'announcement': 'Announcements',
+  'subscription_purchased': 'Plan activated', 'subscription_expiring': 'Plan expiring', 'availability_update': 'Saved PG has beds again', 'listing_alert': 'New listings for my alerts', 'listing_reminder': 'Reminders about my unfinished listings', 'announcement': 'Announcements',
 };
 
 class SettingsScreen extends StatefulWidget {

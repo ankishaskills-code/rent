@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/listing_screen.dart';
+import '../screens/owner_screens.dart';
 import '../state/app_state.dart';
 
 // ignore_for_file: deprecated_member_use
@@ -27,6 +28,8 @@ class PushService {
     final id = m.data['property_id'];
     if (id is String && id.isNotEmpty) {
       navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => ListingScreen(id: id)));
+    } else if (m.data['link'] == '/owner/listings') {
+      navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const OwnerListingsScreen()));
     }
   }
 

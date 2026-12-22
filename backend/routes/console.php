@@ -13,6 +13,13 @@ Illuminate\Support\Facades\Artisan::command('listings:expire', function (App\Ser
 
 Illuminate\Support\Facades\Schedule::command('listings:expire')->hourly()->withoutOverlapping();
 
+Illuminate\Support\Facades\Artisan::command('listings:nudge-drafts', function (App\Services\Listings\DraftNudger $n) {
+    $r = $n->run();
+    $this->info("Submitted {$r['submitted']} complete draft(s) ({$r['live']} live), reminded {$r['reminded']} owner(s).");
+})->purpose('Submit complete drafts left for a day; remind owners what is missing in the rest');
+
+Illuminate\Support\Facades\Schedule::command('listings:nudge-drafts')->dailyAt('11:15')->withoutOverlapping();
+
 Illuminate\Support\Facades\Artisan::command('users:purge-deleted', function (App\Services\Admin\AccountService $accounts) {
     $days = (int) App\Models\Setting::get('account_deletion_grace_days', 30);
     $n = 0;
