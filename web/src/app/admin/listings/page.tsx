@@ -18,7 +18,7 @@ export default async function AdminListings({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Listings" sub={`${r.meta.total} ${sp.flag ? `${sp.flag} ` : status} listings`} />
       <form className="mb-3 flex gap-2"><input name="q" aria-label="Search" defaultValue={sp.q} className="input max-w-sm" placeholder="Search title or listing ID" /><input type="hidden" name="status" value={status} /><button className="btn-outline">Search</button></form>
-      <Tabs items={[["pending", "Pending review"], ["active", "Live"], ["rejected", "Rejected"], ["suspended", "Suspended"]]} current={sp.flag ? "" : status} />
+      <Tabs items={[["pending", "Pending review"], ["active", "Live"], ["draft", "Draft (not submitted)"], ["paused", "Paused by owner"], ["rented", "Rented / sold"], ["expired", "Expired"], ["rejected", "Rejected"], ["suspended", "Suspended"]]} current={sp.flag ? "" : status} />
       <div className="-mt-2 mb-4 flex gap-2 text-sm"><Link href="?flag=duplicate" className={`chip ${sp.flag === "duplicate" ? "bg-accent-500" : ""}`}>⚠ Possible duplicates</Link><Link href="?flag=reported" className={`chip ${sp.flag === "reported" ? "bg-accent-500" : ""}`}>⚑ Reported</Link></div>
       {r.data.length === 0 ? <EmptyState icon="check" title="Nothing here" text={status === "pending" ? "The review queue is empty. 🎉" : undefined} /> : (
         <ul className="space-y-3">

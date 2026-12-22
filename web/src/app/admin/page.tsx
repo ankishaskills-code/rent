@@ -4,7 +4,7 @@ import { PageHeader, Stat } from "@/components/dash/Shell";
 
 type S = {
   users: { total: number; tenants: number; owners: number; suspended: number; deletion_requested: number; new_7_days: number };
-  properties: { total: number; active: number; pending_approval: number; suspended: number; possible_duplicates: number };
+  properties: { total: number; by_status?: Record<string, number>; active: number; pending_approval: number; suspended: number; possible_duplicates: number };
   reported_listings: number; open_reports: number; pending_verifications: number; pending_localities: number;
   enquiries: { total: number; last_7_days: number }; roommate_profiles: number; premium_subscriptions: number; revenue: { total: number; this_month: number };
   visitors?: Visitors;
@@ -46,6 +46,11 @@ function DailyBars({ days }: { days: Day[] }) {
   );
 }
 
+const STATUS_LABEL: Record<string, string> = { pending: "pending review", draft: "draft", paused: "paused", rented: "rented/sold", expired: "expired", rejected: "rejected", suspended: "suspended" };
+/** "1 draft · 1 paused" — what the listings that are not live are doing. */
+const notLive = (b?: Record<string, number>) => Object.entries(b ?? {}).filter(([k, n]) => k !== "active" && n > 0).map(([k, n]) => `${n} ${STATUS_LABEL[k] ?? k}`).join(" · ") || undefined;
+const firstNotLive = (b?: Record<string, number>) => Object.entries(b ?? {}).find(([k, n]) => k !== "active" && n > 0)?.[0] ?? "pending";
+
 export default async function AdminHome() {
   const s = (await apiGet<{ data: S }>("admin/stats", { auth: true })).data;
   return (
@@ -75,7 +80,7 @@ export default async function AdminHome() {
         <Stat label="Total users" value={s.users.total} hint={`+${s.users.new_7_days} this week`} href="/admin/users" />
         <Stat label="Tenants" value={s.users.tenants} /><Stat label="Owners / PG / agents" value={s.users.owners} />
         <Stat label="Suspended users" value={s.users.suspended} hint={`${s.users.deletion_requested} deletion requests`} />
-        <Stat label="Total listings" value={s.properties.total} /><Stat label="Live listings" value={s.properties.active} />
+        <Stat label="Total listings" value={s.properties.total} hint={notLive(s.properties.by_status)} href={`/admin/listings?status=${firstNotLive(s.properties.by_status)}`} /><Stat label="Live listings" value={s.properties.active} href="/admin/listings?status=active" />
         <Stat label="Enquiries" value={s.enquiries.total} hint={`${s.enquiries.last_7_days} this week`} />
         <Stat label="Roommate profiles" value={s.roommate_profiles} />
       </div>

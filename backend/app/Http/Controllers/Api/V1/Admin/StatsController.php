@@ -32,6 +32,7 @@ class StatsController extends Controller
                 ],
                 'properties' => [
                     'total' => (int) $byStatus->sum(),
+                    'by_status' => $byStatus->map(fn ($n) => (int) $n),
                     'active' => (int) ($byStatus['active'] ?? 0),
                     'pending_approval' => (int) ($byStatus['pending'] ?? 0),
                     'suspended' => (int) ($byStatus['suspended'] ?? 0),
