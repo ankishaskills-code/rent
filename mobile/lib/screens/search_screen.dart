@@ -27,6 +27,16 @@ class SearchScreenState extends State<SearchScreen> {
   final _q = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
+  Timer? _logTimer;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _logTimer?.cancel();
+    _q.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -64,11 +74,35 @@ class SearchScreenState extends State<SearchScreen> {
         lastPage = r['meta']['last_page'];
         total = r['meta']['total'];
       });
+      if (!more) _logSearch(Map.of(filters), total);
     } catch (e) {
       setState(() => error = errText(e));
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  /// Tells the admin analytics what was searched (filters and result count) once the person stops
+  /// typing for a few seconds. Uses the same random install id as the visit counter; nothing personal.
+  void _logSearch(Map<String, dynamic> f, int results) {
+    _logTimer?.cancel();
+    _logTimer = Timer(const Duration(seconds: 3), () async {
+      if (!mounted) return;
+      final api = AppScope.read(context).api;
+      try {
+        final id = await api.pref('rm_install');
+        if (id == null) return;
+        String? one(dynamic v) => v is List ? (v.isEmpty ? null : '${v.first}') : (v == null || '$v'.isEmpty ? null : '$v');
+        await api.post('track/search', {
+          'source': 'app', 'id': id, 'results': results, 'city': AppConfig.defaultCity,
+          if (one(f['locality']) != null) 'locality': one(f['locality']),
+          if (one(f['category']) != null) 'category': one(f['category']),
+          if (one(f['purpose']) != null) 'purpose': one(f['purpose']),
+          if (int.tryParse(one(f['max_rent']) ?? '') != null) 'max_rent': int.parse(one(f['max_rent'])!),
+          if (one(f['q']) != null) 'q': one(f['q']),
+        });
+      } catch (_) {/* counting must never get in the way */}
+    });
   }
 
   int get activeCount => filters.keys.where((k) => !const ['sort', 'seed', 'q'].contains(k)).length;

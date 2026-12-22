@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 const NAV: (NavItem & { perm: string })[] = [
   { href: "/admin", label: "Dashboard", icon: "grid", perm: "dashboard.view" },
+  { href: "/admin/analytics", label: "Analytics", icon: "chart", perm: "dashboard.view" },
   { href: "/admin/listings", label: "Listings", icon: "building", perm: "listings.approve" },
   { href: "/admin/reports", label: "Reports", icon: "flag", perm: "reports.view" },
   { href: "/admin/help", label: "Help & suggestions", icon: "chat", perm: "reports.view" },

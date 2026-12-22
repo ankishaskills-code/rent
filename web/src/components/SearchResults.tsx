@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { apiGet, getMe } from "@/lib/api";
+import { SearchBeacon } from "@/components/SearchBeacon";
 import { getAmenities, getLocalities } from "@/lib/catalog";
 import type { City, Paginated, PropertyCard as Card } from "@/lib/types";
 import { Filters } from "./Filters";
@@ -73,6 +74,7 @@ export async function SearchResults({ city, sp, preset, basePath, locked = [] }:
       <div className="lg:sticky lg:top-20 lg:self-start"><Filters localities={localities} amenities={amenities} locked={locked} /></div>
       <div className="min-w-0 space-y-4">
         <ResultsToolbar total={total} />
+        {(!params.page || params.page === "1") && <SearchBeacon filters={alertFilters} results={total} />}
         {total > 0 && <NotifyMe filters={alertFilters} loggedIn={!!me} loginNext={here} compact />}
         {content}
       </div>

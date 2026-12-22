@@ -57,6 +57,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
     Route::get('contact/topics', [Support\ContactMessageController::class, 'topics']);
     Route::post('contact', [Support\ContactMessageController::class, 'store'])->middleware('throttle:engage');
     Route::post('track', \App\Http\Controllers\Api\V1\TrackController::class)->middleware('throttle:track');
+    Route::post('track/search', [\App\Http\Controllers\Api\V1\TrackController::class, 'search'])->middleware('throttle:track');
     Route::post('suggestions', [Support\ContactMessageController::class, 'suggest'])->middleware('throttle:engage');
 
     // Authentication
@@ -173,6 +174,7 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
         // ---------------- Admin (every route also checks its own permission) ----------------
         Route::prefix('admin')->middleware('permission:dashboard.view')->group(function () {
             Route::get('stats', Admin\StatsController::class);
+            Route::get('analytics', Admin\AnalyticsController::class);
 
             Route::middleware('permission:users.view')->group(function () {
                 Route::get('users', [Admin\UserController::class, 'index']);

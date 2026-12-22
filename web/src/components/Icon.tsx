@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   calendar: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2",
   flag: "M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5",
   star: "m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z",
+  chart: "M3 3v18h18M7 15l4-4 3 3 6-7",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   map: "m9 4-6 2v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14",
