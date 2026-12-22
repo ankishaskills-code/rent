@@ -22,6 +22,8 @@ TARGETING = {"geo_locations": {"cities": [{"key": k} for k in [
 ]]}}
 FOOTER = ("\n\n🌐 rentmyghar.com\n📱 Free Android app: rentmyghar.com/app\n\n"
           "#LakhimpurKheri #Lakhimpur #RoomForRent #FlatForRent #PG #Roommate #RentMyGhar")
+FOOTER_HI = ("\n\n🌐 rentmyghar.com\n📱 मुफ़्त एंड्रॉयड ऐप: rentmyghar.com/app\n\n"
+             "#लखीमपुरखीरी #लखीमपुर #किराये_का_कमरा #पीजी #रूममेट #LakhimpurKheri #RentMyGhar")
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
 def curl(*args):
@@ -42,13 +44,15 @@ def main():
         when = datetime.datetime(y, m, d, *POST_TIME_IST, tzinfo=IST)
         if p["date"] in taken:
             print(p["date"], "already scheduled, skipped"); continue
-        if when < now + datetime.timedelta(minutes=15) or when > now + datetime.timedelta(days=30, minutes=-30):
+        if when < now + datetime.timedelta(minutes=15) or when > now + datetime.timedelta(days=29):
             print(p["date"], "outside the scheduling window, skipped"); continue
         if dry:
             print(p["date"], "would schedule at", when.isoformat()); continue
+        hindi = any("\u0900" <= c <= "\u097f" for c in p["caption"])
+        footer = FOOTER_HI if hindi else FOOTER
         r = curl("-X", "POST", f"{API}/{PAGE_ID}/photos",
                  "-F", f"source=@{imgdir / (p['date'] + '.jpg')}",
-                 "--form-string", f"message={p['caption']}{FOOTER}",
+                 "--form-string", f"message={p['caption']}{footer}",
                  "--form-string", "published=false",
                  "--form-string", f"scheduled_publish_time={int(when.timestamp())}",
                  "--form-string", f"targeting={json.dumps(TARGETING)}",

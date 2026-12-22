@@ -13,8 +13,12 @@ THEMES = {
     "amber": dict(bg="linear-gradient(160deg,#f59e0b 0%,#d97706 100%)", fg="#1c1917", acc="#134e4a", card="rgba(255,255,255,.55)", line="rgba(28,25,23,.12)", ic="#134e4a", icfg="#fff", c1="rgba(255,255,255,.14)", c2="rgba(19,78,74,.12)", pill="rgba(255,255,255,.4)"),
 }
 
+def is_hindi(text):
+    return any("\u0900" <= ch <= "\u097f" for ch in text)
+
 def page(p):
     t = THEMES[p.get("theme", "teal")]
+    hi = is_hindi(p["title"] + p.get("tag", ""))
     kind = p["kind"]
     items = p.get("items", [])
     body = ""
@@ -29,27 +33,36 @@ def page(p):
         body = f'<div class="sub">{html.escape(p.get("sub",""))}</div>'
     n = len(items)
     fs = 34 if n <= 4 else (30 if n <= 5 else 27)
+    if hi:
+        fs += 4 if n <= 4 else 1
     pad = 20 if n <= 4 else (16 if n <= 5 else 13)
     gap = 18 if n <= 4 else 13
+    if hi and n >= 5:
+        pad -= 4
     tsize = p.get("tsize", 80 if kind != "big" else 96)
     if kind == "greet":
         tsize = p.get("tsize", 104)
+    if hi and "tsize" not in p:
+        tsize = int(tsize * 0.9)
+    font = "'Plus Jakarta Sans','Mukta'" if hi else "'Plus Jakarta Sans'"
+    lh, ls = ("1.22", "0") if hi else ("1.06", "-2px")
+    foot = p.get("foot", "📱 मुफ़्त एंड्रॉयड ऐप" if hi else "📱 Free Android app")
     return f"""<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Mukta:wght@500;700;800&display=swap" rel="stylesheet">
 <style>*{{margin:0;box-sizing:border-box}}
-body{{width:1080px;height:1350px;font-family:'Plus Jakarta Sans',sans-serif;background:{t['bg']};color:{t['fg']};overflow:hidden;position:relative;padding:80px}}
+body{{width:1080px;height:1350px;font-family:{font},sans-serif;background:{t['bg']};color:{t['fg']};overflow:hidden;position:relative;padding:80px}}
 .c1{{position:absolute;left:-200px;top:-220px;width:600px;height:600px;border-radius:50%;background:{t['c1']}}}
 .c2{{position:absolute;right:-220px;bottom:-240px;width:700px;height:700px;border-radius:50%;background:{t['c2']}}}
 .brand{{position:relative;display:inline-flex;align-items:center;gap:16px;background:{t['pill']};border:2px solid {t['line']};padding:10px 26px 10px 12px;border-radius:999px;font-weight:800;font-size:32px}}
 .brand img{{width:52px;height:52px;border-radius:12px}}
-.tag{{position:relative;margin-top:56px;font-size:32px;font-weight:800;color:{t['acc']};letter-spacing:1px;text-transform:uppercase}}
-h1{{position:relative;margin-top:18px;font-size:{tsize}px;line-height:1.06;font-weight:800;letter-spacing:-2px}}
+.tag{{position:relative;margin-top:{44 if hi else 56}px;font-size:32px;font-weight:800;color:{t['acc']};letter-spacing:1px;text-transform:uppercase}}
+h1{{position:relative;margin-top:18px;font-size:{tsize}px;line-height:{lh};font-weight:800;letter-spacing:{ls}}}
 h1 em{{font-style:normal;color:{t['acc']}}}
 .sub{{position:relative;margin-top:44px;font-size:42px;line-height:1.35;font-weight:500;opacity:.92;max-width:900px}}
-.list{{position:relative;margin-top:46px;display:flex;flex-direction:column;gap:{gap}px}}
-.row{{display:flex;align-items:center;gap:26px;background:{t['card']};border:2px solid {t['line']};border-radius:28px;padding:{pad}px 30px;font-size:{fs}px;font-weight:700}}
+.list{{position:relative;margin-top:{34 if hi else 46}px;display:flex;flex-direction:column;gap:{gap}px}}
+.row{{display:flex;align-items:center;gap:26px;background:{t['card']};border:2px solid {t['line']};border-radius:28px;padding:{pad}px 30px;font-size:{fs}px;font-weight:700;line-height:1.25}}
 .ic{{width:68px;height:68px;border-radius:20px;background:{t['ic']};color:{t['icfg']};display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;flex:none}}
-.row small{{display:block;font-size:{fs-8}px;font-weight:500;opacity:.85;margin-top:4px}}
+.row small{{display:block;font-size:{fs-8}px;font-weight:500;opacity:.85;margin-top:{0 if hi else 4}px}}
 .foot{{position:absolute;left:80px;right:80px;bottom:70px;display:flex;justify-content:space-between;align-items:center}}
 .cta{{background:{t['ic']};color:{t['icfg']};font-weight:800;font-size:36px;padding:22px 40px;border-radius:999px}}
 .url{{font-size:30px;font-weight:700;opacity:.92}}
@@ -58,7 +71,7 @@ h1 em{{font-style:normal;color:{t['acc']}}}
 <div class="tag">{html.escape(p.get('tag',''))}</div>
 <h1>{p['title']}</h1>
 {body}
-<div class="foot"><div class="cta">rentmyghar.com</div><div class="url">{html.escape(p.get('foot','📱 Free Android app'))}</div></div>
+<div class="foot"><div class="cta">rentmyghar.com</div><div class="url">{html.escape(foot)}</div></div>
 </body></html>"""
 
 def main():
