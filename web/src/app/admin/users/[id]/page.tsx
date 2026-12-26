@@ -49,7 +49,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           <section className="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
               <h2 className="font-bold">Message on WhatsApp</h2>
-              <p className="text-sm text-ink-500">A Hindi message written for: <strong>{WA_LABEL[m.kind]}</strong>. It opens the chat in your WhatsApp app (on a computer, WhatsApp Web); check it and tap Send.</p>
+              <p className="text-sm text-ink-500">A Hindi message written for: <strong>{WA_LABEL[m.kind]}</strong>. On a phone it opens the chat in the WhatsApp app. On a computer tap “Continue to chat”, then WhatsApp Desktop or “use WhatsApp Web”. Check the message and tap Send.</p>
             </div>
             <WaButton phone={m.phone} text={m.text} className="btn bg-[#25D366] text-white hover:opacity-90" />
           </section>
