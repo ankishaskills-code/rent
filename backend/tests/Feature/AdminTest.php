@@ -116,6 +116,24 @@ class AdminTest extends TestCase
         $this->actingAs($this->admin)->getJson('/api/v1/admin/users?q=Kamla')->assertJsonPath('data.0.id', $u->id);
     }
 
+    public function test_owners_without_listings_filter(): void
+    {
+        $idle = User::factory()->withRole('owner')->create(['name' => 'Idle Owner']);
+        $drafter = User::factory()->withRole('pg_owner')->create(['name' => 'Draft Owner']);
+        \App\Models\Property::factory()->for($drafter, 'owner')->create(['status' => 'draft']);
+        $listed = User::factory()->withRole('owner')->create();
+        \App\Models\Property::factory()->for($listed, 'owner')->create(['status' => 'pending']);
+        User::factory()->withRole('tenant')->create();
+        User::factory()->withRole('owner')->create(['status' => 'suspended']);
+
+        $r = $this->actingAs($this->admin)->getJson('/api/v1/admin/users?no_listings=1')->assertOk();
+        $this->assertEqualsCanonicalizing([$idle->id, $drafter->id], collect($r->json('data'))->pluck('id')->all());
+        $this->assertSame(1, collect($r->json('data'))->firstWhere('id', $drafter->id)['drafts_count']);
+        $this->assertSame(0, collect($r->json('data'))->firstWhere('id', $drafter->id)['listings_count']);
+        $all = collect($this->actingAs($this->admin)->getJson('/api/v1/admin/users')->json('data'));
+        $this->assertSame(1, $all->firstWhere('id', $listed->id)['listings_count']);
+    }
+
     public function test_roles_assignment_rules(): void
     {
         $u = User::factory()->withRole('tenant')->create();

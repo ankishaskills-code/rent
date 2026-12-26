@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Property;
 use App\Models\User;
 use App\Services\Admin\AccountService;
 use App\Services\Audit\AuditLogger;
@@ -25,8 +26,16 @@ class UserController extends Controller
             'q' => ['nullable', 'string', 'max:80'],
             'role' => ['nullable', 'string', 'max:40'],
             'status' => ['nullable', Rule::in(['active', 'suspended', 'deletion_requested'])],
+            'no_listings' => ['nullable', 'boolean'],
         ]);
-        $q = User::query()->with('roles:id,name', 'ownerProfile:id,user_id,type,verification_status');
+        $q = User::query()->with('roles:id,name', 'ownerProfile:id,user_id,type,verification_status')
+            ->withCount(['properties as listings_count' => fn ($p) => $p->where('status', '<>', Property::DRAFT),
+                'properties as drafts_count' => fn ($p) => $p->where('status', Property::DRAFT)]);
+        // Owners, PG owners and dealers who signed up but have not submitted a listing yet (drafts don't count).
+        if (! empty($f['no_listings'])) {
+            $q->role(['owner', 'pg_owner', 'agent'])->where('status', User::STATUS_ACTIVE)
+                ->whereDoesntHave('properties', fn ($p) => $p->where('status', '<>', Property::DRAFT));
+        }
         if ($term = trim($f['q'] ?? '')) {
             $phone = PhoneNumber::normalize($term);
             $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes($term, '%_\\').'%')
@@ -41,7 +50,8 @@ class UserController extends Controller
             ->whereIn('a.user_id', $page->getCollection()->pluck('id'))
             ->groupBy('a.user_id')->selectRaw('a.user_id, COUNT(DISTINCT b.user_id) as n')->pluck('n', 'a.user_id');
 
-        return response()->json(['data' => $page->getCollection()->map(fn ($u) => $this->present($u) + ['same_phone_accounts' => (int) ($samePhone[$u->id] ?? 0)])->values(),
+        return response()->json(['data' => $page->getCollection()->map(fn ($u) => $this->present($u) + ['same_phone_accounts' => (int) ($samePhone[$u->id] ?? 0),
+            'listings_count' => (int) $u->listings_count, 'drafts_count' => (int) $u->drafts_count])->values(),
             'meta' => ['total' => $page->total(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
