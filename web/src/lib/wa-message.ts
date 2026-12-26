@@ -41,8 +41,9 @@ export function waText(u: WaUser, kind: WaKind): string {
   return `${hi}\n${body[kind]}\n${SIGN}`;
 }
 
-/** wa.me link with the message filled in, or null when no message fits. */
-export function waLink(u: WaUser): string | null {
+/** The number (digits with country code) and message for this user, or null when no message fits. */
+export function waMessage(u: WaUser): { phone: string; text: string; kind: WaKind } | null {
   const kind = waKind(u);
-  return kind ? `https://wa.me/${u.phone}?text=${encodeURIComponent(waText(u, kind))}` : null;
+  const phone = u.phone.replace(/\D/g, "");
+  return kind && phone ? { phone, text: waText(u, kind), kind } : null;
 }

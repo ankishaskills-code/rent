@@ -4,7 +4,8 @@ import { apiGet } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
 import { PageHeader, StatusBadge } from "@/components/dash/Shell";
 import { Pager, Tabs } from "@/components/admin/Tabs";
-import { WA_LABEL, waKind, waLink } from "@/lib/wa-message";
+import { WA_LABEL, waMessage } from "@/lib/wa-message";
+import { WaButton } from "@/components/admin/WaButton";
 
 type U = { id: number; name: string | null; phone: string; email: string | null; status: string; roles: string[]; verification_status: string | null; last_login_at: string | null; created_at: string; same_phone_accounts?: number; listings_count?: number; drafts_count?: number; roommate?: boolean };
 
@@ -39,13 +40,13 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 <td className="p-3">{u.listings_count ?? 0}{(u.drafts_count ?? 0) > 0 && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{u.drafts_count} draft</span>}</td>
                 <td className="p-3 text-ink-500">{relativeTime(idle ? u.created_at : u.last_login_at) || "—"}</td>
                 <td className="p-3">{(() => {
-                  const link = waLink(u); const kind = waKind(u);
-                  if (!link || !kind) return <span className="text-xs text-ink-500">—</span>;
+                  const m = waMessage(u);
+                  if (!m) return <span className="text-xs text-ink-500">—</span>;
                   return (
                     <div className="flex flex-wrap items-center gap-2">
-                      <a href={link} target="_blank" rel="noopener noreferrer" title={`Message for: ${WA_LABEL[kind]}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">WhatsApp</a>
-                      {kind.startsWith("owner_") && kind !== "owner_live" && <Link href={`/admin/users/${u.id}/listing/new`} className="whitespace-nowrap rounded-lg border border-brand-700 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Post listing</Link>}
-                      <span className="block w-full text-[11px] text-ink-500">{WA_LABEL[kind]}</span>
+                      <WaButton phone={m.phone} text={m.text} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90" />
+                      {m.kind.startsWith("owner_") && m.kind !== "owner_live" && <Link href={`/admin/users/${u.id}/listing/new`} className="whitespace-nowrap rounded-lg border border-brand-700 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Post listing</Link>}
+                      <span className="block w-full text-[11px] text-ink-500">{WA_LABEL[m.kind]}</span>
                     </div>
                   );
                 })()}</td>
