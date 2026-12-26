@@ -48,7 +48,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 <td className="p-3"><StatusBadge status={u.status} /></td>
                 <td className="p-3">{u.listings_count ?? 0}{(u.drafts_count ?? 0) > 0 && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{u.drafts_count} draft</span>}</td>
                 <td className="p-3 text-ink-500">{relativeTime(idle ? u.created_at : u.last_login_at) || "—"}</td>
-                {idle && <td className="p-3"><a href={nudgeLink(u)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">WhatsApp</a></td>}
+                {idle && <td className="p-3"><div className="flex gap-2"><a href={nudgeLink(u)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">WhatsApp</a><Link href={`/admin/users/${u.id}/listing/new`} className="whitespace-nowrap rounded-lg border border-brand-700 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Post listing</Link></div></td>}
               </tr>
             ))}
           </tbody>

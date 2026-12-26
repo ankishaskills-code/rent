@@ -19,7 +19,10 @@ class PropertyRequest extends FormRequest
     {
         $creating = $this->isMethod('post');
         $req = $creating ? 'required' : 'sometimes';
-        $userId = $this->user()->id;
+        // The listing's owner (staff may be filling it in for them), else the signed-in owner.
+        $prop = $this->route('property');
+        $target = $this->route('user');
+        $userId = $prop instanceof \App\Models\Property ? $prop->user_id : ($target instanceof \App\Models\User ? $target->id : $this->user()->id);
         // No phone numbers, emails or links in listing text: tenants reach owners through chat or the contact unlock.
         $noContact = function ($attr, $value, $fail) {
             if (is_string($value) && ContactMasker::containsContact($value)) {

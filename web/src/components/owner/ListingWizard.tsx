@@ -1,14 +1,25 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api, ClientApiError } from "@/lib/client";
 import type { OwnerProperty } from "@/lib/owner-types";
 import type { Amenity, Category, FurnishingItem, Locality, PhotoLabel } from "@/lib/types";
 import { shrinkImage } from "@/lib/shrink-image";
 import { Icon } from "../Icon";
 
-type Props = { initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number; roles?: string[];
+/** Where the wizard reads and writes: the owner's own API, or staff posting for an owner (admin "assist" routes). */
+export type AssistTarget = { ownerId: number; ownerName: string };
+type Target = { assist: AssistTarget | null; create: string; item: (id: string) => string; edit: (id: string) => string; list: string; done: string };
+function targetFor(assist: AssistTarget | null | undefined): Target {
+  return assist
+    ? { assist, create: `admin/users/${assist.ownerId}/properties`, item: (id) => `admin/assist/properties/${id}`, edit: (id) => `/admin/users/${assist.ownerId}/listing/${id}`,
+        list: `/admin/users/${assist.ownerId}`, done: `/admin/users/${assist.ownerId}` }
+    : { assist: null, create: "owner/properties", item: (id) => `owner/properties/${id}`, edit: (id) => `/owner/listings/${id}/edit`, list: "/owner/listings", done: "/owner/listings?status=pending" };
+}
+const TargetCtx = createContext<Target>(targetFor(null));
+
+type Props = { assist?: AssistTarget | null; initial: OwnerProperty | null; categories: Category[]; localities: Locality[]; amenities: Amenity[]; furnishingItems?: FurnishingItem[]; photoLabels?: PhotoLabel[]; citySlug: string; startStep?: number; roles?: string[];
   /** False while everything is free (launch): no upgrade prompts. */
   paidPlans?: boolean };
 
@@ -29,7 +40,13 @@ function forOwners(cats: Category[]): Category[] {
   return [...rest.slice(0, at), merged, ...rest.slice(at)];
 }
 
-export function ListingWizard({ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [], paidPlans = true }: Props) {
+export function ListingWizard({ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [], paidPlans = true, assist = null }: Props) {
+  const T = useMemo(() => targetFor(assist), [assist]);
+  return <TargetCtx.Provider value={T}><Wizard {...{ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems, photoLabels, citySlug, startStep, roles, paidPlans }} /></TargetCtx.Provider>;
+}
+
+function Wizard({ initial, categories: rawCategories, localities: initialLocalities, amenities, furnishingItems = [], photoLabels = [], citySlug, startStep = 0, roles = [], paidPlans = true }: Props) {
+  const T = useContext(TargetCtx);
   const router = useRouter();
   const categories = useMemo(() => forOwners(rawCategories), [rawCategories]);
   const [step, setStep] = useState(initial ? Math.min(startStep, 4) : 0);
@@ -108,10 +125,10 @@ export function ListingWizard({ initial, categories: rawCategories, localities: 
       if (step <= 2) {
         const body = payloadFor(step);
         const res = p
-          ? await api<{ data: OwnerProperty }>(`owner/properties/${p.id}`, { method: "PATCH", body })
-          : await api<{ data: OwnerProperty }>("owner/properties", { body });
+          ? await api<{ data: OwnerProperty }>(`${T.item(p.id)}`, { method: "PATCH", body })
+          : await api<{ data: OwnerProperty }>(T.create, { body });
         setP(res.data);
-        if (!p) { router.replace(`/owner/listings/${res.data.id}/edit?step=${goTo}`); }
+        if (!p) { router.replace(`${T.edit(res.data.id)}?step=${goTo}`); }
       }
       setStep(goTo);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -271,7 +288,7 @@ export function ListingWizard({ initial, categories: rawCategories, localities: 
           ) : null}
         </div>
       </div>
-      {p && <p className="text-center text-xs text-ink-500">Draft saved automatically at each step. <Link href="/owner/listings" className="underline">Back to my listings</Link></p>}
+      {p && <p className="text-center text-xs text-ink-500">Draft saved automatically at each step. <Link href={T.list} className="underline">{T.assist ? `Back to ${T.assist.ownerName}` : "Back to my listings"}</Link></p>}
     </div>
   );
 }
@@ -297,6 +314,7 @@ function Check({ label, v, on }: { label: string; v: boolean; on: (v: boolean) =
 }
 
 function LocalityPicker({ citySlug, localities, value, onChange, onAdded, error }: { citySlug: string; localities: Locality[]; value: number; onChange: (id: number) => void; onAdded: (l: Locality) => void; error?: string }) {
+  const T = useContext(TargetCtx);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [msg, setMsg] = useState("");
@@ -309,7 +327,7 @@ function LocalityPicker({ citySlug, localities, value, onChange, onAdded, error 
         </select>
       </label>
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {!adding ? <button type="button" className="mt-1 text-sm font-semibold text-brand-700" onClick={() => setAdding(true)}>My mohalla isn&apos;t listed — add it</button> : (
+      {T.assist ? <p className="mt-1 text-xs text-ink-500">Mohalla not listed? Add it under Admin → Localities first.</p> : !adding ? <button type="button" className="mt-1 text-sm font-semibold text-brand-700" onClick={() => setAdding(true)}>My mohalla isn&apos;t listed — add it</button> : (
         <div className="mt-2 flex flex-wrap gap-2">
           <input className="input flex-1" placeholder="e.g. Shiv Colony" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="New locality name" />
           <button type="button" className="btn-outline" onClick={async () => {
@@ -329,13 +347,14 @@ function LocalityPicker({ citySlug, localities, value, onChange, onAdded, error 
 }
 
 function PhotoManager({ property, onChange, labels, paidPlans }: { property: OwnerProperty; onChange: (p: OwnerProperty) => void; labels: PhotoLabel[]; paidPlans: boolean }) {
+  const T = useContext(TargetCtx);
   const [uploading, setUploading] = useState(0);
   const [msg, setMsg] = useState("");
   const images = useMemo(() => property.media.filter((m) => m.type === "image").sort((a, b) => a.sort - b.sort), [property.media]);
   const video = property.media.find((m) => m.type === "video");
   const processing = images.some((m) => m.status === "processing");
 
-  const reload = async () => onChange((await api<{ data: OwnerProperty }>(`owner/properties/${property.id}`)).data);
+  const reload = async () => onChange((await api<{ data: OwnerProperty }>(`${T.item(property.id)}`)).data);
   useEffect(() => { if (!processing) return; const t = setTimeout(reload, 2500); return () => clearTimeout(t); });
 
   async function upload(files: FileList | null, type: "image" | "video") {
@@ -347,7 +366,7 @@ function PhotoManager({ property, onChange, labels, paidPlans }: { property: Own
         // Photos are made smaller on the phone first (same look, much faster upload).
         const body = type === "image" ? await shrinkImage(file) : file;
         const fd = new FormData(); fd.append("file", body); fd.append("type", type);
-        await api(`owner/properties/${property.id}/media`, { form: fd });
+        await api(`${T.item(property.id)}/media`, { form: fd });
       }
       catch (e) { setMsg(`${file.name}: ${e instanceof ClientApiError ? e.message : "upload failed"}`); }
       finally { setUploading((n) => n - 1); }
@@ -358,13 +377,13 @@ function PhotoManager({ property, onChange, labels, paidPlans }: { property: Own
     const ids = images.map((m) => m.id); const i = ids.indexOf(id); const j = i + dir;
     if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
-    await api(`owner/properties/${property.id}/media-order`, { method: "PUT", body: { ids } }); await reload();
+    await api(`${T.item(property.id)}/media-order`, { method: "PUT", body: { ids } }); await reload();
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-ink-700"><strong>{images.length}</strong> of {property.limits.max_photos} photos{property.limits.max_photos < 15 && <> · <Link href="/owner/plans" className="text-brand-700 underline">Premium allows 15 + video</Link></>}</p>
+        <p className="text-sm text-ink-700"><strong>{images.length}</strong> of {property.limits.max_photos} photos{property.limits.max_photos < 15 && <> · {T.assist ? "Premium allows 15 + video" : <Link href="/owner/plans" className="text-brand-700 underline">Premium allows 15 + video</Link>}</>}</p>
         <label className={`btn-primary cursor-pointer ${images.length >= property.limits.max_photos ? "pointer-events-none opacity-60" : ""}`}>
           <Icon name="plus" className="h-4 w-4" />Add photos
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => { upload(e.target.files, "image"); e.target.value = ""; }} />
@@ -389,8 +408,8 @@ function PhotoManager({ property, onChange, labels, paidPlans }: { property: Own
               <div className="flex flex-wrap gap-1 p-1.5 text-xs">
                 <button type="button" className="btn-ghost px-2 py-1" disabled={i === 0} onClick={() => move(m.id, -1)} aria-label="Move earlier">←</button>
                 <button type="button" className="btn-ghost px-2 py-1" disabled={i === images.length - 1} onClick={() => move(m.id, 1)} aria-label="Move later">→</button>
-                {!m.is_thumbnail && m.status === "ready" && <button type="button" className="btn-ghost px-2 py-1" onClick={async () => { await api(`owner/properties/${property.id}/media/${m.id}`, { method: "PATCH", body: { is_thumbnail: true } }); await reload(); }}>Set cover</button>}
-                <button type="button" className="btn-ghost ml-auto px-2 py-1 text-red-700" onClick={async () => { if (!confirm("Delete this photo?")) return; await api(`owner/properties/${property.id}/media/${m.id}`, { method: "DELETE" }); await reload(); }}>Delete</button>
+                {!m.is_thumbnail && m.status === "ready" && <button type="button" className="btn-ghost px-2 py-1" onClick={async () => { await api(`${T.item(property.id)}/media/${m.id}`, { method: "PATCH", body: { is_thumbnail: true } }); await reload(); }}>Set cover</button>}
+                <button type="button" className="btn-ghost ml-auto px-2 py-1 text-red-700" onClick={async () => { if (!confirm("Delete this photo?")) return; await api(`${T.item(property.id)}/media/${m.id}`, { method: "DELETE" }); await reload(); }}>Delete</button>
               </div>
             </li>
           ))}
@@ -399,7 +418,7 @@ function PhotoManager({ property, onChange, labels, paidPlans }: { property: Own
       <div className="border-t border-ink-100 pt-4">
         <p className="text-sm font-semibold">Video tour</p>
         {video ? (
-          <div className="mt-2 flex items-center gap-3 text-sm"><span>✓ Video added</span><button type="button" className="text-red-700 underline" onClick={async () => { await api(`owner/properties/${property.id}/media/${video.id}`, { method: "DELETE" }); await reload(); }}>Remove</button></div>
+          <div className="mt-2 flex items-center gap-3 text-sm"><span>✓ Video added</span><button type="button" className="text-red-700 underline" onClick={async () => { await api(`${T.item(property.id)}/media/${video.id}`, { method: "DELETE" }); await reload(); }}>Remove</button></div>
         ) : property.limits.allow_video ? (
           <label className="btn-outline mt-2 cursor-pointer">Upload video (MP4, up to 50 MB)<input type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => upload(e.target.files, "video")} /></label>
         ) : paidPlans ? <p className="mt-1 text-sm text-ink-500">Available with <Link href={`/owner/plans?listing=${property.id}`} className="text-brand-700 underline">Premium</Link>.</p>
@@ -411,6 +430,7 @@ function PhotoManager({ property, onChange, labels, paidPlans }: { property: Own
 
 /** "What's in this photo?" — Bedroom / Kitchen / … or Other with a short caption. Saves as soon as it changes. */
 function PhotoLabelPicker({ propertyId, media, labels, onSaved }: { propertyId: string; media: OwnerProperty["media"][number]; labels: PhotoLabel[]; onSaved: () => Promise<void> }) {
+  const T = useContext(TargetCtx);
   const [room, setRoom] = useState(media.room_type ?? "");
   const [caption, setCaption] = useState(media.caption ?? "");
   const [err, setErr] = useState("");
@@ -418,7 +438,7 @@ function PhotoLabelPicker({ propertyId, media, labels, onSaved }: { propertyId: 
   async function save(nextRoom: string, nextCaption: string) {
     setSaving(true); setErr("");
     try {
-      await api(`owner/properties/${propertyId}/media/${media.id}`, { method: "PATCH", body: { room_type: nextRoom || null, caption: nextRoom === "other" ? nextCaption.trim() || null : null } });
+      await api(`${T.item(propertyId)}/media/${media.id}`, { method: "PATCH", body: { room_type: nextRoom || null, caption: nextRoom === "other" ? nextCaption.trim() || null : null } });
       await onSaved();
     } catch (e) { setErr(e instanceof ClientApiError ? e.message : "Couldn't save."); }
     finally { setSaving(false); }
@@ -442,6 +462,7 @@ function PhotoLabelPicker({ propertyId, media, labels, onSaved }: { propertyId: 
 }
 
 function Review({ p, hasRooms, paidPlans }: { p: OwnerProperty; hasRooms: boolean; paidPlans: boolean }) {
+  const T = useContext(TargetCtx);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string[]>([]);
@@ -462,13 +483,13 @@ function Review({ p, hasRooms, paidPlans }: { p: OwnerProperty; hasRooms: boolea
         <li>{ready ? "✅" : "⬜"} At least one photo</li>
         <li>{(p.description?.length ?? 0) >= 30 ? "✅" : "⬜"} Description (30+ characters)</li>
         <li>{p.rent ? "✅" : "⬜"} Rent</li>
-        {hasRooms && <li>{p.beds_total ? "✅" : "⬜"} At least one room type — <Link className="text-brand-700 underline" href={`/owner/listings/${p.id}/rooms`}>manage rooms & beds</Link></li>}
+        {hasRooms && <li>{p.beds_total ? "✅" : "⬜"} At least one room type — {T.assist ? "the owner adds rooms & beds from their account" : <Link className="text-brand-700 underline" href={`/owner/listings/${p.id}/rooms`}>manage rooms & beds</Link>}</li>}
       </ul>
       {err.length > 0 && <ul role="alert" className="list-inside list-disc rounded-lg bg-red-50 p-3 text-sm text-red-800">{err.map((e) => <li key={e}>{e}</li>)}</ul>}
       {canSubmit ? (
         <button type="button" className="btn-primary w-full sm:w-auto" disabled={busy} onClick={async () => {
           setBusy(true); setErr([]);
-          try { await api(`owner/properties/${p.id}/submit`, { method: "POST" }); router.push("/owner/listings?status=pending"); router.refresh(); }
+          try { await api(`${T.item(p.id)}/submit`, { method: "POST" }); router.push(T.done); router.refresh(); }
           catch (e) {
             if (e instanceof ClientApiError) setErr(e.errors ? Object.values(e.errors).flat() : [e.message]);
             if (e instanceof ClientApiError && e.status === 402 && paidPlans) setErr((x) => [...x, "Upgrade to the Business plan for more live listings, or pause another listing."]);

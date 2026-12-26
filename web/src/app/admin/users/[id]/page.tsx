@@ -9,7 +9,7 @@ import { QuickForm } from "@/components/admin/QuickForm";
 
 type U = { id: number; name: string | null; phone: string; email: string | null; status: string; profile_hidden?: boolean; suspension_reason: string | null; roles: string[]; created_at: string; last_login_at: string | null;
   same_phone: { id: number; name: string | null; phone: string; status: string; created_at: string }[];
-  owner_profile: { type: string; business_name: string | null; verification_status: string } | null; counts: { properties: number; active_properties: number; enquiries_sent: number; reports_against: number } };
+  owner_profile: { type: string; business_name: string | null; verification_status: string } | null; drafts?: { id: string; title: string; updated_at: string }[]; counts: { properties: number; active_properties: number; enquiries_sent: number; reports_against: number } };
 
 export default async function AdminUser({ params }: { params: Promise<{ id: string }> }) {
   const { me, can } = await requireStaff("users.view");
@@ -41,6 +41,27 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
         <Stat label="Listings" value={u.counts.properties} href={`/admin/listings?q=`} /><Stat label="Live listings" value={u.counts.active_properties} />
         <Stat label="Enquiries sent" value={u.counts.enquiries_sent} /><Stat label="Reports against" value={u.counts.reports_against} />
       </div>
+      {can("listings.manage") && u.status === "active" && u.roles.some((x) => ["owner", "pg_owner", "agent"].includes(x)) && (
+        <section className="card mt-6 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-bold">Post a listing for this owner</h2>
+              <p className="text-sm text-ink-500">Use the photos and details they sent on WhatsApp. The listing belongs to them; after you submit it, only they can edit it.</p>
+            </div>
+            <Link href={`/admin/users/${u.id}/listing/new`} className="btn-primary">+ Post listing</Link>
+          </div>
+          {(u.drafts?.length ?? 0) > 0 && (
+            <ul className="mt-3 divide-y divide-ink-100 border-t border-ink-100 text-sm">
+              {u.drafts!.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-3 py-2">
+                  <span><span className="chip mr-2 bg-amber-100 text-amber-900">draft</span>{d.title}<span className="ml-2 text-xs text-ink-500">{dateIN(d.updated_at)}</span></span>
+                  <Link href={`/admin/users/${u.id}/listing/${d.id}`} className="font-semibold text-brand-700 hover:underline">Continue</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       {u.id !== me.id && can("users.suspend") && (
         <div className="card mt-6 flex flex-wrap gap-2 p-5">
           {u.status === "suspended"

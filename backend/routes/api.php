@@ -192,6 +192,17 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
                 Route::post('listings/{property}/reject', [Admin\ListingModerationController::class, 'reject']);
             });
             Route::middleware('permission:listings.manage')->group(function () {
+                // Post a listing for an owner (drafts only; submit goes through normal review).
+                Route::post('users/{user}/properties', [Admin\AssistedListingController::class, 'store']);
+                Route::prefix('assist/properties/{property}')->middleware(\App\Http\Middleware\AssistDraftOnly::class)->group(function () {
+                    Route::get('/', [OwnerPropertyController::class, 'show']);
+                    Route::patch('/', [OwnerPropertyController::class, 'update']);
+                    Route::post('submit', [Admin\AssistedListingController::class, 'submit']);
+                    Route::post('media', [PropertyMediaController::class, 'store'])->middleware('throttle:uploads');
+                    Route::put('media-order', [PropertyMediaController::class, 'reorder']);
+                    Route::patch('media/{media}', [PropertyMediaController::class, 'update']);
+                    Route::delete('media/{media}', [PropertyMediaController::class, 'destroy']);
+                });
                 Route::post('listings/{property}/suspend', [Admin\ListingModerationController::class, 'suspend']);
                 Route::post('listings/{property}/unsuspend', [Admin\ListingModerationController::class, 'unsuspend']);
                 Route::delete('listings/{property}', [Admin\ListingModerationController::class, 'destroy']);

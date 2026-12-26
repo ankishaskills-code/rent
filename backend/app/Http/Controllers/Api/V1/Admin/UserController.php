@@ -67,6 +67,9 @@ class UserController extends Controller
             ])->values(),
             'owner_profile' => $user->ownerProfile,
             'tenant_profile' => $user->tenantProfile,
+            // Unfinished drafts, so staff can continue one they started for this owner.
+            'drafts' => $user->properties()->where('status', Property::DRAFT)->latest('updated_at')->take(10)->get(['id', 'public_id', 'title', 'updated_at'])
+                ->map(fn (Property $p) => ['id' => $p->public_id, 'title' => $p->title, 'updated_at' => $p->updated_at])->values(),
             'counts' => [
                 'properties' => $user->properties()->withTrashed()->count(),
                 'active_properties' => $user->properties()->where('status', 'active')->count(),
