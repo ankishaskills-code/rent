@@ -6,8 +6,9 @@ import { Action } from "@/components/dash/Action";
 import { PageHeader, Stat, StatusBadge } from "@/components/dash/Shell";
 import Link from "next/link";
 import { QuickForm } from "@/components/admin/QuickForm";
+import { WA_LABEL, waKind, waLink } from "@/lib/wa-message";
 
-type U = { id: number; name: string | null; phone: string; email: string | null; status: string; profile_hidden?: boolean; suspension_reason: string | null; roles: string[]; created_at: string; last_login_at: string | null;
+type U = { id: number; name: string | null; phone: string; email: string | null; status: string; profile_hidden?: boolean; suspension_reason: string | null; roles: string[]; roommate?: boolean; listings_count?: number; drafts_count?: number; created_at: string; last_login_at: string | null;
   same_phone: { id: number; name: string | null; phone: string; status: string; created_at: string }[];
   owner_profile: { type: string; business_name: string | null; verification_status: string } | null; drafts?: { id: string; title: string; updated_at: string }[]; counts: { properties: number; active_properties: number; enquiries_sent: number; reports_against: number } };
 
@@ -41,6 +42,18 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
         <Stat label="Listings" value={u.counts.properties} href={`/admin/listings?q=`} /><Stat label="Live listings" value={u.counts.active_properties} />
         <Stat label="Enquiries sent" value={u.counts.enquiries_sent} /><Stat label="Reports against" value={u.counts.reports_against} />
       </div>
+      {(() => {
+        const link = waLink(u); const kind = waKind(u);
+        return link && kind ? (
+          <section className="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5">
+            <div>
+              <h2 className="font-bold">Message on WhatsApp</h2>
+              <p className="text-sm text-ink-500">A Hindi message written for: <strong>{WA_LABEL[kind]}</strong>. It opens in your WhatsApp; check it and tap Send.</p>
+            </div>
+            <a href={link} target="_blank" rel="noopener noreferrer" className="btn bg-[#25D366] text-white hover:opacity-90">WhatsApp</a>
+          </section>
+        ) : null;
+      })()}
       {can("listings.manage") && u.status === "active" && u.roles.some((x) => ["owner", "pg_owner", "agent"].includes(x)) && (
         <section className="card mt-6 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

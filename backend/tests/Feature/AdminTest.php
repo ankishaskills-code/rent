@@ -132,6 +132,10 @@ class AdminTest extends TestCase
         $this->assertSame(0, collect($r->json('data'))->firstWhere('id', $drafter->id)['listings_count']);
         $all = collect($this->actingAs($this->admin)->getJson('/api/v1/admin/users')->json('data'));
         $this->assertSame(1, $all->firstWhere('id', $listed->id)['listings_count']);
+        $rm = User::factory()->withRole('tenant')->create(['signup_as' => 'roommate']);
+        $this->assertTrue(collect($this->actingAs($this->admin)->getJson('/api/v1/admin/users')->json('data'))->firstWhere('id', $rm->id)['roommate']);
+        $this->assertTrue($this->actingAs($this->admin)->getJson("/api/v1/admin/users/{$rm->id}")->json('data.roommate'));
+        $this->assertFalse($this->actingAs($this->admin)->getJson("/api/v1/admin/users/{$idle->id}")->json('data.roommate'));
     }
 
     public function test_roles_assignment_rules(): void

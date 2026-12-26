@@ -29,6 +29,7 @@ class UserController extends Controller
             'no_listings' => ['nullable', 'boolean'],
         ]);
         $q = User::query()->with('roles:id,name', 'ownerProfile:id,user_id,type,verification_status')
+            ->withExists('roommateProfile as has_roommate_profile')
             ->withCount(['properties as listings_count' => fn ($p) => $p->where('status', '<>', Property::DRAFT),
                 'properties as drafts_count' => fn ($p) => $p->where('status', Property::DRAFT)]);
         // Owners, PG owners and dealers who signed up but have not submitted a listing yet (drafts don't count).
@@ -67,6 +68,8 @@ class UserController extends Controller
             ])->values(),
             'owner_profile' => $user->ownerProfile,
             'tenant_profile' => $user->tenantProfile,
+            'listings_count' => $user->properties()->where('status', '<>', Property::DRAFT)->count(),
+            'drafts_count' => $user->properties()->where('status', Property::DRAFT)->count(),
             // Unfinished drafts, so staff can continue one they started for this owner.
             'drafts' => $user->properties()->where('status', Property::DRAFT)->latest('updated_at')->take(10)->get(['id', 'public_id', 'title', 'updated_at'])
                 ->map(fn (Property $p) => ['id' => $p->public_id, 'title' => $p->title, 'updated_at' => $p->updated_at])->values(),
@@ -131,6 +134,8 @@ class UserController extends Controller
         return [
             'id' => $u->id, 'name' => $u->name, 'phone' => $u->phone, 'email' => $u->email, 'status' => $u->status, 'profile_hidden' => (bool) $u->profile_hidden,
             'suspension_reason' => $u->suspension_reason, 'roles' => $u->roles->pluck('name'),
+            // Looking for a roommate (signed up for it or has a roommate profile): used to word the WhatsApp message.
+            'roommate' => $u->signup_as === 'roommate' || (bool) ($u->has_roommate_profile ?? $u->roommateProfile()->exists()),
             'verification_status' => $u->relationLoaded('ownerProfile') ? $u->ownerProfile?->verification_status : null,
             'last_login_at' => $u->last_login_at, 'deletion_requested_at' => $u->deletion_requested_at, 'created_at' => $u->created_at,
         ];

@@ -4,19 +4,9 @@ import { apiGet } from "@/lib/api";
 import { relativeTime } from "@/lib/format";
 import { PageHeader, StatusBadge } from "@/components/dash/Shell";
 import { Pager, Tabs } from "@/components/admin/Tabs";
+import { WA_LABEL, waKind, waLink } from "@/lib/wa-message";
 
-type U = { id: number; name: string | null; phone: string; email: string | null; status: string; roles: string[]; verification_status: string | null; last_login_at: string | null; created_at: string; same_phone_accounts?: number; listings_count?: number; drafts_count?: number };
-
-const SITE = "https://rentmyghar.com";
-/** Ready-made WhatsApp nudge for an owner who signed up but has not listed yet. */
-function nudgeLink(u: U) {
-  const hi = u.name ? `नमस्ते ${u.name} जी 🙏` : "नमस्ते 🙏";
-  const body = (u.drafts_count ?? 0) > 0
-    ? `आपने RentMyGhar पर लिस्टिंग शुरू की थी, पर वह अभी अधूरी है। बस बाकी जानकारी भर दीजिए, लिस्टिंग डालना बिल्कुल मुफ़्त है: ${SITE}/owner/listings`
-    : `RentMyGhar पर जुड़ने के लिए धन्यवाद। आपका कमरा/मकान अभी लिस्ट नहीं हुआ है। लिस्टिंग डालना बिल्कुल मुफ़्त है और 2 मिनट लगते हैं: ${SITE}/owner/listings/new`;
-  const help = "अगर आप चाहें तो कमरे की 4–5 फ़ोटो, किराया और पता यहीं WhatsApp पर भेज दीजिए, हम आपकी लिस्टिंग डाल देंगे।\n— टीम RentMyGhar";
-  return `https://wa.me/${u.phone}?text=${encodeURIComponent(`${hi}\n${body}\n\n${help}`)}`;
-}
+type U = { id: number; name: string | null; phone: string; email: string | null; status: string; roles: string[]; verification_status: string | null; last_login_at: string | null; created_at: string; same_phone_accounts?: number; listings_count?: number; drafts_count?: number; roommate?: boolean };
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; status?: string; page?: string; no_listings?: string }> }) {
   await requireStaff("users.view");
@@ -37,8 +27,8 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       </form>}
       {!idle && <Tabs items={[["", "All"], ["active", "Active"], ["suspended", "Suspended"], ["deletion_requested", "Deletion requested"]]} current={sp.status ?? ""} extra={sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""} />}
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
-        <table className="card w-full min-w-[720px] text-sm">
-          <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">User</th><th className="p-3">Phone</th><th className="p-3">Roles</th><th className="p-3">Status</th><th className="p-3">Listings</th><th className="p-3">{idle ? "Signed up" : "Last login"}</th>{idle && <th className="p-3">Nudge</th>}</tr></thead>
+        <table className="card w-full min-w-[900px] text-sm">
+          <thead className="bg-ink-100 text-left text-xs uppercase text-ink-700"><tr><th className="p-3">User</th><th className="p-3">Phone</th><th className="p-3">Roles</th><th className="p-3">Status</th><th className="p-3">Listings</th><th className="p-3">{idle ? "Signed up" : "Last login"}</th><th className="p-3">WhatsApp</th></tr></thead>
           <tbody>
             {r.data.map((u) => (
               <tr key={u.id} className="border-t border-ink-100 hover:bg-ink-100/40">
@@ -48,7 +38,17 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                 <td className="p-3"><StatusBadge status={u.status} /></td>
                 <td className="p-3">{u.listings_count ?? 0}{(u.drafts_count ?? 0) > 0 && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{u.drafts_count} draft</span>}</td>
                 <td className="p-3 text-ink-500">{relativeTime(idle ? u.created_at : u.last_login_at) || "—"}</td>
-                {idle && <td className="p-3"><div className="flex gap-2"><a href={nudgeLink(u)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">WhatsApp</a><Link href={`/admin/users/${u.id}/listing/new`} className="whitespace-nowrap rounded-lg border border-brand-700 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Post listing</Link></div></td>}
+                <td className="p-3">{(() => {
+                  const link = waLink(u); const kind = waKind(u);
+                  if (!link || !kind) return <span className="text-xs text-ink-500">—</span>;
+                  return (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a href={link} target="_blank" rel="noopener noreferrer" title={`Message for: ${WA_LABEL[kind]}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">WhatsApp</a>
+                      {kind.startsWith("owner_") && kind !== "owner_live" && <Link href={`/admin/users/${u.id}/listing/new`} className="whitespace-nowrap rounded-lg border border-brand-700 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">Post listing</Link>}
+                      <span className="block w-full text-[11px] text-ink-500">{WA_LABEL[kind]}</span>
+                    </div>
+                  );
+                })()}</td>
               </tr>
             ))}
           </tbody>
