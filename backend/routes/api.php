@@ -191,6 +191,14 @@ Route::prefix('v1')->middleware('throttle:api')->group(function () {
                 Route::post('listings/{property}/approve', [Admin\ListingModerationController::class, 'approve']);
                 Route::post('listings/{property}/reject', [Admin\ListingModerationController::class, 'reject']);
             });
+            // Owner outreach on WhatsApp: staff send each message themselves, one at a time.
+            Route::middleware('permission:notifications.send')->prefix('outreach')->group(function () {
+                Route::get('/', [Admin\OutreachController::class, 'index']);
+                Route::get('next', [Admin\OutreachController::class, 'next']);
+                Route::post('import', [Admin\OutreachController::class, 'import']);
+                Route::post('{contact}/messaged', [Admin\OutreachController::class, 'messaged']);
+                Route::patch('{contact}', [Admin\OutreachController::class, 'update']);
+            });
             Route::middleware('permission:listings.manage')->group(function () {
                 // Post a listing for an owner (drafts only; submit goes through normal review).
                 Route::post('users/{user}/properties', [Admin\AssistedListingController::class, 'store']);

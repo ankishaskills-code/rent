@@ -23,6 +23,7 @@ const NAV: (NavItem & { perm: string })[] = [
   { href: "/admin/pages", label: "CMS pages", icon: "list", perm: "pages.manage" },
   { href: "/admin/banners", label: "Banners", icon: "map", perm: "banners.manage" },
   { href: "/admin/seo", label: "SEO", icon: "search", perm: "seo.manage" },
+  { href: "/admin/outreach", label: "WhatsApp outreach", icon: "chat", perm: "notifications.send" },
   { href: "/admin/broadcast", label: "Announcements", icon: "chat", perm: "notifications.send" },
   { href: "/admin/settings", label: "Settings", icon: "filter", perm: "settings.manage" },
   { href: "/admin/roles", label: "Roles", icon: "shield", perm: "roles.manage" },
