@@ -1,0 +1,83 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Mukta:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;font-family:'Mukta','Plus Jakarta Sans',sans-serif;background:#0b3f3b;color:#fff}
+#bg{position:absolute;inset:0;background:linear-gradient(165deg,#0f766e 0%,#115e59 50%,#0b3f3b 100%)}
+.blob{position:absolute;border-radius:50%}
+#b1{width:900px;height:900px;left:-350px;top:-300px;background:rgba(255,255,255,.06)}
+#b2{width:1000px;height:1000px;right:-420px;bottom:-380px;background:rgba(251,191,36,.14)}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px;opacity:0}
+h1{font-size:118px;line-height:1.18;font-weight:800}
+h2{font-size:92px;line-height:1.2;font-weight:800}
+em{font-style:normal;color:#fbbf24}
+.sub{font-size:54px;font-weight:600;opacity:.92;margin-top:34px;line-height:1.35}
+.emoji{font-size:190px;line-height:1;margin-bottom:40px}
+.chips{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;margin-top:56px}
+.chip{background:rgba(255,255,255,.13);border:3px solid rgba(255,255,255,.25);border-radius:999px;padding:16px 42px;font-size:54px;font-weight:700}
+.ticks{margin-top:56px;display:flex;flex-direction:column;gap:30px;align-items:flex-start}
+.tick{display:flex;align-items:center;gap:28px;font-size:60px;font-weight:700;background:rgba(255,255,255,.1);border-radius:28px;padding:22px 44px}
+.tick b{width:74px;height:74px;border-radius:50%;background:#fbbf24;color:#134e4a;display:grid;place-items:center;font-size:46px;flex:none}
+.phone{width:560px;height:1212px;border-radius:70px;background:#111;padding:18px;box-shadow:0 40px 90px rgba(0,0,0,.45);margin-top:50px;flex:none}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:54px;display:block}
+.brand{display:flex;align-items:center;gap:30px;font-family:'Plus Jakarta Sans';font-weight:800;font-size:104px;letter-spacing:-2px}
+.brand img{width:150px;height:150px;border-radius:34px;background:#fff;padding:14px}
+.url{margin-top:50px;background:#fbbf24;color:#134e4a;font-family:'Plus Jakarta Sans';font-weight:800;font-size:68px;padding:26px 60px;border-radius:999px}
+.tagtop{font-size:50px;font-weight:700;color:#fbbf24;letter-spacing:1px;margin-bottom:24px}
+#bar{position:absolute;left:0;bottom:0;height:12px;background:#fbbf24}
+</style></head><body>
+<div id="bg"></div><div class="blob" id="b1"></div><div class="blob" id="b2"></div>
+
+<div class="scene" id="s1"><div class="emoji">🏠</div><h1>लखीमपुर खीरी में<br><em>किराये का घर</em><br>ढूँढ रहे हैं?</h1></div>
+
+<div class="scene" id="s2"><div class="brand"><img src="logo-mark.svg">RentMyGhar</div>
+<div class="sub" style="font-size:62px">किराये के लिए <em>सब कुछ एक जगह</em></div>
+<div class="phone" style="height:880px"><img src="home.png"></div></div>
+
+<div class="scene" id="s3"><div class="emoji">🔎</div><h2>इलाका और बजट चुनें,<br><em>तुरंत खोजें</em></h2>
+<div class="chips"><span class="chip">कमरे</span><span class="chip">फ़्लैट</span><span class="chip">मकान</span><span class="chip">पीजी / हॉस्टल</span></div></div>
+
+<div class="scene" id="s4"><div class="emoji">💬</div><h2>मालिक से<br><em>सीधे बात करें</em></h2>
+<div class="ticks"><div class="tick"><b>✓</b>कोई ब्रोकरेज नहीं</div><div class="tick"><b>✓</b>आपका नंबर निजी रहता है</div><div class="tick"><b>✓</b>ऐप में चैट करें</div></div></div>
+
+<div class="scene" id="s5"><div class="tagtop">रूममेट</div><h2>रूममेट ढूँढें,<br><em>किराया बाँटें</em></h2>
+<div class="sub" style="font-size:48px">बजट, मोहल्ला और आदतों से मिलान</div>
+<div class="phone" style="height:1000px"><img src="roommates.png"></div></div>
+
+<div class="scene" id="s6"><div class="emoji">🔔</div><h2>नया कमरा लिस्ट हो<br>तो <em>तुरंत अलर्ट</em></h2>
+<div class="sub">अपने इलाके और बजट का अलर्ट लगाएँ</div></div>
+
+<div class="scene" id="s7"><div class="tagtop">मकान मालिक और डीलर</div><h2>अपनी प्रॉपर्टी<br><em>मुफ़्त में लिस्ट करें</em></h2>
+<div class="chips"><span class="chip">🛏️ कमरा किराये पर</span><span class="chip">🏢 पीजी / हॉस्टल</span><span class="chip">📍 प्लॉट और मकान बेचें</span></div>
+<div class="sub">कुछ ही मिनट में, सीधे किरायेदारों से पूछताछ</div></div>
+
+<div class="scene" id="s8"><div class="brand"><img src="logo-mark.svg">RentMyGhar</div>
+<h2 style="margin-top:60px">📱 <em>मुफ़्त</em> एंड्रॉयड ऐप</h2>
+<div class="sub">हिंदी में भी उपलब्ध</div>
+<div class="url">rentmyghar.com/app</div>
+<div class="sub" style="font-size:46px;margin-top:60px">आज ही डाउनलोड करें 👆</div></div>
+<div id="bar"></div>
+
+<script>
+const S=[['s1',0,3.6],['s2',3.6,7.6],['s3',7.6,11.2],['s4',11.2,15],['s5',15,19.2],['s6',19.2,22.6],['s7',22.6,26.6],['s8',26.6,32]];
+const T=32;
+const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+function render(t){
+ document.getElementById('bar').style.width=(t/T*100)+'%';
+ document.getElementById('b1').style.transform=`translate(${Math.sin(t*.5)*60}px,${Math.cos(t*.4)*50}px)`;
+ document.getElementById('b2').style.transform=`translate(${Math.cos(t*.45)*70}px,${Math.sin(t*.35)*60}px)`;
+ for(const [id,a,b] of S){
+  const el=document.getElementById(id); const last=id==='s8';
+  const fin=ease((t-a)/.5), fout=last?1:1-ease((t-(b-.4))/.4);
+  const o=Math.min(fin,fout); el.style.opacity=o; el.style.visibility=o>0?'visible':'hidden';
+  el.style.transform=`translateY(${(1-fin)*80 - (1-fout)*60}px) scale(${1+ (t-a)*0.006})`;
+  // stagger children
+  [...el.querySelectorAll('.chip,.tick,.phone,.url,.emoji')].forEach((c,i)=>{
+   const k=ease((t-a-0.35-i*0.18)/.45); c.style.opacity=k;
+   c.style.transform=c.classList.contains('phone')?`translateY(${(1-k)*300}px)`:`translateY(${(1-k)*50}px) scale(${.85+.15*k})`;
+  });
+ }
+ const u=document.querySelector('.url'); if(t>28) u.style.transform=`scale(${1+0.04*Math.sin((t-28)*5)})`;
+}
+window.render=render; render(0);
+</script></body></html>
